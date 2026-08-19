@@ -1,39 +1,114 @@
-# h_evolution v3 — local working copy
+# h_evolution v3 — my working copy
 
 My own editable copy of **"The Structure That Survives"**
 (Liu Ziyin, Isaac Chuang, Tomaso Poggio — arXiv:2505.02248).
 
-Upstream original, still untouched and still live:
+## Public link
+
+### <https://54.160.228.98/mahmoud/evo-sim/>
+
+Live and publicly reachable. The browser will warn once about the certificate —
+the site uses a self-signed cert (see below); click through it.
+
+| | |
+|---|---|
+| Published file | `/home/ec2-user/website/public/mahmoud/evo-sim/index.html` |
+| Publish command | `./deploy.sh` (from this directory) |
+| First published | 2026-08-19 |
+
+There is **no login in front of it** — anyone with the URL can open it. It is not
+linked from anywhere on the site, but it is not secret either.
+
+### The original, for comparison
 
 | | |
 |---|---|
 | Source file | `/home/ec2-user/website/public/h_evolution/v3/index.html` |
-| Served at | `https://54.160.228.98/h_evolution/v3/` |
-| Copied on | 2026-08-19 (upstream md5 `c0fac739b752b84f629577fdca8442fd`) |
+| Served at | <https://54.160.228.98/h_evolution/v3/> |
+| Copied on | 2026-08-19 (md5 `c0fac739b752b84f629577fdca8442fd`) |
 
-Nothing here writes back to the live site. Editing `index.html` in this
-directory has no effect on the served page.
+`deploy.sh` only ever writes into `public/mahmoud/evo-sim/`. The original is
+never touched.
 
-## Published at
+## How it is served
 
-<https://54.160.228.98/mahmoud/evo-sim/>
+Content is static, so publishing is a file copy — no route to add, no restart.
 
-Publish edits with `./deploy.sh` — it copies `index.html` into
-`/home/ec2-user/website/public/mahmoud/evo-sim/` and verifies the live URL
-returns matching content. The site serves `public/` statically, so there is no
-restart and no route to change. The original `/h_evolution/v3/` is never touched.
+```
+:443  (0.0.0.0)      xray  —  unit: xray.service
+                     /usr/local/bin/xray run -config /usr/local/etc/xray/config.json
+                     config.json: inbound 443 → "dest": "127.0.0.1:8444"
+   │
+   ▼
+:8444 (127.0.0.1)    node /home/ec2-user/website/server.js
+                     unit: lab-website.service ("Zing Lab Website")
+                     HTTPS via self-signed cert (server.js:47-52)
+   │
+   ▼
+                     express.static(path.join(__dirname,"public"))   server.js:648
+   │
+   ▼
+                     public/mahmoud/evo-sim/index.html
+```
 
-On the live site the GPU bar and all three nav links work normally, since the
-copy is served by the same server as the original.
+Port **80** is the same node process: loopback callbacks are served plain, every
+external client gets a `301` to HTTPS (`server.js:1483-1490`).
 
-## Preview
+Relevant values in `/home/ec2-user/website/.env`:
+
+```
+PORT=80
+HTTPS_PORT=8444
+HTTPS_BIND=127.0.0.1
+```
+
+**No route is needed for a new page.** Anything dropped under `public/` is served
+at the matching path by the generic `express.static` mount at `server.js:648`,
+with no auth middleware in front of it.
+
+**Edits appear on reload.** That mount sets `Cache-Control: no-cache, no-store,
+must-revalidate` on `.html`, so a fresh `./deploy.sh` is visible immediately —
+no cache-busting needed.
+
+### TLS
+
+Self-signed, which is why browsers warn:
+
+| | |
+|---|---|
+| Cert / key | `/home/ec2-user/.tls/selfsigned.crt` / `.key` |
+| Subject | `CN=54.160.228.98` (self-issued) |
+| Expires | 2036-08-01 |
+
+`server.js` enables HTTPS only if both files exist, else falls back to plain HTTP.
+
+### Restarting the site
+
+Not needed to publish content — only for changes to `server.js` itself:
+
+```bash
+systemctl --user restart lab-website
+systemctl --user status lab-website
+journalctl --user -u lab-website -n 50
+```
+
+## Publishing my edits
+
+```bash
+./deploy.sh
+```
+
+Copies `index.html` to the published path, then fetches the live URL and
+compares checksums, failing loudly if they differ.
+
+## Previewing before publishing
 
 ```bash
 ./serve.sh          # port 8090
 ./serve.sh 8095     # or pick another
 ```
 
-Port 8090 is only open to localhost through the firewall, so from your laptop:
+Port 8090 is localhost-only, so from my laptop:
 
 ```bash
 ssh -L 8090:localhost:8090 ec2-user@54.160.228.98
@@ -52,23 +127,26 @@ One self-contained 3,520-line file. No build step, no bundler, no
 | 169–506 | body markup — the section scaffolding |
 | 507–3518 | `<script>` — the entire simulation |
 
-## Two things that behave differently outside the real site
+## Local preview vs. the published page
 
-**1. The GPU bar will say unavailable.** The page probes `/api/hevo/gpu/status`,
+Two things differ when serving from `./serve.sh` rather than the real site.
+Both are cosmetic — the simulation itself is fully functional either way.
+
+**1. The GPU bar reads unavailable.** The page probes `/api/hevo/gpu/status`,
 which on the live site is `routes/hevo-gpu.js` submitting Slurm jobs to MIT
 Engaging. A plain static server has no such route, so the probe fails and the
-page silently falls back to running client-side — which is the designed
-behavior, not a bug. Upstream's own comment:
+page falls back to running client-side — the designed behavior, not a bug:
 
 > THE PAGE MUST WORK WITHOUT IT. ... The GPU is an accelerator, never a dependency.
 
-The accelerator only ever covered the multi-hundred-seed sweeps, and it was
-gated to the cluster account owner regardless. Every interactive run was always
-local to the browser. **The simulation is fully functional here.**
+Worth noting the *published* copy gets the same fallback, because the endpoint
+answers `{"available":false,"reason":"GPU offload is limited to the owner's
+account"}` — the accelerator only ever covered the multi-hundred-seed sweeps and
+was gated to the cluster account owner. Interactive runs were always in-browser.
 
-**2. Three nav links dead-end** (they're absolute paths into the live site):
-`/h_evolution/v2`, `/h_evolution`, `/`. The arXiv link works. See `index.html`
-lines 185–188 if you want to repoint or drop them.
+**2. Three nav links dead-end locally**: `/h_evolution/v2`, `/h_evolution`, `/`
+are absolute paths into the live site, so they only resolve once published.
+`index.html` lines 185–188 if I want to repoint them.
 
 ## Tracking my changes
 
