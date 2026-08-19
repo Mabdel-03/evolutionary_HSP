@@ -144,9 +144,17 @@ answers `{"available":false,"reason":"GPU offload is limited to the owner's
 account"}` — the accelerator only ever covered the multi-hundred-seed sweeps and
 was gated to the cluster account owner. Interactive runs were always in-browser.
 
-**2. Three nav links dead-end locally**: `/h_evolution/v2`, `/h_evolution`, `/`
-are absolute paths into the live site, so they only resolve once published.
-`index.html` lines 185–188 if I want to repoint them.
+**2. Site-absolute links dead-end locally.** There are 8 of them, and they only
+resolve once published:
+
+| Target | Count | Lines |
+|---|---|---|
+| `/h_evolution/v2` | 5 | 186, 493, 3417, 3454, 3469 |
+| `/h_evolution` | 2 | 187, 494 |
+| `/` | 1 | 188 |
+
+Lines 186–188 are the header nav; the rest are inline references in the prose.
+The arXiv link is external and works everywhere.
 
 ## Tracking my changes
 
