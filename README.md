@@ -14,6 +14,18 @@ Upstream original, still untouched and still live:
 Nothing here writes back to the live site. Editing `index.html` in this
 directory has no effect on the served page.
 
+## Published at
+
+<https://54.160.228.98/mahmoud/evo-sim/>
+
+Publish edits with `./deploy.sh` — it copies `index.html` into
+`/home/ec2-user/website/public/mahmoud/evo-sim/` and verifies the live URL
+returns matching content. The site serves `public/` statically, so there is no
+restart and no route to change. The original `/h_evolution/v3/` is never touched.
+
+On the live site the GPU bar and all three nav links work normally, since the
+copy is served by the same server as the original.
+
 ## Preview
 
 ```bash
