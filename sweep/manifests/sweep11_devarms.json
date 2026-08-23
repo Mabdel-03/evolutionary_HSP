@@ -1,0 +1,105 @@
+{
+  "experiment": {
+    "name": "sweep11_devarms",
+    "seed": 20260824,
+    "paired_randomness": true,
+    "notes": "Spec section 32 arms 10-11 (C7 + D2/D3, C7 + D2/D3/D4/D5/D7), Mode I. Same experiment seed + sim block as stage1_confirm => streams pair bit-exactly with its rows at seeds 100-139."
+  },
+  "simulation": {
+    "neurons": 8,
+    "signed_mask": true,
+    "dales_law": false,
+    "initial_density": 0.5,
+    "nonlin": "relu",
+    "update_clip": 5,
+    "inner_steps": 50,
+    "heldout_examples": 48,
+    "task_families": [
+      "wedge",
+      "nwedge",
+      "teacher"
+    ]
+  },
+  "sweep": {
+    "mode": "fixed_mask",
+    "seeds": 40,
+    "seed_offset": 100,
+    "seed_block_size": 10,
+    "checkpoints": [
+      1,
+      2,
+      5,
+      10,
+      25,
+      50
+    ],
+    "arms": [
+      {
+        "arm_id": "late_D2D3",
+        "rule": {
+          "id": "hsp_late_only",
+          "eta": 0.05,
+          "gamma": 0.01
+        },
+        "development": {
+          "relative_target_competition": {
+            "enabled": true,
+            "beta": 0.005,
+            "ema_rate": 0.05
+          },
+          "axon_resource_budget": {
+            "enabled": true,
+            "mode": "soft_and_hard",
+            "kappa": 0.002,
+            "budget_mode": "initial_multiple",
+            "budget_multiplier": 1
+          }
+        }
+      },
+      {
+        "arm_id": "late_fulldev",
+        "rule": {
+          "id": "hsp_late_only",
+          "eta": 0.05,
+          "gamma": 0.01
+        },
+        "development": {
+          "relative_target_competition": {
+            "enabled": true,
+            "beta": 0.005,
+            "ema_rate": 0.05
+          },
+          "axon_resource_budget": {
+            "enabled": true,
+            "mode": "soft_and_hard",
+            "kappa": 0.002,
+            "budget_mode": "initial_multiple",
+            "budget_multiplier": 1
+          },
+          "pruning_with_patience": {
+            "enabled": true,
+            "structural_interval": 5,
+            "threshold_mode": "within_target_quantile",
+            "bottom_quantile": 0.25,
+            "patience_checks": 3
+          },
+          "synaptic_takeover": {
+            "enabled": true,
+            "redistribution_fraction": 0.5,
+            "temperature": 0.25
+          },
+          "critical_period": {
+            "enabled": true,
+            "structural_close_fraction": 0.75,
+            "growth_end_fraction": 0.25,
+            "early_pruning_enabled": false
+          }
+        }
+      }
+    ]
+  },
+  "logging": {
+    "per_sample": false,
+    "alignment": true
+  }
+}

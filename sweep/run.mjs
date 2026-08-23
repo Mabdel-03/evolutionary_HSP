@@ -61,7 +61,7 @@ async function main() {
     started: new Date().toISOString(), argv: process.argv.slice(2),
   }, null, 2));
 
-  let jobs = expandJobs(manifest);
+  let jobs = await expandJobs(manifest, { resultsDir: join(REPO, "results") });
   if (args.filter) {
     const [k, v] = args.filter.split("=");
     if (k === "arm") jobs = jobs.filter((j) => j.armId === v);

@@ -5,6 +5,9 @@
  * block, so analysis can join rows to exact configs forever (spec §38).
  */
 import { createHash } from "node:crypto";
+import { readdirSync } from "node:fs";
+import { join } from "node:path";
+import { readShard } from "./logging.mjs";
 
 export function canonicalJson(v) {
   if (Array.isArray(v)) return "[" + v.map(canonicalJson).join(",") + "]";
@@ -24,9 +27,33 @@ export function runId(manifest) {
   return `${ymd}_${manifest.experiment.name}_${configHash(manifest)}`;
 }
 
-export function expandJobs(manifest) {
+export async function expandJobs(manifest, { resultsDir } = {}) {
   const sw = manifest.sweep;
   const jobs = [];
+  if (sw.mode === "transfer") {
+    // load champions from the source Mode II run
+    const rawDir = join(resultsDir, sw.champion_source_run, "raw");
+    const champs = [];
+    for (const f of readdirSync(rawDir)) {
+      if (!f.endsWith(".champions.jsonl.gz")) continue;
+      for await (const c of readShard(join(rawDir, f))) champs.push(c);
+    }
+    champs.sort((a, b) => a.arm_id.localeCompare(b.arm_id) || a.family.localeCompare(b.family)
+      || a.evo_seed - b.evo_seed);
+    const blockSize = sw.champion_block_size ?? 24;
+    for (const arm of sw.arms) {
+      const hash = configHash({ arm, simulation: manifest.simulation,
+        source: sw.champion_source_run });
+      for (let lo = 0; lo < champs.length; lo += blockSize) {
+        const block = champs.slice(lo, lo + blockSize)
+          .map((champ, q) => ({ champ, champIdx: lo + q }));
+        jobs.push({ mode: "transfer",
+          jobId: `${arm.arm_id}__c${lo}-${Math.min(champs.length, lo + blockSize) - 1}`,
+          armId: arm.arm_id, arm, configHash: hash, champs: block });
+      }
+    }
+    return jobs;
+  }
   if (sw.mode === "fixed_mask") {
     const blockSize = sw.seed_block_size ?? 4;
     const off = sw.seed_offset ?? 0;

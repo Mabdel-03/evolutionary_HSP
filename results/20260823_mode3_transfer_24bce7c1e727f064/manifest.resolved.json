@@ -1,0 +1,159 @@
+{
+  "experiment": {
+    "name": "mode3_transfer",
+    "seed": 20260826,
+    "paired_randomness": true,
+    "notes": "Mode III (spec 47): every stage1_mode2 champion mask, magnitudes reset, retrained under every selected rule config. Cells paired by (champion, seed) streams."
+  },
+  "simulation": {
+    "neurons": 8,
+    "signed_mask": true,
+    "dales_law": false,
+    "initial_density": 0.5,
+    "nonlin": "relu",
+    "update_clip": 5,
+    "inner_steps": 50,
+    "heldout_examples": 48,
+    "task_families": [
+      "wedge",
+      "nwedge",
+      "teacher"
+    ]
+  },
+  "sweep": {
+    "mode": "transfer",
+    "champion_source_run": "20260823_stage1_mode2_9e7e12adaf627822",
+    "transfer_seeds": 2,
+    "champion_block_size": 30,
+    "arms": [
+      {
+        "arm_id": "hebbian",
+        "rule": {
+          "id": "hebbian",
+          "eta": 0.01,
+          "gamma": 0
+        }
+      },
+      {
+        "arm_id": "oja",
+        "rule": {
+          "id": "oja",
+          "eta": 0.04,
+          "gamma": 0.04
+        }
+      },
+      {
+        "arm_id": "hsp_first_last_projected",
+        "rule": {
+          "id": "hsp_first_last_projected",
+          "eta": 0.05,
+          "gamma": 0.01
+        }
+      },
+      {
+        "arm_id": "hsp_late_only",
+        "rule": {
+          "id": "hsp_late_only",
+          "eta": 0.05,
+          "gamma": 0.01
+        }
+      },
+      {
+        "arm_id": "hsp_late_minus_early",
+        "rule": {
+          "id": "hsp_late_minus_early",
+          "eta": 0.2,
+          "gamma": 0
+        }
+      },
+      {
+        "arm_id": "hsp_error_gated",
+        "rule": {
+          "id": "hsp_error_gated",
+          "eta": 0.05,
+          "gamma": 0.0025
+        }
+      },
+      {
+        "arm_id": "oracle_gradient",
+        "rule": {
+          "id": "oracle_gradient",
+          "eta": 0.04,
+          "gamma": 0.01
+        }
+      },
+      {
+        "arm_id": "random_norm_matched",
+        "rule": {
+          "id": "random_norm_matched",
+          "eta": 0.0125,
+          "gamma": 0
+        }
+      },
+      {
+        "arm_id": "bcm",
+        "rule": {
+          "id": "bcm",
+          "eta": 0.04,
+          "gamma": 0.001,
+          "theta_rate": 0.001
+        }
+      },
+      {
+        "arm_id": "stdp_pair",
+        "rule": {
+          "id": "stdp_pair",
+          "eta": 0.0025,
+          "gamma": 0.001,
+          "tau_plus": 0.5,
+          "tau_minus": 0.5
+        }
+      },
+      {
+        "arm_id": "eligibility_three_factor",
+        "rule": {
+          "id": "eligibility_three_factor",
+          "eta": 0.04,
+          "gamma": 0.001,
+          "lambda": 0.5
+        }
+      },
+      {
+        "arm_id": "frozen",
+        "rule": {
+          "id": "frozen",
+          "eta": 0,
+          "gamma": 0
+        }
+      },
+      {
+        "arm_id": "hsp_first_last",
+        "rule": {
+          "id": "hsp_first_last",
+          "eta": 0.05,
+          "gamma": 0.01
+        }
+      },
+      {
+        "arm_id": "hsp_first_last_legacy_projected",
+        "rule": {
+          "id": "hsp_first_last_legacy_projected",
+          "eta": 0.05,
+          "gamma": 0.01
+        }
+      },
+      {
+        "arm_id": "hsp_first_last_reserved_injection",
+        "rule": {
+          "id": "hsp_first_last_reserved_injection",
+          "eta": 0.05,
+          "gamma": 0.01
+        }
+      }
+    ]
+  },
+  "logging": {
+    "per_sample": false
+  },
+  "run_id": "20260823_mode3_transfer_24bce7c1e727f064"
+}

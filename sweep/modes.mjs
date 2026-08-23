@@ -285,6 +285,55 @@ export function executeCoEvolutionJob(job, manifest, writeRow, writeChampion) {
   return sw.generations;
 }
 
+/* Mode III: cross-rule transfer (spec §47). Take a champion mask evolved under rule A,
+ * reset magnitudes, train it under rule B, evaluate. Champions come from a Mode II run's
+ * champions shards; every (champion, target arm) cell trains on `transfer_seeds` fresh
+ * paired lifetimes of the champion's own task family. Streams are addressed by the
+ * champion's identity, so every target rule sees identical tasks/W0/samples per cell. */
+export function runTransferLifetime({ runSeed, sim, targetArm, champ, champIdx, seedIdx,
+  familyIdx }) {
+  setNONLIN(sim.nonlin ?? "relu");
+  const N = sim.neurons, heldN = sim.heldout_examples;
+  const S = mkStreams(runSeed);
+  const M = champ.M;
+  const task = mkTask(S.uniform("task", champIdx, seedIdx), champ.family);
+  const life = runArmLifetime(targetArm, sim, M, N, task, {
+    gW: S.gauss("weights", champIdx, seedIdx),
+    gS: S.gauss("samples", champIdx, seedIdx),
+    ruleRng: S.uniform("rule", champIdx, seedIdx),
+    devStreams: {
+      growth: S.uniform("growth", champIdx, seedIdx),
+      growthGauss: S.gauss("growth", champIdx, seedIdx, 1),
+      takeover: S.uniform("takeover", champIdx, seedIdx),
+    },
+  });
+  const { err, loss } = evalHeldout(life.W, life.M, N, heldN, task,
+    S.gauss("heldout", champIdx, seedIdx));
+  return { source_arm: champ.arm_id, source_evo_seed: champ.evo_seed, family: champ.family,
+    target_arm: targetArm.arm_id, target_rule: targetArm.rule.id,
+    champ_idx: champIdx, seed_idx: seedIdx, err, loss };
+}
+
+export function executeTransferJob(job, manifest, writeRow) {
+  const sim = manifest.simulation, sw = manifest.sweep;
+  let rows = 0;
+  for (const { champ, champIdx } of job.champs) {
+    for (let seedIdx = 0; seedIdx < sw.transfer_seeds; seedIdx++) {
+      let row;
+      try {
+        row = runTransferLifetime({ runSeed: manifest.experiment.seed, sim,
+          targetArm: job.arm, champ, champIdx, seedIdx, familyIdx: 0 });
+      } catch (e) {
+        row = { source_arm: champ.arm_id, target_arm: job.arm.arm_id, champ_idx: champIdx,
+          seed_idx: seedIdx, diverged: true, error: String(e && e.message || e) };
+      }
+      writeRow({ config_hash: job.configHash, ...row });
+      rows++;
+    }
+  }
+  return rows;
+}
+
 /** Execute one Mode I job (arm x seed block) and stream rows to the writer. */
 export function executeFixedMaskJob(job, manifest, writeRow) {
   const sim = manifest.simulation, sw = manifest.sweep;

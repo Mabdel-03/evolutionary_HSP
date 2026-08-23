@@ -1,0 +1,12 @@
+{
+  "run_id": "20260823_mode3_transfer_24bce7c1e727f064",
+  "git": "86d3aa4d8aeb8ad8e1314f5f167e8e34f874bb17",
+  "gitDirty": true,
+  "node": "v22.22.1",
+  "started": "2026-08-23T08:10:52.984Z",
+  "argv": [
+    "sweep/manifests/mode3_transfer.json",
+    "--workers",
+    "3"
+  ]
+}

@@ -6,14 +6,15 @@
 import { writeFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { mkShardWriter } from "./logging.mjs";
-import { executeFixedMaskJob, executeCoEvolutionJob } from "./modes.mjs";
+import { executeFixedMaskJob, executeCoEvolutionJob, executeTransferJob } from "./modes.mjs";
 
 process.on("message", async (msg) => {
   if (msg.type !== "job") return;
   const { job, runDir, manifest } = msg;
   const t0 = Date.now();
   try {
-    const primaryName = job.mode === "co_evolution" ? "generations" : "lifetimes";
+    const primaryName = job.mode === "co_evolution" ? "generations"
+      : job.mode === "transfer" ? "transfer" : "lifetimes";
     const shard = mkShardWriter(join(runDir, "raw", `${job.jobId}.${primaryName}.jsonl.gz`));
     let lastBeat = Date.now();
     const writeRow = (row) => {
@@ -25,6 +26,7 @@ process.on("message", async (msg) => {
     };
     let rows, champShard = null;
     if (job.mode === "fixed_mask") rows = executeFixedMaskJob(job, manifest, writeRow);
+    else if (job.mode === "transfer") rows = executeTransferJob(job, manifest, writeRow);
     else if (job.mode === "co_evolution") {
       champShard = mkShardWriter(join(runDir, "raw", `${job.jobId}.champions.jsonl.gz`));
       rows = executeCoEvolutionJob(job, manifest, writeRow,

@@ -33,9 +33,13 @@ export function validate(manifest) {
   if (!(sim.inner_steps >= 1)) err("simulation.inner_steps must be >= 1");
   if (!(sim.heldout_examples >= 1)) err("simulation.heldout_examples must be >= 1");
 
-  if (!["fixed_mask", "co_evolution"].includes(sw.mode))
-    err(`sweep.mode ${sw.mode}: implemented modes are fixed_mask, co_evolution`);
-  if (!(sw.seeds >= 1)) err("sweep.seeds must be >= 1");
+  if (!["fixed_mask", "co_evolution", "transfer"].includes(sw.mode))
+    err(`sweep.mode ${sw.mode}: implemented modes are fixed_mask, co_evolution, transfer`);
+  if (sw.mode === "transfer") {
+    if (!sw.champion_source_run) err("transfer mode requires sweep.champion_source_run");
+    if (!(sw.transfer_seeds >= 1)) err("transfer mode requires sweep.transfer_seeds >= 1");
+  }
+  if (sw.mode !== "transfer" && !(sw.seeds >= 1)) err("sweep.seeds must be >= 1");
   if (!Array.isArray(sw.arms) || sw.arms.length === 0) err("sweep.arms must be non-empty");
 
   if (sw.mode === "fixed_mask") {
