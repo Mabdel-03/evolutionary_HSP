@@ -1,0 +1,12 @@
+{
+  "run_id": "20260823_sweep11_devarms_mode2_8bd04a847c218c27",
+  "git": "7f73a8a5f356207d6292451275b705bb40985816",
+  "gitDirty": true,
+  "node": "v22.22.1",
+  "started": "2026-08-23T08:12:18.425Z",
+  "argv": [
+    "sweep/manifests/sweep11_devarms_mode2.json",
+    "--workers",
+    "3"
+  ]
+}

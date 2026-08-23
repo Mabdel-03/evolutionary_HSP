@@ -1,0 +1,102 @@
+{
+  "experiment": {
+    "name": "sweep11_devarms_mode2",
+    "seed": 20260825,
+    "paired_randomness": true,
+    "notes": "Arms 10-11 under co-evolution. Same seed/evo block as stage1_mode2 => shared initial populations, task and mutation schedules."
+  },
+  "simulation": {
+    "neurons": 8,
+    "signed_mask": true,
+    "dales_law": false,
+    "initial_density": 0.5,
+    "nonlin": "relu",
+    "update_clip": 5,
+    "inner_steps": 50,
+    "heldout_examples": 48,
+    "task_families": [
+      "wedge",
+      "teacher"
+    ]
+  },
+  "sweep": {
+    "mode": "co_evolution",
+    "seeds": 8,
+    "generations": 200,
+    "generation_log_stride": 5,
+    "evo": {
+      "pop": 20,
+      "restarts": 3,
+      "op_rate": 0.7,
+      "alpha": 0
+    },
+    "arms": [
+      {
+        "arm_id": "late_D2D3",
+        "rule": {
+          "id": "hsp_late_only",
+          "eta": 0.05,
+          "gamma": 0.01
+        },
+        "development": {
+          "relative_target_competition": {
+            "enabled": true,
+            "beta": 0.005,
+            "ema_rate": 0.05
+          },
+          "axon_resource_budget": {
+            "enabled": true,
+            "mode": "soft_and_hard",
+            "kappa": 0.002,
+            "budget_mode": "initial_multiple",
+            "budget_multiplier": 1
+          }
+        }
+      },
+      {
+        "arm_id": "late_fulldev",
+        "rule": {
+          "id": "hsp_late_only",
+          "eta": 0.05,
+          "gamma": 0.01
+        },
+        "development": {
+          "relative_target_competition": {
+            "enabled": true,
+            "beta": 0.005,
+            "ema_rate": 0.05
+          },
+          "axon_resource_budget": {
+            "enabled": true,
+            "mode": "soft_and_hard",
+            "kappa": 0.002,
+            "budget_mode": "initial_multiple",
+            "budget_multiplier": 1
+          },
+          "pruning_with_patience": {
+            "enabled": true,
+            "structural_interval": 5,
+            "threshold_mode": "within_target_quantile",
+            "bottom_quantile": 0.25,
+            "patience_checks": 3
+          },
+          "synaptic_takeover": {
+            "enabled": true,
+            "redistribution_fraction": 0.5,
+            "temperature": 0.25
+          },
+          "critical_period": {
+            "enabled": true,
+            "structural_close_fraction": 0.75,
+            "growth_end_fraction": 0.25,
+            "early_pruning_enabled": false
+          }
+        }
+      }
+    ]
+  },
+  "logging": {
+    "per_sample": false
+  },
+  "run_id": "20260823_sweep11_devarms_mode2_8bd04a847c218c27"
+}

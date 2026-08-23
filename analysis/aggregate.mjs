@@ -158,11 +158,51 @@ export function summarizeMode2(genRows, champRows, manifest,
   return { mode2: { arms, paired } };
 }
 
+/* Mode III summary: source-arm x target-arm matrix of mean transfer accuracy, plus each
+ * source's self-transfer advantage (self minus best non-self) — the specialization
+ * statistic spec §47 is after. */
+export function summarizeTransfer(rows, manifest) {
+  const ok = rows.filter((r) => !r.diverged);
+  const cells = new Map();
+  for (const r of ok) {
+    const key = r.source_arm + "|" + r.target_arm;
+    if (!cells.has(key)) cells.set(key, []);
+    cells.get(key).push(1 - r.err);
+  }
+  const sources = [...new Set(ok.map((r) => r.source_arm))].sort();
+  const targets = [...new Set(ok.map((r) => r.target_arm))].sort();
+  const matrix = {};
+  for (const s of sources) {
+    matrix[s] = {};
+    for (const t of targets) {
+      const v = cells.get(s + "|" + t);
+      if (v) matrix[s][t] = { acc: mean(v), n: v.length };
+    }
+  }
+  const specialization = {};
+  for (const s of sources) {
+    const self = matrix[s][s]?.acc;
+    if (self === undefined) continue;
+    let bestOther = -Infinity, bestOtherArm = null;
+    for (const t of targets) {
+      if (t === s || !matrix[s][t]) continue;
+      if (matrix[s][t].acc > bestOther) { bestOther = matrix[s][t].acc; bestOtherArm = t; }
+    }
+    specialization[s] = { self, bestOther, bestOtherArm, selfAdvantage: self - bestOther };
+  }
+  return { transfer: { sources, targets, matrix, specialization,
+    source_run: manifest.sweep.champion_source_run } };
+}
+
 async function main() {
   const runDir = resolve(process.argv[2]);
   const manifest = JSON.parse(readFileSync(join(runDir, "manifest.resolved.json"), "utf8"));
   let summary;
-  if (manifest.sweep.mode === "co_evolution") {
+  if (manifest.sweep.mode === "transfer") {
+    const rows = await loadShardsBySuffix(runDir, ".transfer.jsonl.gz");
+    summary = { run_id: manifest.run_id, generated: new Date().toISOString(),
+      n_rows: rows.length, ...summarizeTransfer(rows, manifest) };
+  } else if (manifest.sweep.mode === "co_evolution") {
     const genRows = await loadShardsBySuffix(runDir, ".generations.jsonl.gz");
     const champRows = await loadShardsBySuffix(runDir, ".champions.jsonl.gz");
     summary = { run_id: manifest.run_id, generated: new Date().toISOString(),

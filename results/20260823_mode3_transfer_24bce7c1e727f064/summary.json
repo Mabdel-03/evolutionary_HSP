@@ -1,0 +1,1066 @@
+{
+  "run_id": "20260823_mode3_transfer_24bce7c1e727f064",
+  "generated": "2026-08-23T08:13:22.649Z",
+  "n_rows": 7200,
+  "transfer": {
+    "sources": [
+      "bcm",
+      "eligibility_three_factor",
+      "frozen",
+      "hebbian",
+      "hsp_error_gated",
+      "hsp_first_last",
+      "hsp_first_last_legacy_projected",
+      "hsp_first_last_projected",
+      "hsp_first_last_reserved_injection",
+      "hsp_late_minus_early",
+      "hsp_late_only",
+      "oja",
+      "oracle_gradient",
+      "random_norm_matched",
+      "stdp_pair"
+    ],
+    "targets": [
+      "bcm",
+      "eligibility_three_factor",
+      "frozen",
+      "hebbian",
+      "hsp_error_gated",
+      "hsp_first_last",
+      "hsp_first_last_legacy_projected",
+      "hsp_first_last_projected",
+      "hsp_first_last_reserved_injection",
+      "hsp_late_minus_early",
+      "hsp_late_only",
+      "oja",
+      "oracle_gradient",
+      "random_norm_matched",
+      "stdp_pair"
+    ],
+    "matrix": {
+      "bcm": {
+        "bcm": {
+          "acc": 0.58203125,
+          "n": 32
+        },
+        "eligibility_three_factor": {
+          "acc": 0.58203125,
+          "n": 32
+        },
+        "frozen": {
+          "acc": 0.58203125,
+          "n": 32
+        },
+        "hebbian": {
+          "acc": 0.58203125,
+          "n": 32
+        },
+        "hsp_error_gated": {
+          "acc": 0.5833333333333334,
+          "n": 32
+        },
+        "hsp_first_last": {
+          "acc": 0.5885416666666667,
+          "n": 32
+        },
+        "hsp_first_last_legacy_projected": {
+          "acc": 0.58203125,
+          "n": 32
+        },
+        "hsp_first_last_projected": {
+          "acc": 0.58203125,
+          "n": 32
+        },
+        "hsp_first_last_reserved_injection": {
+          "acc": 0.58203125,
+          "n": 32
+        },
+        "hsp_late_minus_early": {
+          "acc": 0.5826822916666667,
+          "n": 32
+        },
+        "hsp_late_only": {
+          "acc": 0.58203125,
+          "n": 32
+        },
+        "oja": {
+          "acc": 0.58203125,
+          "n": 32
+        },
+        "oracle_gradient": {
+          "acc": 0.5930989583333334,
+          "n": 32
+        },
+        "random_norm_matched": {
+          "acc": 0.58203125,
+          "n": 32
+        },
+        "stdp_pair": {
+          "acc": 0.58203125,
+          "n": 32
+        }
+      },
+      "eligibility_three_factor": {
+        "bcm": {
+          "acc": 0.552734375,
+          "n": 32
+        },
+        "eligibility_three_factor": {
+          "acc": 0.5533854166666667,
+          "n": 32
+        },
+        "frozen": {
+          "acc": 0.5546875,
+          "n": 32
+        },
+        "hebbian": {
+          "acc": 0.5533854166666667,
+          "n": 32
+        },
+        "hsp_error_gated": {
+          "acc": 0.5546875,
+          "n": 32
+        },
+        "hsp_first_last": {
+          "acc": 0.5677083333333334,
+          "n": 32
+        },
+        "hsp_first_last_legacy_projected": {
+          "acc": 0.55859375,
+          "n": 32
+        },
+        "hsp_first_last_projected": {
+          "acc": 0.55859375,
+          "n": 32
+        },
+        "hsp_first_last_reserved_injection": {
+          "acc": 0.5651041666666667,
+          "n": 32
+        },
+        "hsp_late_minus_early": {
+          "acc": 0.5670572916666667,
+          "n": 32
+        },
+        "hsp_late_only": {
+          "acc": 0.55859375,
+          "n": 32
+        },
+        "oja": {
+          "acc": 0.5618489583333334,
+          "n": 32
+        },
+        "oracle_gradient": {
+          "acc": 0.6015625000000001,
+          "n": 32
+        },
+        "random_norm_matched": {
+          "acc": 0.552734375,
+          "n": 32
+        },
+        "stdp_pair": {
+          "acc": 0.5540364583333334,
+          "n": 32
+        }
+      },
+      "frozen": {
+        "bcm": {
+          "acc": 0.529296875,
+          "n": 32
+        },
+        "eligibility_three_factor": {
+          "acc": 0.5286458333333334,
+          "n": 32
+        },
+        "frozen": {
+          "acc": 0.5286458333333334,
+          "n": 32
+        },
+        "hebbian": {
+          "acc": 0.529296875,
+          "n": 32
+        },
+        "hsp_error_gated": {
+          "acc": 0.529296875,
+          "n": 32
+        },
+        "hsp_first_last": {
+          "acc": 0.5299479166666666,
+          "n": 32
+        },
+        "hsp_first_last_legacy_projected": {
+          "acc": 0.5299479166666666,
+          "n": 32
+        },
+        "hsp_first_last_projected": {
+          "acc": 0.5299479166666666,
+          "n": 32
+        },
+        "hsp_first_last_reserved_injection": {
+          "acc": 0.5305989583333334,
+          "n": 32
+        },
+        "hsp_late_minus_early": {
+          "acc": 0.52734375,
+          "n": 32
+        },
+        "hsp_late_only": {
+          "acc": 0.5299479166666666,
+          "n": 32
+        },
+        "oja": {
+          "acc": 0.5325520833333334,
+          "n": 32
+        },
+        "oracle_gradient": {
+          "acc": 0.5748697916666666,
+          "n": 32
+        },
+        "random_norm_matched": {
+          "acc": 0.5286458333333334,
+          "n": 32
+        },
+        "stdp_pair": {
+          "acc": 0.529296875,
+          "n": 32
+        }
+      },
+      "hebbian": {
+        "bcm": {
+          "acc": 0.5390625000000001,
+          "n": 32
+        },
+        "eligibility_three_factor": {
+          "acc": 0.5384114583333334,
+          "n": 32
+        },
+        "frozen": {
+          "acc": 0.5390625000000001,
+          "n": 32
+        },
+        "hebbian": {
+          "acc": 0.5364583333333334,
+          "n": 32
+        },
+        "hsp_error_gated": {
+          "acc": 0.5332031250000001,
+          "n": 32
+        },
+        "hsp_first_last": {
+          "acc": 0.5351562500000001,
+          "n": 32
+        },
+        "hsp_first_last_legacy_projected": {
+          "acc": 0.5436197916666666,
+          "n": 32
+        },
+        "hsp_first_last_projected": {
+          "acc": 0.5436197916666666,
+          "n": 32
+        },
+        "hsp_first_last_reserved_injection": {
+          "acc": 0.5397135416666667,
+          "n": 32
+        },
+        "hsp_late_minus_early": {
+          "acc": 0.5403645833333334,
+          "n": 32
+        },
+        "hsp_late_only": {
+          "acc": 0.5410156250000001,
+          "n": 32
+        },
+        "oja": {
+          "acc": 0.529296875,
+          "n": 32
+        },
+        "oracle_gradient": {
+          "acc": 0.5970052083333334,
+          "n": 32
+        },
+        "random_norm_matched": {
+          "acc": 0.5384114583333334,
+          "n": 32
+        },
+        "stdp_pair": {
+          "acc": 0.5390625000000001,
+          "n": 32
+        }
+      },
+      "hsp_error_gated": {
+        "bcm": {
+          "acc": 0.4837239583333333,
+          "n": 32
+        },
+        "eligibility_three_factor": {
+          "acc": 0.5162760416666666,
+          "n": 32
+        },
+        "frozen": {
+          "acc": 0.5065104166666666,
+          "n": 32
+        },
+        "hebbian": {
+          "acc": 0.5013020833333334,
+          "n": 32
+        },
+        "hsp_error_gated": {
+          "acc": 0.6139322916666666,
+          "n": 32
+        },
+        "hsp_first_last": {
+          "acc": 0.625,
+          "n": 32
+        },
+        "hsp_first_last_legacy_projected": {
+          "acc": 0.6171874999999999,
+          "n": 32
+        },
+        "hsp_first_last_projected": {
+          "acc": 0.6171874999999999,
+          "n": 32
+        },
+        "hsp_first_last_reserved_injection": {
+          "acc": 0.5989583333333333,
+          "n": 32
+        },
+        "hsp_late_minus_early": {
+          "acc": 0.564453125,
+          "n": 32
+        },
+        "hsp_late_only": {
+          "acc": 0.6191406249999999,
+          "n": 32
+        },
+        "oja": {
+          "acc": 0.5182291666666667,
+          "n": 32
+        },
+        "oracle_gradient": {
+          "acc": 0.6243489583333334,
+          "n": 32
+        },
+        "random_norm_matched": {
+          "acc": 0.5052083333333334,
+          "n": 32
+        },
+        "stdp_pair": {
+          "acc": 0.505859375,
+          "n": 32
+        }
+      },
+      "hsp_first_last": {
+        "bcm": {
+          "acc": 0.5598958333333334,
+          "n": 32
+        },
+        "eligibility_three_factor": {
+          "acc": 0.5664062500000001,
+          "n": 32
+        },
+        "frozen": {
+          "acc": 0.568359375,
+          "n": 32
+        },
+        "hebbian": {
+          "acc": 0.5852864583333334,
+          "n": 32
+        },
+        "hsp_error_gated": {
+          "acc": 0.6445312499999999,
+          "n": 32
+        },
+        "hsp_first_last": {
+          "acc": 0.7623697916666667,
+          "n": 32
+        },
+        "hsp_first_last_legacy_projected": {
+          "acc": 0.6263020833333334,
+          "n": 32
+        },
+        "hsp_first_last_projected": {
+          "acc": 0.6263020833333334,
+          "n": 32
+        },
+        "hsp_first_last_reserved_injection": {
+          "acc": 0.6263020833333334,
+          "n": 32
+        },
+        "hsp_late_minus_early": {
+          "acc": 0.5651041666666667,
+          "n": 32
+        },
+        "hsp_late_only": {
+          "acc": 0.6263020833333334,
+          "n": 32
+        },
+        "oja": {
+          "acc": 0.5787760416666667,
+          "n": 32
+        },
+        "oracle_gradient": {
+          "acc": 0.7076822916666667,
+          "n": 32
+        },
+        "random_norm_matched": {
+          "acc": 0.5709635416666667,
+          "n": 32
+        },
+        "stdp_pair": {
+          "acc": 0.568359375,
+          "n": 32
+        }
+      },
+      "hsp_first_last_legacy_projected": {
+        "bcm": {
+          "acc": 0.5598958333333333,
+          "n": 32
+        },
+        "eligibility_three_factor": {
+          "acc": 0.560546875,
+          "n": 32
+        },
+        "frozen": {
+          "acc": 0.55859375,
+          "n": 32
+        },
+        "hebbian": {
+          "acc": 0.556640625,
+          "n": 32
+        },
+        "hsp_error_gated": {
+          "acc": 0.5846354166666666,
+          "n": 32
+        },
+        "hsp_first_last": {
+          "acc": 0.591796875,
+          "n": 32
+        },
+        "hsp_first_last_legacy_projected": {
+          "acc": 0.5930989583333334,
+          "n": 32
+        },
+        "hsp_first_last_projected": {
+          "acc": 0.5930989583333334,
+          "n": 32
+        },
+        "hsp_first_last_reserved_injection": {
+          "acc": 0.5826822916666666,
+          "n": 32
+        },
+        "hsp_late_minus_early": {
+          "acc": 0.5657552083333333,
+          "n": 32
+        },
+        "hsp_late_only": {
+          "acc": 0.5983072916666666,
+          "n": 32
+        },
+        "oja": {
+          "acc": 0.5540364583333333,
+          "n": 32
+        },
+        "oracle_gradient": {
+          "acc": 0.6249999999999999,
+          "n": 32
+        },
+        "random_norm_matched": {
+          "acc": 0.55859375,
+          "n": 32
+        },
+        "stdp_pair": {
+          "acc": 0.55859375,
+          "n": 32
+        }
+      },
+      "hsp_first_last_projected": {
+        "bcm": {
+          "acc": 0.5670572916666667,
+          "n": 32
+        },
+        "eligibility_three_factor": {
+          "acc": 0.5677083333333335,
+          "n": 32
+        },
+        "frozen": {
+          "acc": 0.5690104166666667,
+          "n": 32
+        },
+        "hebbian": {
+          "acc": 0.5664062500000001,
+          "n": 32
+        },
+        "hsp_error_gated": {
+          "acc": 0.5761718750000001,
+          "n": 32
+        },
+        "hsp_first_last": {
+          "acc": 0.6041666666666667,
+          "n": 32
+        },
+        "hsp_first_last_legacy_projected": {
+          "acc": 0.5904947916666667,
+          "n": 32
+        },
+        "hsp_first_last_projected": {
+          "acc": 0.5904947916666667,
+          "n": 32
+        },
+        "hsp_first_last_reserved_injection": {
+          "acc": 0.5924479166666667,
+          "n": 32
+        },
+        "hsp_late_minus_early": {
+          "acc": 0.5559895833333334,
+          "n": 32
+        },
+        "hsp_late_only": {
+          "acc": 0.5930989583333334,
+          "n": 32
+        },
+        "oja": {
+          "acc": 0.5696614583333334,
+          "n": 32
+        },
+        "oracle_gradient": {
+          "acc": 0.5930989583333335,
+          "n": 32
+        },
+        "random_norm_matched": {
+          "acc": 0.5670572916666667,
+          "n": 32
+        },
+        "stdp_pair": {
+          "acc": 0.5690104166666667,
+          "n": 32
+        }
+      },
+      "hsp_first_last_reserved_injection": {
+        "bcm": {
+          "acc": 0.525390625,
+          "n": 32
+        },
+        "eligibility_three_factor": {
+          "acc": 0.5201822916666667,
+          "n": 32
+        },
+        "frozen": {
+          "acc": 0.50390625,
+          "n": 32
+        },
+        "hebbian": {
+          "acc": 0.5247395833333335,
+          "n": 32
+        },
+        "hsp_error_gated": {
+          "acc": 0.5807291666666667,
+          "n": 32
+        },
+        "hsp_first_last": {
+          "acc": 0.5709635416666666,
+          "n": 32
+        },
+        "hsp_first_last_legacy_projected": {
+          "acc": 0.5833333333333334,
+          "n": 32
+        },
+        "hsp_first_last_projected": {
+          "acc": 0.5833333333333334,
+          "n": 32
+        },
+        "hsp_first_last_reserved_injection": {
+          "acc": 0.6119791666666666,
+          "n": 32
+        },
+        "hsp_late_minus_early": {
+          "acc": 0.5885416666666667,
+          "n": 32
+        },
+        "hsp_late_only": {
+          "acc": 0.5768229166666667,
+          "n": 32
+        },
+        "oja": {
+          "acc": 0.49218750000000006,
+          "n": 32
+        },
+        "oracle_gradient": {
+          "acc": 0.642578125,
+          "n": 32
+        },
+        "random_norm_matched": {
+          "acc": 0.5045572916666667,
+          "n": 32
+        },
+        "stdp_pair": {
+          "acc": 0.5052083333333334,
+          "n": 32
+        }
+      },
+      "hsp_late_minus_early": {
+        "bcm": {
+          "acc": 0.5878906249999999,
+          "n": 32
+        },
+        "eligibility_three_factor": {
+          "acc": 0.5800781249999999,
+          "n": 32
+        },
+        "frozen": {
+          "acc": 0.58203125,
+          "n": 32
+        },
+        "hebbian": {
+          "acc": 0.5774739583333333,
+          "n": 32
+        },
+        "hsp_error_gated": {
+          "acc": 0.6009114583333333,
+          "n": 32
+        },
+        "hsp_first_last": {
+          "acc": 0.5410156249999999,
+          "n": 32
+        },
+        "hsp_first_last_legacy_projected": {
+          "acc": 0.5755208333333333,
+          "n": 32
+        },
+        "hsp_first_last_projected": {
+          "acc": 0.5755208333333333,
+          "n": 32
+        },
+        "hsp_first_last_reserved_injection": {
+          "acc": 0.5755208333333333,
+          "n": 32
+        },
+        "hsp_late_minus_early": {
+          "acc": 0.5963541666666666,
+          "n": 32
+        },
+        "hsp_late_only": {
+          "acc": 0.5924479166666666,
+          "n": 32
+        },
+        "oja": {
+          "acc": 0.5898437499999999,
+          "n": 32
+        },
+        "oracle_gradient": {
+          "acc": 0.6516927083333333,
+          "n": 32
+        },
+        "random_norm_matched": {
+          "acc": 0.5800781249999999,
+          "n": 32
+        },
+        "stdp_pair": {
+          "acc": 0.5826822916666665,
+          "n": 32
+        }
+      },
+      "hsp_late_only": {
+        "bcm": {
+          "acc": 0.5781249999999999,
+          "n": 32
+        },
+        "eligibility_three_factor": {
+          "acc": 0.5716145833333333,
+          "n": 32
+        },
+        "frozen": {
+          "acc": 0.5826822916666666,
+          "n": 32
+        },
+        "hebbian": {
+          "acc": 0.5852864583333333,
+          "n": 32
+        },
+        "hsp_error_gated": {
+          "acc": 0.5774739583333334,
+          "n": 32
+        },
+        "hsp_first_last": {
+          "acc": 0.6341145833333333,
+          "n": 32
+        },
+        "hsp_first_last_legacy_projected": {
+          "acc": 0.5885416666666666,
+          "n": 32
+        },
+        "hsp_first_last_projected": {
+          "acc": 0.5885416666666666,
+          "n": 32
+        },
+        "hsp_first_last_reserved_injection": {
+          "acc": 0.5768229166666666,
+          "n": 32
+        },
+        "hsp_late_minus_early": {
+          "acc": 0.5911458333333334,
+          "n": 32
+        },
+        "hsp_late_only": {
+          "acc": 0.5865885416666666,
+          "n": 32
+        },
+        "oja": {
+          "acc": 0.5735677083333334,
+          "n": 32
+        },
+        "oracle_gradient": {
+          "acc": 0.6048177083333334,
+          "n": 32
+        },
+        "random_norm_matched": {
+          "acc": 0.580078125,
+          "n": 32
+        },
+        "stdp_pair": {
+          "acc": 0.5826822916666666,
+          "n": 32
+        }
+      },
+      "oja": {
+        "bcm": {
+          "acc": 0.5494791666666666,
+          "n": 32
+        },
+        "eligibility_three_factor": {
+          "acc": 0.552734375,
+          "n": 32
+        },
+        "frozen": {
+          "acc": 0.548828125,
+          "n": 32
+        },
+        "hebbian": {
+          "acc": 0.5501302083333334,
+          "n": 32
+        },
+        "hsp_error_gated": {
+          "acc": 0.548828125,
+          "n": 32
+        },
+        "hsp_first_last": {
+          "acc": 0.5501302083333334,
+          "n": 32
+        },
+        "hsp_first_last_legacy_projected": {
+          "acc": 0.5501302083333334,
+          "n": 32
+        },
+        "hsp_first_last_projected": {
+          "acc": 0.5501302083333334,
+          "n": 32
+        },
+        "hsp_first_last_reserved_injection": {
+          "acc": 0.5501302083333334,
+          "n": 32
+        },
+        "hsp_late_minus_early": {
+          "acc": 0.556640625,
+          "n": 32
+        },
+        "hsp_late_only": {
+          "acc": 0.5501302083333334,
+          "n": 32
+        },
+        "oja": {
+          "acc": 0.5481770833333334,
+          "n": 32
+        },
+        "oracle_gradient": {
+          "acc": 0.5781250000000001,
+          "n": 32
+        },
+        "random_norm_matched": {
+          "acc": 0.55078125,
+          "n": 32
+        },
+        "stdp_pair": {
+          "acc": 0.548828125,
+          "n": 32
+        }
+      },
+      "oracle_gradient": {
+        "bcm": {
+          "acc": 0.5130208333333334,
+          "n": 32
+        },
+        "eligibility_three_factor": {
+          "acc": 0.474609375,
+          "n": 32
+        },
+        "frozen": {
+          "acc": 0.4811197916666667,
+          "n": 32
+        },
+        "hebbian": {
+          "acc": 0.4908854166666667,
+          "n": 32
+        },
+        "hsp_error_gated": {
+          "acc": 0.541015625,
+          "n": 32
+        },
+        "hsp_first_last": {
+          "acc": 0.47526041666666663,
+          "n": 32
+        },
+        "hsp_first_last_legacy_projected": {
+          "acc": 0.49023437499999994,
+          "n": 32
+        },
+        "hsp_first_last_projected": {
+          "acc": 0.49023437499999994,
+          "n": 32
+        },
+        "hsp_first_last_reserved_injection": {
+          "acc": 0.4759114583333333,
+          "n": 32
+        },
+        "hsp_late_minus_early": {
+          "acc": 0.5540364583333334,
+          "n": 32
+        },
+        "hsp_late_only": {
+          "acc": 0.48697916666666663,
+          "n": 32
+        },
+        "oja": {
+          "acc": 0.44401041666666685,
+          "n": 32
+        },
+        "oracle_gradient": {
+          "acc": 0.7701822916666667,
+          "n": 32
+        },
+        "random_norm_matched": {
+          "acc": 0.4733072916666667,
+          "n": 32
+        },
+        "stdp_pair": {
+          "acc": 0.4811197916666667,
+          "n": 32
+        }
+      },
+      "random_norm_matched": {
+        "bcm": {
+          "acc": 0.58203125,
+          "n": 32
+        },
+        "eligibility_three_factor": {
+          "acc": 0.5807291666666666,
+          "n": 32
+        },
+        "frozen": {
+          "acc": 0.5807291666666666,
+          "n": 32
+        },
+        "hebbian": {
+          "acc": 0.5826822916666666,
+          "n": 32
+        },
+        "hsp_error_gated": {
+          "acc": 0.583984375,
+          "n": 32
+        },
+        "hsp_first_last": {
+          "acc": 0.6158854166666667,
+          "n": 32
+        },
+        "hsp_first_last_legacy_projected": {
+          "acc": 0.5852864583333334,
+          "n": 32
+        },
+        "hsp_first_last_projected": {
+          "acc": 0.5852864583333334,
+          "n": 32
+        },
+        "hsp_first_last_reserved_injection": {
+          "acc": 0.5852864583333334,
+          "n": 32
+        },
+        "hsp_late_minus_early": {
+          "acc": 0.578125,
+          "n": 32
+        },
+        "hsp_late_only": {
+          "acc": 0.5852864583333334,
+          "n": 32
+        },
+        "oja": {
+          "acc": 0.5885416666666666,
+          "n": 32
+        },
+        "oracle_gradient": {
+          "acc": 0.6302083333333334,
+          "n": 32
+        },
+        "random_norm_matched": {
+          "acc": 0.5807291666666666,
+          "n": 32
+        },
+        "stdp_pair": {
+          "acc": 0.5807291666666666,
+          "n": 32
+        }
+      },
+      "stdp_pair": {
+        "bcm": {
+          "acc": 0.5911458333333334,
+          "n": 32
+        },
+        "eligibility_three_factor": {
+          "acc": 0.5957031249999999,
+          "n": 32
+        },
+        "frozen": {
+          "acc": 0.5911458333333334,
+          "n": 32
+        },
+        "hebbian": {
+          "acc": 0.58984375,
+          "n": 32
+        },
+        "hsp_error_gated": {
+          "acc": 0.5930989583333334,
+          "n": 32
+        },
+        "hsp_first_last": {
+          "acc": 0.5852864583333334,
+          "n": 32
+        },
+        "hsp_first_last_legacy_projected": {
+          "acc": 0.5891927083333334,
+          "n": 32
+        },
+        "hsp_first_last_projected": {
+          "acc": 0.5891927083333334,
+          "n": 32
+        },
+        "hsp_first_last_reserved_injection": {
+          "acc": 0.5950520833333334,
+          "n": 32
+        },
+        "hsp_late_minus_early": {
+          "acc": 0.5787760416666666,
+          "n": 32
+        },
+        "hsp_late_only": {
+          "acc": 0.5891927083333334,
+          "n": 32
+        },
+        "oja": {
+          "acc": 0.5878906249999999,
+          "n": 32
+        },
+        "oracle_gradient": {
+          "acc": 0.6041666666666666,
+          "n": 32
+        },
+        "random_norm_matched": {
+          "acc": 0.5891927083333334,
+          "n": 32
+        },
+        "stdp_pair": {
+          "acc": 0.5917968749999999,
+          "n": 32
+        }
+      }
+    },
+    "specialization": {
+      "bcm": {
+        "self": 0.58203125,
+        "bestOther": 0.5930989583333334,
+        "bestOtherArm": "oracle_gradient",
+        "selfAdvantage": -0.01106770833333337
+      },
+      "eligibility_three_factor": {
+        "self": 0.5533854166666667,
+        "bestOther": 0.6015625000000001,
+        "bestOtherArm": "oracle_gradient",
+        "selfAdvantage": -0.04817708333333337
+      },
+      "frozen": {
+        "self": 0.5286458333333334,
+        "bestOther": 0.5748697916666666,
+        "bestOtherArm": "oracle_gradient",
+        "selfAdvantage": -0.04622395833333326
+      },
+      "hebbian": {
+        "self": 0.5364583333333334,
+        "bestOther": 0.5970052083333334,
+        "bestOtherArm": "oracle_gradient",
+        "selfAdvantage": -0.060546875
+      },
+      "hsp_error_gated": {
+        "self": 0.6139322916666666,
+        "bestOther": 0.625,
+        "bestOtherArm": "hsp_first_last",
+        "selfAdvantage": -0.01106770833333337
+      },
+      "hsp_first_last": {
+        "self": 0.7623697916666667,
+        "bestOther": 0.7076822916666667,
+        "bestOtherArm": "oracle_gradient",
+        "selfAdvantage": 0.0546875
+      },
+      "hsp_first_last_legacy_projected": {
+        "self": 0.5930989583333334,
+        "bestOther": 0.6249999999999999,
+        "bestOtherArm": "oracle_gradient",
+        "selfAdvantage": -0.03190104166666652
+      },
+      "hsp_first_last_projected": {
+        "self": 0.5904947916666667,
+        "bestOther": 0.6041666666666667,
+        "bestOtherArm": "hsp_first_last",
+        "selfAdvantage": -0.013671875
+      },
+      "hsp_first_last_reserved_injection": {
+        "self": 0.6119791666666666,
+        "bestOther": 0.642578125,
+        "bestOtherArm": "oracle_gradient",
+        "selfAdvantage": -0.03059895833333337
+      },
+      "hsp_late_minus_early": {
+        "self": 0.5963541666666666,
+        "bestOther": 0.6516927083333333,
+        "bestOtherArm": "oracle_gradient",
+        "selfAdvantage": -0.05533854166666663
+      },
+      "hsp_late_only": {
+        "self": 0.5865885416666666,
+        "bestOther": 0.6341145833333333,
+        "bestOtherArm": "hsp_first_last",
+        "selfAdvantage": -0.04752604166666663
+      },
+      "oja": {
+        "self": 0.5481770833333334,
+        "bestOther": 0.5781250000000001,
+        "bestOtherArm": "oracle_gradient",
+        "selfAdvantage": -0.02994791666666674
+      },
+      "oracle_gradient": {
+        "self": 0.7701822916666667,
+        "bestOther": 0.5540364583333334,
+        "bestOtherArm": "hsp_late_minus_early",
+        "selfAdvantage": 0.21614583333333337
+      },
+      "random_norm_matched": {
+        "self": 0.5807291666666666,
+        "bestOther": 0.6302083333333334,
+        "bestOtherArm": "oracle_gradient",
+        "selfAdvantage": -0.04947916666666674
+      },
+      "stdp_pair": {
+        "self": 0.5917968749999999,
+        "bestOther": 0.6041666666666666,
+        "bestOtherArm": "oracle_gradient",
+        "selfAdvantage": -0.01236979166666674
+      }
+    },
+    "source_run": "20260823_stage1_mode2_9e7e12adaf627822"
+  }
+}
