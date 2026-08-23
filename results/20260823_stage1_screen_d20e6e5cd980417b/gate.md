@@ -1,0 +1,17 @@
+# Gate stage1-select — 20260823_stage1_screen_d20e6e5cd980417b
+
+- hebbian: selected hebbian__e1_g0 (acc 46.4%, AULC 47.2; searched 12 configs)
+- oja: selected oja__e4_g4 (acc 47.0%, AULC 47.6; searched 12 configs)
+- hsp_first_last_projected: selected hsp_first_last_projected__e1_g1 (acc 52.1%, AULC 48.8; searched 12 configs)
+- hsp_late_only: selected hsp_late_only__e1_g1 (acc 52.1%, AULC 48.8; searched 12 configs)
+- hsp_late_minus_early: selected hsp_late_minus_early__e4_g0 (acc 53.2%, AULC 50.7; searched 12 configs)
+- hsp_error_gated: selected hsp_error_gated__e1_g0.25 (acc 50.9%, AULC 48.5; searched 12 configs)
+- oracle_gradient: selected oracle_gradient__e4_g1 (acc 56.4%, AULC 54.1; searched 12 configs)
+- random_norm_matched: selected random_norm_matched__e0.25_g0 (acc 46.4%, AULC 47.3; searched 12 configs)
+- bcm: selected bcm__e4_tr0.001 (acc 47.8%, AULC 47.6; searched 12 configs)
+- stdp_pair: selected stdp_pair__e0.25_tau0.5 (acc 46.6%, AULC 47.4; searched 12 configs)
+- eligibility_three_factor: selected eligibility_three_factor__e4_l0.5 (acc 47.3%, AULC 47.5; searched 12 configs)
+- frozen: selected frozen (acc 46.6%, AULC 47.4; searched 1 configs)
+- hsp_first_last: selected hsp_first_last (acc 51.0%, AULC 49.5; searched 1 configs)
+- hsp_first_last_legacy_projected: selected hsp_first_last_legacy_projected (acc 52.1%, AULC 48.8; searched 1 configs)
+- hsp_first_last_reserved_injection: selected hsp_first_last_reserved_injection (acc 49.6%, AULC 48.2; searched 1 configs)

@@ -6,14 +6,15 @@
 import { writeFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { mkShardWriter } from "./logging.mjs";
-import { executeFixedMaskJob } from "./modes.mjs";
+import { executeFixedMaskJob, executeCoEvolutionJob } from "./modes.mjs";
 
 process.on("message", async (msg) => {
   if (msg.type !== "job") return;
   const { job, runDir, manifest } = msg;
   const t0 = Date.now();
   try {
-    const shard = mkShardWriter(join(runDir, "raw", `${job.jobId}.lifetimes.jsonl.gz`));
+    const primaryName = job.mode === "co_evolution" ? "generations" : "lifetimes";
+    const shard = mkShardWriter(join(runDir, "raw", `${job.jobId}.${primaryName}.jsonl.gz`));
     let lastBeat = Date.now();
     const writeRow = (row) => {
       shard.write({ run_id: manifest.run_id, ...row });
@@ -22,10 +23,16 @@ process.on("message", async (msg) => {
         process.send({ type: "progress", rows: shard.rows });
       }
     };
-    let rows;
+    let rows, champShard = null;
     if (job.mode === "fixed_mask") rows = executeFixedMaskJob(job, manifest, writeRow);
+    else if (job.mode === "co_evolution") {
+      champShard = mkShardWriter(join(runDir, "raw", `${job.jobId}.champions.jsonl.gz`));
+      rows = executeCoEvolutionJob(job, manifest, writeRow,
+        (c) => champShard.write({ run_id: manifest.run_id, ...c }));
+    }
     else throw new Error(`unknown job mode ${job.mode}`);
     await shard.finalize();
+    if (champShard) await champShard.finalize();
     mkdirSync(join(runDir, "done"), { recursive: true });
     writeFileSync(join(runDir, "done", `${job.jobId}.json`),
       JSON.stringify({ rows, configHash: job.configHash, wallMs: Date.now() - t0 }));

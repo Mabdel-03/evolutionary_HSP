@@ -63,6 +63,74 @@ export function gateStage0(summary) {
   return { pass, checks, report: lines.join("\n") };
 }
 
+/* Stage 1 config selection (spec §30.3): per rule, the best grid point by mean held-out
+ * accuracy at the 50-sample checkpoint, tiebreak AULC. Emits stage1_confirm.json with
+ * the selected configs at 40 FRESH paired seeds (indices disjoint from the screen's) as
+ * a reviewable file, and reports the searched grid per rule (spec §51). */
+export function gateStage1Select(summary, screenManifest) {
+  const byRule = new Map();
+  for (const arm of screenManifest.sweep.arms) {
+    const rid = arm.rule.id;
+    if (!byRule.has(rid)) byRule.set(rid, []);
+    byRule.get(rid).push(arm);
+  }
+  const lines = [], selected = [];
+  for (const [rid, armList] of byRule) {
+    let best = null;
+    for (const arm of armList) {
+      const s = summary.arms[arm.arm_id];
+      if (!s) continue;
+      const cand = { arm, acc: s.final_acc, aulc: s.aulc };
+      if (!best || cand.acc > best.acc + 1e-12 ||
+          (Math.abs(cand.acc - best.acc) <= 1e-12 && cand.aulc > best.aulc)) best = cand;
+    }
+    if (!best) continue;
+    selected.push({ arm_id: rid, rule: best.arm.rule });
+    lines.push(`- ${rid}: selected ${best.arm.arm_id} ` +
+      `(acc ${(best.acc * 100).toFixed(1)}%, AULC ${(best.aulc * 100).toFixed(1)}; ` +
+      `searched ${armList.length} configs)`);
+  }
+  const confirm = {
+    experiment: { name: "stage1_confirm",
+      seed: screenManifest.experiment.seed,
+      paired_randomness: true,
+      notes: "Selected configs from stage1_screen at 40 fresh paired seeds (indices 100-139 via seed_offset).",
+    },
+    simulation: screenManifest.simulation,
+    sweep: { mode: "fixed_mask", seeds: 40, seed_offset: 100, seed_block_size: 10,
+      checkpoints: screenManifest.sweep.checkpoints, arms: selected },
+    logging: screenManifest.logging,
+  };
+  return { selected, confirm, report: lines.join("\n") };
+}
+
+/* Stage 1 ranking on the confirmation set: paired delta vs the pipeline-projected
+ * baseline; top-3 = largest deltas whose bootstrap 95% CI excludes 0; pre-registered
+ * fallback = two largest point estimates; C7 graduates regardless (spec §32 needs it). */
+export function gateStage1Rank(summary) {
+  const vsProj = summary.paired["hsp_first_last_projected"] ?? {};
+  const CONTROLS = new Set(["frozen", "oracle_gradient", "hsp_first_last",
+    "hsp_first_last_legacy_projected", "hsp_first_last_reserved_injection",
+    "random_norm_matched"]);
+  const ranked = Object.entries(vsProj)
+    .filter(([armId]) => !CONTROLS.has(armId))
+    .sort(([, a], [, b]) => b.md - a.md);
+  const lines = ["| arm | Δacc vs baseline | sig | 95% CI | CI>0 |", "|---|---|---|---|---|"];
+  for (const [armId, p] of ranked) {
+    lines.push(`| ${armId} | ${(p.md * 100).toFixed(2)}pp | ${p.sig.toFixed(2)} | ` +
+      `[${(p.ci.lo * 100).toFixed(2)}, ${(p.ci.hi * 100).toFixed(2)}] | ${p.ci.lo > 0 ? "YES" : "no"} |`);
+  }
+  let top = ranked.filter(([, p]) => p.md > 0 && p.ci.lo > 0).slice(0, 3).map(([id]) => id);
+  let fallback = false;
+  if (top.length < 2) { top = ranked.slice(0, 2).map(([id]) => id); fallback = true; }
+  if (!top.includes("hsp_late_only") && ranked.some(([id]) => id === "hsp_late_only")) {
+    top.push("hsp_late_only");
+    lines.push("", "- C7 hsp_late_only graduates regardless of rank (pre-registered: the 11-arm sweep requires it).");
+  }
+  lines.push("", `Top rules${fallback ? " (FALLBACK: no CI-qualified winners — largest point estimates)" : ""}: ${top.join(", ")}`);
+  return { top, fallback, report: lines.join("\n") };
+}
+
 async function main() {
   const runDir = resolve(process.argv[2]);
   const gateName = process.argv.includes("--gate")
@@ -74,6 +142,24 @@ async function main() {
   const summary = JSON.parse(readFileSync(join(runDir, "summary.json"), "utf8"));
   let result;
   if (gateName === "stage0") result = gateStage0(summary);
+  else if (gateName === "stage1-select") {
+    const manifest = JSON.parse(readFileSync(join(runDir, "manifest.resolved.json"), "utf8"));
+    const r = gateStage1Select(summary, manifest);
+    const out = resolve(runDir, "..", "..", "sweep", "manifests", "stage1_confirm.json");
+    writeFileSync(out, JSON.stringify(r.confirm, null, 2));
+    console.log(r.report);
+    console.log(`\nwrote ${out} (${r.selected.length} selected configs, 40 fresh seeds)`);
+    writeFileSync(join(runDir, "gate.md"),
+      `# Gate stage1-select — ${summary.run_id}\n\n${r.report}\n`);
+    return;
+  }
+  else if (gateName === "stage1-rank") {
+    const r = gateStage1Rank(summary);
+    const md = `# Gate stage1-rank — ${summary.run_id}\n\n${r.report}\n`;
+    writeFileSync(join(runDir, "gate.md"), md);
+    console.log(md);
+    return;
+  }
   else throw new Error(`unknown gate ${gateName}`);
 
   const header = `# Gate ${gateName} — ${summary.run_id}\n\nVerdict: **${result.pass ? "PASS" : "FAIL"}**\n\n`;

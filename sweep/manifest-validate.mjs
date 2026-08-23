@@ -33,15 +33,27 @@ export function validate(manifest) {
   if (!(sim.inner_steps >= 1)) err("simulation.inner_steps must be >= 1");
   if (!(sim.heldout_examples >= 1)) err("simulation.heldout_examples must be >= 1");
 
-  if (sw.mode !== "fixed_mask") err(`sweep.mode ${sw.mode}: only fixed_mask implemented so far`);
+  if (!["fixed_mask", "co_evolution"].includes(sw.mode))
+    err(`sweep.mode ${sw.mode}: implemented modes are fixed_mask, co_evolution`);
   if (!(sw.seeds >= 1)) err("sweep.seeds must be >= 1");
   if (!Array.isArray(sw.arms) || sw.arms.length === 0) err("sweep.arms must be non-empty");
 
-  const ck = sw.checkpoints ?? [];
-  if (!ck.length) err("sweep.checkpoints must be non-empty");
-  for (let i = 1; i < ck.length; i++) if (ck[i] <= ck[i - 1]) err("sweep.checkpoints must be strictly ascending");
-  if (ck.length && ck[ck.length - 1] !== sim.inner_steps)
-    err(`last checkpoint (${ck[ck.length - 1]}) must equal inner_steps (${sim.inner_steps})`);
+  if (sw.mode === "fixed_mask") {
+    const ck = sw.checkpoints ?? [];
+    if (!ck.length) err("sweep.checkpoints must be non-empty");
+    for (let i = 1; i < ck.length; i++) if (ck[i] <= ck[i - 1]) err("sweep.checkpoints must be strictly ascending");
+    if (ck.length && ck[ck.length - 1] !== sim.inner_steps)
+      err(`last checkpoint (${ck[ck.length - 1]}) must equal inner_steps (${sim.inner_steps})`);
+  }
+  if (sw.mode === "co_evolution") {
+    if (!(sw.generations >= 1)) err("sweep.generations must be >= 1 for co_evolution");
+    if (!sw.evo) err("sweep.evo block required for co_evolution");
+    else {
+      if (!(sw.evo.pop >= 4)) err("sweep.evo.pop must be >= 4");
+      if (!(sw.evo.restarts >= 1)) err("sweep.evo.restarts must be >= 1");
+      if (!(sw.evo.op_rate > 0 && sw.evo.op_rate < 1)) err("sweep.evo.op_rate out of (0,1)");
+    }
+  }
 
   const known = new Set(knownRuleIds());
   const seenArm = new Set();

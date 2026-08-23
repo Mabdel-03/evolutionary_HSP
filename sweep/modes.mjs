@@ -23,7 +23,8 @@
 import { setNONLIN } from "../src/core/nonlin.js";
 import { mkStreams } from "../src/core/prng.js";
 import { mkTask } from "../src/core/tasks.js";
-import { seedPop } from "../src/core/evolution.js";
+import { seedPop, agesFor, nAgesFor, ageAfter, mutateProt, cloneM } from "../src/core/evolution.js";
+import { density } from "../src/core/probe.js";
 import { buildEdges } from "../src/core/circuit.js";
 import { trainDispatch, trainWithRule, evalHeldout } from "../src/plasticity/pipeline.js";
 
@@ -131,6 +132,125 @@ export function runLifetimeModeI({ runSeed, sim, arm, maskIdx, seedIdx, taskIdx,
     stream_counts: S.counts(),
     wall_us: Number(process.hrtime.bigint() - t0) / 1000,
   };
+}
+
+/* One arm-appropriate lifetime: legacy arms run the verbatim legacy train() fed the
+ * named streams through the composite adapter; pipeline arms run trainWithRule.
+ * Returns the trained W (no measurement — Mode II's hot path). */
+function runArmLifetime(arm, sim, M, N, task, { gW, gS, ruleRng }) {
+  const eta = arm.rule.eta ?? 0.05, gam = arm.rule.gamma ?? 0.01, clip = sim.update_clip ?? 5;
+  const rid = arm.rule.id;
+  if (LEGACY_IDS.includes(rid)) {
+    const g = compositeGauss(nnz(M), gW, gS);
+    return trainDispatch(rid)(M, N, sim.inner_steps, eta, gam, clip, task, g).W;
+  }
+  const ruleParams = Object.fromEntries(Object.entries(arm.rule)
+    .filter(([k, v]) => k !== "id" && v !== undefined));
+  return trainWithRule(M, N, sim.inner_steps, eta, gam, clip, task, gS,
+    { ruleId: rid, ruleParams, gInit: gW, ruleRng }).W;
+}
+
+/* Mode II: rule-specific co-evolution (spec §46), the page's evolutionary scheme
+ * (shared tasks per generation, top-3 truncation, elitism, age-carrying mutateProt)
+ * with every random draw moved onto named context-derived streams:
+ *
+ *   mask     (evoSeedIdx, familyIdx)                       initial population
+ *   task     (evoSeedIdx, familyIdx, gen, k)               generation task k (k=99: held-out)
+ *   weights  (evoSeedIdx, familyIdx, gen, member, k)       W0 per lifetime
+ *   samples  (evoSeedIdx, familyIdx, gen, member, k)       training draws per lifetime
+ *   heldout  (evoSeedIdx, familyIdx, gen, member, k)       fitness evaluation points
+ *   rule     (evoSeedIdx, familyIdx, gen, member, k)       rule-private randomness
+ *   mutation (evoSeedIdx, familyIdx, gen, childIdx)        parent pick + mutation ops
+ *
+ * Arms at the same (runSeed, evoSeedIdx, family) therefore share the initial population,
+ * the task schedule, and the mutation-seed schedule (spec §28.3) — populations diverge
+ * only through selection acting on rule-dependent fitness. Unlike the page, the LEGACY
+ * arm is paired too (composite adapter); the page's sequential-stream discipline is a
+ * replay-test concern, not a sweep concern. */
+export function runEvolutionModeII({ runSeed, sim, evo, arm, evoSeedIdx, family, familyIdx,
+  generations, onGeneration }) {
+  setNONLIN(sim.nonlin ?? "relu");
+  const N = sim.neurons, heldN = sim.heldout_examples;
+  const S = mkStreams(runSeed);
+  const cfg = { N, pop: evo.pop, initD: sim.initial_density, restarts: evo.restarts,
+    steps: sim.inner_steps, opRate: evo.op_rate, alpha: evo.alpha ?? 0,
+    signed: !!sim.signed_mask, neurons: false, maxN: N, dale: false };
+
+  let mem = seedPop(N, cfg.pop, cfg.initD, cfg.signed, S.uniform("mask", evoSeedIdx, familyIdx))
+    .map((M) => ({ M, A: agesFor(N), An: nAgesFor(N), S: null }));
+
+  let champRec = null;
+  for (let gen = 0; gen < generations; gen++) {
+    const tasks = [];
+    for (let k = 0; k < cfg.restarts; k++) {
+      tasks.push(mkTask(S.uniform("task", evoSeedIdx, familyIdx, gen, k), family));
+    }
+    const sc = [];
+    for (let m = 0; m < mem.length; m++) {
+      const rec = mem[m];
+      let f = 0;
+      for (let k = 0; k < cfg.restarts; k++) {
+        const W = runArmLifetime(arm, sim, rec.M, N, tasks[k], {
+          gW: S.gauss("weights", evoSeedIdx, familyIdx, gen, m, k),
+          gS: S.gauss("samples", evoSeedIdx, familyIdx, gen, m, k),
+          ruleRng: S.uniform("rule", evoSeedIdx, familyIdx, gen, m, k),
+        });
+        f += evalHeldout(W, rec.M, N, heldN, tasks[k],
+          S.gauss("heldout", evoSeedIdx, familyIdx, gen, m, k)).err;
+      }
+      sc.push({ rec, fit: f / cfg.restarts });
+    }
+    sc.sort((a, b) => a.fit - b.fit);
+    const champ = sc[0].rec;
+
+    // champion re-measure on a fresh held-out task (k=99 sentinel contexts)
+    const heldTask = mkTask(S.uniform("task", evoSeedIdx, familyIdx, gen, 99), family);
+    const Wc = runArmLifetime(arm, sim, champ.M, N, heldTask, {
+      gW: S.gauss("weights", evoSeedIdx, familyIdx, gen, 99, 0),
+      gS: S.gauss("samples", evoSeedIdx, familyIdx, gen, 99, 0),
+      ruleRng: S.uniform("rule", evoSeedIdx, familyIdx, gen, 99, 0),
+    });
+    const champErr = evalHeldout(Wc, champ.M, N, 256, heldTask,
+      S.gauss("heldout", evoSeedIdx, familyIdx, gen, 99, 0)).err;
+    champRec = { gen, champ_fit: sc[0].fit, champ_err: champErr,
+      mean_fit: sc.reduce((s, x) => s + x.fit, 0) / sc.length,
+      dens: density(champ.M, N) };
+    if (onGeneration) onGeneration(champRec);
+
+    // next generation: elite + mutated children of the top 3
+    const next = [{ M: cloneM(champ.M), A: ageAfter(champ.M, champ.M, champ.A),
+      An: champ.An.map((v) => v + 1), S: null }];
+    let childIdx = 0;
+    while (next.length < cfg.pop) {
+      const mut = S.uniform("mutation", evoSeedIdx, familyIdx, gen, childIdx++);
+      const p = sc[Math.floor(mut() * Math.min(3, sc.length))].rec;
+      const M = cloneM(p.M), A = p.A.map((row) => row.slice()), An = p.An.slice();
+      mutateProt(M, A, cfg, mut, An, null);
+      next.push({ M, A: ageAfter(p.M, M, A), An: An.map((v) => (v < 0 ? 0 : v + 1)), S: null });
+    }
+    mem = next;
+  }
+  return { championMask: mem[0].M, last: champRec, streamCounts: S.counts() };
+}
+
+/** Execute one Mode II job (arm x evo seed x family), streaming generation rows. */
+export function executeCoEvolutionJob(job, manifest, writeRow, writeChampion) {
+  const sim = manifest.simulation, sw = manifest.sweep;
+  const { championMask, last } = runEvolutionModeII({
+    runSeed: manifest.experiment.seed, sim, evo: sw.evo, arm: job.arm,
+    evoSeedIdx: job.evoSeedIdx, family: job.family, familyIdx: job.familyIdx,
+    generations: sw.generations,
+    onGeneration: (rec) => {
+      if (rec.gen % (sw.generation_log_stride ?? 5) === 0 || rec.gen === sw.generations - 1) {
+        writeRow({ config_hash: job.configHash, arm_id: job.armId, rule_id: job.arm.rule.id,
+          evo_seed: job.evoSeedIdx, family: job.family, ...rec });
+      }
+    },
+  });
+  writeChampion({ config_hash: job.configHash, arm_id: job.armId, rule_id: job.arm.rule.id,
+    evo_seed: job.evoSeedIdx, family: job.family,
+    final_champ_err: last.champ_err, final_gen: last.gen, M: championMask });
+  return sw.generations;
 }
 
 /** Execute one Mode I job (arm x seed block) and stream rows to the writer. */

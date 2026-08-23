@@ -29,10 +29,11 @@ export function expandJobs(manifest) {
   const jobs = [];
   if (sw.mode === "fixed_mask") {
     const blockSize = sw.seed_block_size ?? 4;
+    const off = sw.seed_offset ?? 0;
     for (const arm of sw.arms) {
       const hash = configHash({ arm, simulation: manifest.simulation });
-      for (let lo = 0; lo < sw.seeds; lo += blockSize) {
-        const hi = Math.min(sw.seeds, lo + blockSize) - 1;
+      for (let lo = off; lo < off + sw.seeds; lo += blockSize) {
+        const hi = Math.min(off + sw.seeds, lo + blockSize) - 1;
         jobs.push({
           mode: "fixed_mask",
           jobId: `${arm.arm_id}__s${lo}-${hi}`,
@@ -42,6 +43,24 @@ export function expandJobs(manifest) {
           seedLo: lo,
           seedHi: hi,
         });
+      }
+    }
+    return jobs;
+  }
+  if (sw.mode === "co_evolution") {
+    for (const arm of sw.arms) {
+      const hash = configHash({ arm, simulation: manifest.simulation, evo: sw.evo,
+        generations: sw.generations });
+      for (let familyIdx = 0; familyIdx < manifest.simulation.task_families.length; familyIdx++) {
+        const family = manifest.simulation.task_families[familyIdx];
+        for (let evoSeedIdx = 0; evoSeedIdx < sw.seeds; evoSeedIdx++) {
+          jobs.push({
+            mode: "co_evolution",
+            jobId: `${arm.arm_id}__${family}__e${evoSeedIdx}`,
+            armId: arm.arm_id, arm, configHash: hash,
+            evoSeedIdx, family, familyIdx,
+          });
+        }
       }
     }
     return jobs;

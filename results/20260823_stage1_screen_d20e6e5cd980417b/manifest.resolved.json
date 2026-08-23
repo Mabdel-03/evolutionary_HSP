@@ -1,0 +1,1311 @@
+{
+  "experiment": {
+    "name": "stage1_screen",
+    "seed": 20260824,
+    "paired_randomness": true,
+    "notes": "Spec section 30 fast-rule screen, Mode I. Matched 12-point tuning budgets; config selection by 50-sample held-out accuracy (tiebreak AULC) feeds stage1_confirm."
+  },
+  "simulation": {
+    "neurons": 8,
+    "signed_mask": true,
+    "dales_law": false,
+    "initial_density": 0.5,
+    "nonlin": "relu",
+    "update_clip": 5,
+    "inner_steps": 50,
+    "heldout_examples": 48,
+    "task_families": [
+      "wedge",
+      "nwedge",
+      "teacher"
+    ]
+  },
+  "sweep": {
+    "mode": "fixed_mask",
+    "seeds": 16,
+    "seed_block_size": 8,
+    "checkpoints": [
+      1,
+      2,
+      5,
+      10,
+      25,
+      50
+    ],
+    "arms": [
+      {
+        "arm_id": "hebbian__e0.25_g0",
+        "rule": {
+          "id": "hebbian",
+          "eta": 0.0025,
+          "gamma": 0
+        },
+        "grid_point": "e0.25_g0"
+      },
+      {
+        "arm_id": "hebbian__e0.25_g0.25",
+        "rule": {
+          "id": "hebbian",
+          "eta": 0.0025,
+          "gamma": 0.00025
+        },
+        "grid_point": "e0.25_g0.25"
+      },
+      {
+        "arm_id": "hebbian__e0.25_g1",
+        "rule": {
+          "id": "hebbian",
+          "eta": 0.0025,
+          "gamma": 0.001
+        },
+        "grid_point": "e0.25_g1"
+      },
+      {
+        "arm_id": "hebbian__e0.25_g4",
+        "rule": {
+          "id": "hebbian",
+          "eta": 0.0025,
+          "gamma": 0.004
+        },
+        "grid_point": "e0.25_g4"
+      },
+      {
+        "arm_id": "hebbian__e1_g0",
+        "rule": {
+          "id": "hebbian",
+          "eta": 0.01,
+          "gamma": 0
+        },
+        "grid_point": "e1_g0"
+      },
+      {
+        "arm_id": "hebbian__e1_g0.25",
+        "rule": {
+          "id": "hebbian",
+          "eta": 0.01,
+          "gamma": 0.00025
+        },
+        "grid_point": "e1_g0.25"
+      },
+      {
+        "arm_id": "hebbian__e1_g1",
+        "rule": {
+          "id": "hebbian",
+          "eta": 0.01,
+          "gamma": 0.001
+        },
+        "grid_point": "e1_g1"
+      },
+      {
+        "arm_id": "hebbian__e1_g4",
+        "rule": {
+          "id": "hebbian",
+          "eta": 0.01,
+          "gamma": 0.004
+        },
+        "grid_point": "e1_g4"
+      },
+      {
+        "arm_id": "hebbian__e4_g0",
+        "rule": {
+          "id": "hebbian",
+          "eta": 0.04,
+          "gamma": 0
+        },
+        "grid_point": "e4_g0"
+      },
+      {
+        "arm_id": "hebbian__e4_g0.25",
+        "rule": {
+          "id": "hebbian",
+          "eta": 0.04,
+          "gamma": 0.00025
+        },
+        "grid_point": "e4_g0.25"
+      },
+      {
+        "arm_id": "hebbian__e4_g1",
+        "rule": {
+          "id": "hebbian",
+          "eta": 0.04,
+          "gamma": 0.001
+        },
+        "grid_point": "e4_g1"
+      },
+      {
+        "arm_id": "hebbian__e4_g4",
+        "rule": {
+          "id": "hebbian",
+          "eta": 0.04,
+          "gamma": 0.004
+        },
+        "grid_point": "e4_g4"
+      },
+      {
+        "arm_id": "oja__e0.25_g0",
+        "rule": {
+          "id": "oja",
+          "eta": 0.0025,
+          "gamma": 0
+        },
+        "grid_point": "e0.25_g0"
+      },
+      {
+        "arm_id": "oja__e0.25_g0.25",
+        "rule": {
+          "id": "oja",
+          "eta": 0.0025,
+          "gamma": 0.0025
+        },
+        "grid_point": "e0.25_g0.25"
+      },
+      {
+        "arm_id": "oja__e0.25_g1",
+        "rule": {
+          "id": "oja",
+          "eta": 0.0025,
+          "gamma": 0.01
+        },
+        "grid_point": "e0.25_g1"
+      },
+      {
+        "arm_id": "oja__e0.25_g4",
+        "rule": {
+          "id": "oja",
+          "eta": 0.0025,
+          "gamma": 0.04
+        },
+        "grid_point": "e0.25_g4"
+      },
+      {
+        "arm_id": "oja__e1_g0",
+        "rule": {
+          "id": "oja",
+          "eta": 0.01,
+          "gamma": 0
+        },
+        "grid_point": "e1_g0"
+      },
+      {
+        "arm_id": "oja__e1_g0.25",
+        "rule": {
+          "id": "oja",
+          "eta": 0.01,
+          "gamma": 0.0025
+        },
+        "grid_point": "e1_g0.25"
+      },
+      {
+        "arm_id": "oja__e1_g1",
+        "rule": {
+          "id": "oja",
+          "eta": 0.01,
+          "gamma": 0.01
+        },
+        "grid_point": "e1_g1"
+      },
+      {
+        "arm_id": "oja__e1_g4",
+        "rule": {
+          "id": "oja",
+          "eta": 0.01,
+          "gamma": 0.04
+        },
+        "grid_point": "e1_g4"
+      },
+      {
+        "arm_id": "oja__e4_g0",
+        "rule": {
+          "id": "oja",
+          "eta": 0.04,
+          "gamma": 0
+        },
+        "grid_point": "e4_g0"
+      },
+      {
+        "arm_id": "oja__e4_g0.25",
+        "rule": {
+          "id": "oja",
+          "eta": 0.04,
+          "gamma": 0.0025
+        },
+        "grid_point": "e4_g0.25"
+      },
+      {
+        "arm_id": "oja__e4_g1",
+        "rule": {
+          "id": "oja",
+          "eta": 0.04,
+          "gamma": 0.01
+        },
+        "grid_point": "e4_g1"
+      },
+      {
+        "arm_id": "oja__e4_g4",
+        "rule": {
+          "id": "oja",
+          "eta": 0.04,
+          "gamma": 0.04
+        },
+        "grid_point": "e4_g4"
+      },
+      {
+        "arm_id": "hsp_first_last_projected__e0.25_g0",
+        "rule": {
+          "id": "hsp_first_last_projected",
+          "eta": 0.0125,
+          "gamma": 0
+        },
+        "grid_point": "e0.25_g0"
+      },
+      {
+        "arm_id": "hsp_first_last_projected__e0.25_g0.25",
+        "rule": {
+          "id": "hsp_first_last_projected",
+          "eta": 0.0125,
+          "gamma": 0.0025
+        },
+        "grid_point": "e0.25_g0.25"
+      },
+      {
+        "arm_id": "hsp_first_last_projected__e0.25_g1",
+        "rule": {
+          "id": "hsp_first_last_projected",
+          "eta": 0.0125,
+          "gamma": 0.01
+        },
+        "grid_point": "e0.25_g1"
+      },
+      {
+        "arm_id": "hsp_first_last_projected__e0.25_g4",
+        "rule": {
+          "id": "hsp_first_last_projected",
+          "eta": 0.0125,
+          "gamma": 0.04
+        },
+        "grid_point": "e0.25_g4"
+      },
+      {
+        "arm_id": "hsp_first_last_projected__e1_g0",
+        "rule": {
+          "id": "hsp_first_last_projected",
+          "eta": 0.05,
+          "gamma": 0
+        },
+        "grid_point": "e1_g0"
+      },
+      {
+        "arm_id": "hsp_first_last_projected__e1_g0.25",
+        "rule": {
+          "id": "hsp_first_last_projected",
+          "eta": 0.05,
+          "gamma": 0.0025
+        },
+        "grid_point": "e1_g0.25"
+      },
+      {
+        "arm_id": "hsp_first_last_projected__e1_g1",
+        "rule": {
+          "id": "hsp_first_last_projected",
+          "eta": 0.05,
+          "gamma": 0.01
+        },
+        "grid_point": "e1_g1"
+      },
+      {
+        "arm_id": "hsp_first_last_projected__e1_g4",
+        "rule": {
+          "id": "hsp_first_last_projected",
+          "eta": 0.05,
+          "gamma": 0.04
+        },
+        "grid_point": "e1_g4"
+      },
+      {
+        "arm_id": "hsp_first_last_projected__e4_g0",
+        "rule": {
+          "id": "hsp_first_last_projected",
+          "eta": 0.2,
+          "gamma": 0
+        },
+        "grid_point": "e4_g0"
+      },
+      {
+        "arm_id": "hsp_first_last_projected__e4_g0.25",
+        "rule": {
+          "id": "hsp_first_last_projected",
+          "eta": 0.2,
+          "gamma": 0.0025
+        },
+        "grid_point": "e4_g0.25"
+      },
+      {
+        "arm_id": "hsp_first_last_projected__e4_g1",
+        "rule": {
+          "id": "hsp_first_last_projected",
+          "eta": 0.2,
+          "gamma": 0.01
+        },
+        "grid_point": "e4_g1"
+      },
+      {
+        "arm_id": "hsp_first_last_projected__e4_g4",
+        "rule": {
+          "id": "hsp_first_last_projected",
+          "eta": 0.2,
+          "gamma": 0.04
+        },
+        "grid_point": "e4_g4"
+      },
+      {
+        "arm_id": "hsp_late_only__e0.25_g0",
+        "rule": {
+          "id": "hsp_late_only",
+          "eta": 0.0125,
+          "gamma": 0
+        },
+        "grid_point": "e0.25_g0"
+      },
+      {
+        "arm_id": "hsp_late_only__e0.25_g0.25",
+        "rule": {
+          "id": "hsp_late_only",
+          "eta": 0.0125,
+          "gamma": 0.0025
+        },
+        "grid_point": "e0.25_g0.25"
+      },
+      {
+        "arm_id": "hsp_late_only__e0.25_g1",
+        "rule": {
+          "id": "hsp_late_only",
+          "eta": 0.0125,
+          "gamma": 0.01
+        },
+        "grid_point": "e0.25_g1"
+      },
+      {
+        "arm_id": "hsp_late_only__e0.25_g4",
+        "rule": {
+          "id": "hsp_late_only",
+          "eta": 0.0125,
+          "gamma": 0.04
+        },
+        "grid_point": "e0.25_g4"
+      },
+      {
+        "arm_id": "hsp_late_only__e1_g0",
+        "rule": {
+          "id": "hsp_late_only",
+          "eta": 0.05,
+          "gamma": 0
+        },
+        "grid_point": "e1_g0"
+      },
+      {
+        "arm_id": "hsp_late_only__e1_g0.25",
+        "rule": {
+          "id": "hsp_late_only",
+          "eta": 0.05,
+          "gamma": 0.0025
+        },
+        "grid_point": "e1_g0.25"
+      },
+      {
+        "arm_id": "hsp_late_only__e1_g1",
+        "rule": {
+          "id": "hsp_late_only",
+          "eta": 0.05,
+          "gamma": 0.01
+        },
+        "grid_point": "e1_g1"
+      },
+      {
+        "arm_id": "hsp_late_only__e1_g4",
+        "rule": {
+          "id": "hsp_late_only",
+          "eta": 0.05,
+          "gamma": 0.04
+        },
+        "grid_point": "e1_g4"
+      },
+      {
+        "arm_id": "hsp_late_only__e4_g0",
+        "rule": {
+          "id": "hsp_late_only",
+          "eta": 0.2,
+          "gamma": 0
+        },
+        "grid_point": "e4_g0"
+      },
+      {
+        "arm_id": "hsp_late_only__e4_g0.25",
+        "rule": {
+          "id": "hsp_late_only",
+          "eta": 0.2,
+          "gamma": 0.0025
+        },
+        "grid_point": "e4_g0.25"
+      },
+      {
+        "arm_id": "hsp_late_only__e4_g1",
+        "rule": {
+          "id": "hsp_late_only",
+          "eta": 0.2,
+          "gamma": 0.01
+        },
+        "grid_point": "e4_g1"
+      },
+      {
+        "arm_id": "hsp_late_only__e4_g4",
+        "rule": {
+          "id": "hsp_late_only",
+          "eta": 0.2,
+          "gamma": 0.04
+        },
+        "grid_point": "e4_g4"
+      },
+      {
+        "arm_id": "hsp_late_minus_early__e0.25_g0",
+        "rule": {
+          "id": "hsp_late_minus_early",
+          "eta": 0.0125,
+          "gamma": 0
+        },
+        "grid_point": "e0.25_g0"
+      },
+      {
+        "arm_id": "hsp_late_minus_early__e0.25_g0.25",
+        "rule": {
+          "id": "hsp_late_minus_early",
+          "eta": 0.0125,
+          "gamma": 0.0025
+        },
+        "grid_point": "e0.25_g0.25"
+      },
+      {
+        "arm_id": "hsp_late_minus_early__e0.25_g1",
+        "rule": {
+          "id": "hsp_late_minus_early",
+          "eta": 0.0125,
+          "gamma": 0.01
+        },
+        "grid_point": "e0.25_g1"
+      },
+      {
+        "arm_id": "hsp_late_minus_early__e0.25_g4",
+        "rule": {
+          "id": "hsp_late_minus_early",
+          "eta": 0.0125,
+          "gamma": 0.04
+        },
+        "grid_point": "e0.25_g4"
+      },
+      {
+        "arm_id": "hsp_late_minus_early__e1_g0",
+        "rule": {
+          "id": "hsp_late_minus_early",
+          "eta": 0.05,
+          "gamma": 0
+        },
+        "grid_point": "e1_g0"
+      },
+      {
+        "arm_id": "hsp_late_minus_early__e1_g0.25",
+        "rule": {
+          "id": "hsp_late_minus_early",
+          "eta": 0.05,
+          "gamma": 0.0025
+        },
+        "grid_point": "e1_g0.25"
+      },
+      {
+        "arm_id": "hsp_late_minus_early__e1_g1",
+        "rule": {
+          "id": "hsp_late_minus_early",
+          "eta": 0.05,
+          "gamma": 0.01
+        },
+        "grid_point": "e1_g1"
+      },
+      {
+        "arm_id": "hsp_late_minus_early__e1_g4",
+        "rule": {
+          "id": "hsp_late_minus_early",
+          "eta": 0.05,
+          "gamma": 0.04
+        },
+        "grid_point": "e1_g4"
+      },
+      {
+        "arm_id": "hsp_late_minus_early__e4_g0",
+        "rule": {
+          "id": "hsp_late_minus_early",
+          "eta": 0.2,
+          "gamma": 0
+        },
+        "grid_point": "e4_g0"
+      },
+      {
+        "arm_id": "hsp_late_minus_early__e4_g0.25",
+        "rule": {
+          "id": "hsp_late_minus_early",
+          "eta": 0.2,
+          "gamma": 0.0025
+        },
+        "grid_point": "e4_g0.25"
+      },
+      {
+        "arm_id": "hsp_late_minus_early__e4_g1",
+        "rule": {
+          "id": "hsp_late_minus_early",
+          "eta": 0.2,
+          "gamma": 0.01
+        },
+        "grid_point": "e4_g1"
+      },
+      {
+        "arm_id": "hsp_late_minus_early__e4_g4",
+        "rule": {
+          "id": "hsp_late_minus_early",
+          "eta": 0.2,
+          "gamma": 0.04
+        },
+        "grid_point": "e4_g4"
+      },
+      {
+        "arm_id": "hsp_error_gated__e0.25_g0",
+        "rule": {
+          "id": "hsp_error_gated",
+          "eta": 0.0125,
+          "gamma": 0
+        },
+        "grid_point": "e0.25_g0"
+      },
+      {
+        "arm_id": "hsp_error_gated__e0.25_g0.25",
+        "rule": {
+          "id": "hsp_error_gated",
+          "eta": 0.0125,
+          "gamma": 0.0025
+        },
+        "grid_point": "e0.25_g0.25"
+      },
+      {
+        "arm_id": "hsp_error_gated__e0.25_g1",
+        "rule": {
+          "id": "hsp_error_gated",
+          "eta": 0.0125,
+          "gamma": 0.01
+        },
+        "grid_point": "e0.25_g1"
+      },
+      {
+        "arm_id": "hsp_error_gated__e0.25_g4",
+        "rule": {
+          "id": "hsp_error_gated",
+          "eta": 0.0125,
+          "gamma": 0.04
+        },
+        "grid_point": "e0.25_g4"
+      },
+      {
+        "arm_id": "hsp_error_gated__e1_g0",
+        "rule": {
+          "id": "hsp_error_gated",
+          "eta": 0.05,
+          "gamma": 0
+        },
+        "grid_point": "e1_g0"
+      },
+      {
+        "arm_id": "hsp_error_gated__e1_g0.25",
+        "rule": {
+          "id": "hsp_error_gated",
+          "eta": 0.05,
+          "gamma": 0.0025
+        },
+        "grid_point": "e1_g0.25"
+      },
+      {
+        "arm_id": "hsp_error_gated__e1_g1",
+        "rule": {
+          "id": "hsp_error_gated",
+          "eta": 0.05,
+          "gamma": 0.01
+        },
+        "grid_point": "e1_g1"
+      },
+      {
+        "arm_id": "hsp_error_gated__e1_g4",
+        "rule": {
+          "id": "hsp_error_gated",
+          "eta": 0.05,
+          "gamma": 0.04
+        },
+        "grid_point": "e1_g4"
+      },
+      {
+        "arm_id": "hsp_error_gated__e4_g0",
+        "rule": {
+          "id": "hsp_error_gated",
+          "eta": 0.2,
+          "gamma": 0
+        },
+        "grid_point": "e4_g0"
+      },
+      {
+        "arm_id": "hsp_error_gated__e4_g0.25",
+        "rule": {
+          "id": "hsp_error_gated",
+          "eta": 0.2,
+          "gamma": 0.0025
+        },
+        "grid_point": "e4_g0.25"
+      },
+      {
+        "arm_id": "hsp_error_gated__e4_g1",
+        "rule": {
+          "id": "hsp_error_gated",
+          "eta": 0.2,
+          "gamma": 0.01
+        },
+        "grid_point": "e4_g1"
+      },
+      {
+        "arm_id": "hsp_error_gated__e4_g4",
+        "rule": {
+          "id": "hsp_error_gated",
+          "eta": 0.2,
+          "gamma": 0.04
+        },
+        "grid_point": "e4_g4"
+      },
+      {
+        "arm_id": "oracle_gradient__e0.25_g0",
+        "rule": {
+          "id": "oracle_gradient",
+          "eta": 0.0025,
+          "gamma": 0
+        },
+        "grid_point": "e0.25_g0"
+      },
+      {
+        "arm_id": "oracle_gradient__e0.25_g0.25",
+        "rule": {
+          "id": "oracle_gradient",
+          "eta": 0.0025,
+          "gamma": 0.0025
+        },
+        "grid_point": "e0.25_g0.25"
+      },
+      {
+        "arm_id": "oracle_gradient__e0.25_g1",
+        "rule": {
+          "id": "oracle_gradient",
+          "eta": 0.0025,
+          "gamma": 0.01
+        },
+        "grid_point": "e0.25_g1"
+      },
+      {
+        "arm_id": "oracle_gradient__e0.25_g4",
+        "rule": {
+          "id": "oracle_gradient",
+          "eta": 0.0025,
+          "gamma": 0.04
+        },
+        "grid_point": "e0.25_g4"
+      },
+      {
+        "arm_id": "oracle_gradient__e1_g0",
+        "rule": {
+          "id": "oracle_gradient",
+          "eta": 0.01,
+          "gamma": 0
+        },
+        "grid_point": "e1_g0"
+      },
+      {
+        "arm_id": "oracle_gradient__e1_g0.25",
+        "rule": {
+          "id": "oracle_gradient",
+          "eta": 0.01,
+          "gamma": 0.0025
+        },
+        "grid_point": "e1_g0.25"
+      },
+      {
+        "arm_id": "oracle_gradient__e1_g1",
+        "rule": {
+          "id": "oracle_gradient",
+          "eta": 0.01,
+          "gamma": 0.01
+        },
+        "grid_point": "e1_g1"
+      },
+      {
+        "arm_id": "oracle_gradient__e1_g4",
+        "rule": {
+          "id": "oracle_gradient",
+          "eta": 0.01,
+          "gamma": 0.04
+        },
+        "grid_point": "e1_g4"
+      },
+      {
+        "arm_id": "oracle_gradient__e4_g0",
+        "rule": {
+          "id": "oracle_gradient",
+          "eta": 0.04,
+          "gamma": 0
+        },
+        "grid_point": "e4_g0"
+      },
+      {
+        "arm_id": "oracle_gradient__e4_g0.25",
+        "rule": {
+          "id": "oracle_gradient",
+          "eta": 0.04,
+          "gamma": 0.0025
+        },
+        "grid_point": "e4_g0.25"
+      },
+      {
+        "arm_id": "oracle_gradient__e4_g1",
+        "rule": {
+          "id": "oracle_gradient",
+          "eta": 0.04,
+          "gamma": 0.01
+        },
+        "grid_point": "e4_g1"
+      },
+      {
+        "arm_id": "oracle_gradient__e4_g4",
+        "rule": {
+          "id": "oracle_gradient",
+          "eta": 0.04,
+          "gamma": 0.04
+        },
+        "grid_point": "e4_g4"
+      },
+      {
+        "arm_id": "random_norm_matched__e0.25_g0",
+        "rule": {
+          "id": "random_norm_matched",
+          "eta": 0.0125,
+          "gamma": 0
+        },
+        "grid_point": "e0.25_g0"
+      },
+      {
+        "arm_id": "random_norm_matched__e0.25_g0.25",
+        "rule": {
+          "id": "random_norm_matched",
+          "eta": 0.0125,
+          "gamma": 0.0025
+        },
+        "grid_point": "e0.25_g0.25"
+      },
+      {
+        "arm_id": "random_norm_matched__e0.25_g1",
+        "rule": {
+          "id": "random_norm_matched",
+          "eta": 0.0125,
+          "gamma": 0.01
+        },
+        "grid_point": "e0.25_g1"
+      },
+      {
+        "arm_id": "random_norm_matched__e0.25_g4",
+        "rule": {
+          "id": "random_norm_matched",
+          "eta": 0.0125,
+          "gamma": 0.04
+        },
+        "grid_point": "e0.25_g4"
+      },
+      {
+        "arm_id": "random_norm_matched__e1_g0",
+        "rule": {
+          "id": "random_norm_matched",
+          "eta": 0.05,
+          "gamma": 0
+        },
+        "grid_point": "e1_g0"
+      },
+      {
+        "arm_id": "random_norm_matched__e1_g0.25",
+        "rule": {
+          "id": "random_norm_matched",
+          "eta": 0.05,
+          "gamma": 0.0025
+        },
+        "grid_point": "e1_g0.25"
+      },
+      {
+        "arm_id": "random_norm_matched__e1_g1",
+        "rule": {
+          "id": "random_norm_matched",
+          "eta": 0.05,
+          "gamma": 0.01
+        },
+        "grid_point": "e1_g1"
+      },
+      {
+        "arm_id": "random_norm_matched__e1_g4",
+        "rule": {
+          "id": "random_norm_matched",
+          "eta": 0.05,
+          "gamma": 0.04
+        },
+        "grid_point": "e1_g4"
+      },
+      {
+        "arm_id": "random_norm_matched__e4_g0",
+        "rule": {
+          "id": "random_norm_matched",
+          "eta": 0.2,
+          "gamma": 0
+        },
+        "grid_point": "e4_g0"
+      },
+      {
+        "arm_id": "random_norm_matched__e4_g0.25",
+        "rule": {
+          "id": "random_norm_matched",
+          "eta": 0.2,
+          "gamma": 0.0025
+        },
+        "grid_point": "e4_g0.25"
+      },
+      {
+        "arm_id": "random_norm_matched__e4_g1",
+        "rule": {
+          "id": "random_norm_matched",
+          "eta": 0.2,
+          "gamma": 0.01
+        },
+        "grid_point": "e4_g1"
+      },
+      {
+        "arm_id": "random_norm_matched__e4_g4",
+        "rule": {
+          "id": "random_norm_matched",
+          "eta": 0.2,
+          "gamma": 0.04
+        },
+        "grid_point": "e4_g4"
+      },
+      {
+        "arm_id": "bcm__e0.25_tr0.001",
+        "rule": {
+          "id": "bcm",
+          "eta": 0.0025,
+          "gamma": 0.001,
+          "theta_rate": 0.001
+        },
+        "grid_point": "e0.25_tr0.001"
+      },
+      {
+        "arm_id": "bcm__e0.25_tr0.01",
+        "rule": {
+          "id": "bcm",
+          "eta": 0.0025,
+          "gamma": 0.001,
+          "theta_rate": 0.01
+        },
+        "grid_point": "e0.25_tr0.01"
+      },
+      {
+        "arm_id": "bcm__e0.25_tr0.05",
+        "rule": {
+          "id": "bcm",
+          "eta": 0.0025,
+          "gamma": 0.001,
+          "theta_rate": 0.05
+        },
+        "grid_point": "e0.25_tr0.05"
+      },
+      {
+        "arm_id": "bcm__e0.25_tr0.1",
+        "rule": {
+          "id": "bcm",
+          "eta": 0.0025,
+          "gamma": 0.001,
+          "theta_rate": 0.1
+        },
+        "grid_point": "e0.25_tr0.1"
+      },
+      {
+        "arm_id": "bcm__e1_tr0.001",
+        "rule": {
+          "id": "bcm",
+          "eta": 0.01,
+          "gamma": 0.001,
+          "theta_rate": 0.001
+        },
+        "grid_point": "e1_tr0.001"
+      },
+      {
+        "arm_id": "bcm__e1_tr0.01",
+        "rule": {
+          "id": "bcm",
+          "eta": 0.01,
+          "gamma": 0.001,
+          "theta_rate": 0.01
+        },
+        "grid_point": "e1_tr0.01"
+      },
+      {
+        "arm_id": "bcm__e1_tr0.05",
+        "rule": {
+          "id": "bcm",
+          "eta": 0.01,
+          "gamma": 0.001,
+          "theta_rate": 0.05
+        },
+        "grid_point": "e1_tr0.05"
+      },
+      {
+        "arm_id": "bcm__e1_tr0.1",
+        "rule": {
+          "id": "bcm",
+          "eta": 0.01,
+          "gamma": 0.001,
+          "theta_rate": 0.1
+        },
+        "grid_point": "e1_tr0.1"
+      },
+      {
+        "arm_id": "bcm__e4_tr0.001",
+        "rule": {
+          "id": "bcm",
+          "eta": 0.04,
+          "gamma": 0.001,
+          "theta_rate": 0.001
+        },
+        "grid_point": "e4_tr0.001"
+      },
+      {
+        "arm_id": "bcm__e4_tr0.01",
+        "rule": {
+          "id": "bcm",
+          "eta": 0.04,
+          "gamma": 0.001,
+          "theta_rate": 0.01
+        },
+        "grid_point": "e4_tr0.01"
+      },
+      {
+        "arm_id": "bcm__e4_tr0.05",
+        "rule": {
+          "id": "bcm",
+          "eta": 0.04,
+          "gamma": 0.001,
+          "theta_rate": 0.05
+        },
+        "grid_point": "e4_tr0.05"
+      },
+      {
+        "arm_id": "bcm__e4_tr0.1",
+        "rule": {
+          "id": "bcm",
+          "eta": 0.04,
+          "gamma": 0.001,
+          "theta_rate": 0.1
+        },
+        "grid_point": "e4_tr0.1"
+      },
+      {
+        "arm_id": "stdp_pair__e0.25_tau0.5",
+        "rule": {
+          "id": "stdp_pair",
+          "eta": 0.0025,
+          "gamma": 0.001,
+          "tau_plus": 0.5,
+          "tau_minus": 0.5
+        },
+        "grid_point": "e0.25_tau0.5"
+      },
+      {
+        "arm_id": "stdp_pair__e0.25_tau1",
+        "rule": {
+          "id": "stdp_pair",
+          "eta": 0.0025,
+          "gamma": 0.001,
+          "tau_plus": 1,
+          "tau_minus": 1
+        },
+        "grid_point": "e0.25_tau1"
+      },
+      {
+        "arm_id": "stdp_pair__e0.25_tau2",
+        "rule": {
+          "id": "stdp_pair",
+          "eta": 0.0025,
+          "gamma": 0.001,
+          "tau_plus": 2,
+          "tau_minus": 2
+        },
+        "grid_point": "e0.25_tau2"
+      },
+      {
+        "arm_id": "stdp_pair__e0.25_tau4",
+        "rule": {
+          "id": "stdp_pair",
+          "eta": 0.0025,
+          "gamma": 0.001,
+          "tau_plus": 4,
+          "tau_minus": 4
+        },
+        "grid_point": "e0.25_tau4"
+      },
+      {
+        "arm_id": "stdp_pair__e1_tau0.5",
+        "rule": {
+          "id": "stdp_pair",
+          "eta": 0.01,
+          "gamma": 0.001,
+          "tau_plus": 0.5,
+          "tau_minus": 0.5
+        },
+        "grid_point": "e1_tau0.5"
+      },
+      {
+        "arm_id": "stdp_pair__e1_tau1",
+        "rule": {
+          "id": "stdp_pair",
+          "eta": 0.01,
+          "gamma": 0.001,
+          "tau_plus": 1,
+          "tau_minus": 1
+        },
+        "grid_point": "e1_tau1"
+      },
+      {
+        "arm_id": "stdp_pair__e1_tau2",
+        "rule": {
+          "id": "stdp_pair",
+          "eta": 0.01,
+          "gamma": 0.001,
+          "tau_plus": 2,
+          "tau_minus": 2
+        },
+        "grid_point": "e1_tau2"
+      },
+      {
+        "arm_id": "stdp_pair__e1_tau4",
+        "rule": {
+          "id": "stdp_pair",
+          "eta": 0.01,
+          "gamma": 0.001,
+          "tau_plus": 4,
+          "tau_minus": 4
+        },
+        "grid_point": "e1_tau4"
+      },
+      {
+        "arm_id": "stdp_pair__e4_tau0.5",
+        "rule": {
+          "id": "stdp_pair",
+          "eta": 0.04,
+          "gamma": 0.001,
+          "tau_plus": 0.5,
+          "tau_minus": 0.5
+        },
+        "grid_point": "e4_tau0.5"
+      },
+      {
+        "arm_id": "stdp_pair__e4_tau1",
+        "rule": {
+          "id": "stdp_pair",
+          "eta": 0.04,
+          "gamma": 0.001,
+          "tau_plus": 1,
+          "tau_minus": 1
+        },
+        "grid_point": "e4_tau1"
+      },
+      {
+        "arm_id": "stdp_pair__e4_tau2",
+        "rule": {
+          "id": "stdp_pair",
+          "eta": 0.04,
+          "gamma": 0.001,
+          "tau_plus": 2,
+          "tau_minus": 2
+        },
+        "grid_point": "e4_tau2"
+      },
+      {
+        "arm_id": "stdp_pair__e4_tau4",
+        "rule": {
+          "id": "stdp_pair",
+          "eta": 0.04,
+          "gamma": 0.001,
+          "tau_plus": 4,
+          "tau_minus": 4
+        },
+        "grid_point": "e4_tau4"
+      },
+      {
+        "arm_id": "eligibility_three_factor__e0.25_l0",
+        "rule": {
+          "id": "eligibility_three_factor",
+          "eta": 0.0025,
+          "gamma": 0.001,
+          "lambda": 0
+        },
+        "grid_point": "e0.25_l0"
+      },
+      {
+        "arm_id": "eligibility_three_factor__e0.25_l0.5",
+        "rule": {
+          "id": "eligibility_three_factor",
+          "eta": 0.0025,
+          "gamma": 0.001,
+          "lambda": 0.5
+        },
+        "grid_point": "e0.25_l0.5"
+      },
+      {
+        "arm_id": "eligibility_three_factor__e0.25_l0.9",
+        "rule": {
+          "id": "eligibility_three_factor",
+          "eta": 0.0025,
+          "gamma": 0.001,
+          "lambda": 0.9
+        },
+        "grid_point": "e0.25_l0.9"
+      },
+      {
+        "arm_id": "eligibility_three_factor__e0.25_l0.99",
+        "rule": {
+          "id": "eligibility_three_factor",
+          "eta": 0.0025,
+          "gamma": 0.001,
+          "lambda": 0.99
+        },
+        "grid_point": "e0.25_l0.99"
+      },
+      {
+        "arm_id": "eligibility_three_factor__e1_l0",
+        "rule": {
+          "id": "eligibility_three_factor",
+          "eta": 0.01,
+          "gamma": 0.001,
+          "lambda": 0
+        },
+        "grid_point": "e1_l0"
+      },
+      {
+        "arm_id": "eligibility_three_factor__e1_l0.5",
+        "rule": {
+          "id": "eligibility_three_factor",
+          "eta": 0.01,
+          "gamma": 0.001,
+          "lambda": 0.5
+        },
+        "grid_point": "e1_l0.5"
+      },
+      {
+        "arm_id": "eligibility_three_factor__e1_l0.9",
+        "rule": {
+          "id": "eligibility_three_factor",
+          "eta": 0.01,
+          "gamma": 0.001,
+          "lambda": 0.9
+        },
+        "grid_point": "e1_l0.9"
+      },
+      {
+        "arm_id": "eligibility_three_factor__e1_l0.99",
+        "rule": {
+          "id": "eligibility_three_factor",
+          "eta": 0.01,
+          "gamma": 0.001,
+          "lambda": 0.99
+        },
+        "grid_point": "e1_l0.99"
+      },
+      {
+        "arm_id": "eligibility_three_factor__e4_l0",
+        "rule": {
+          "id": "eligibility_three_factor",
+          "eta": 0.04,
+          "gamma": 0.001,
+          "lambda": 0
+        },
+        "grid_point": "e4_l0"
+      },
+      {
+        "arm_id": "eligibility_three_factor__e4_l0.5",
+        "rule": {
+          "id": "eligibility_three_factor",
+          "eta": 0.04,
+          "gamma": 0.001,
+          "lambda": 0.5
+        },
+        "grid_point": "e4_l0.5"
+      },
+      {
+        "arm_id": "eligibility_three_factor__e4_l0.9",
+        "rule": {
+          "id": "eligibility_three_factor",
+          "eta": 0.04,
+          "gamma": 0.001,
+          "lambda": 0.9
+        },
+        "grid_point": "e4_l0.9"
+      },
+      {
+        "arm_id": "eligibility_three_factor__e4_l0.99",
+        "rule": {
+          "id": "eligibility_three_factor",
+          "eta": 0.04,
+          "gamma": 0.001,
+          "lambda": 0.99
+        },
+        "grid_point": "e4_l0.99"
+      },
+      {
+        "arm_id": "frozen",
+        "rule": {
+          "id": "frozen",
+          "eta": 0,
+          "gamma": 0
+        }
+      },
+      {
+        "arm_id": "hsp_first_last",
+        "rule": {
+          "id": "hsp_first_last",
+          "eta": 0.05,
+          "gamma": 0.01
+        }
+      },
+      {
+        "arm_id": "hsp_first_last_legacy_projected",
+        "rule": {
+          "id": "hsp_first_last_legacy_projected",
+          "eta": 0.05,
+          "gamma": 0.01
+        }
+      },
+      {
+        "arm_id": "hsp_first_last_reserved_injection",
+        "rule": {
+          "id": "hsp_first_last_reserved_injection",
+          "eta": 0.05,
+          "gamma": 0.01
+        }
+      }
+    ]
+  },
+  "logging": {
+    "per_sample": false,
+    "alignment": true
+  },
+  "run_id": "20260823_stage1_screen_d20e6e5cd980417b"
+}

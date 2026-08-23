@@ -1,0 +1,12 @@
+{
+  "run_id": "20260823_stage1_screen_d20e6e5cd980417b",
+  "git": "45f65385cee630df9cd36b09f0a2dc7a8ff29375",
+  "gitDirty": true,
+  "node": "v22.22.1",
+  "started": "2026-08-23T07:24:38.717Z",
+  "argv": [
+    "sweep/manifests/stage1_screen.json",
+    "--workers",
+    "3"
+  ]
+}
