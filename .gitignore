@@ -1,0 +1,7 @@
+node_modules/
+dist/
+results/*/raw/
+results/*/state/
+results/*/done/
+results/*/jobs.ledger.jsonl
+*.part
