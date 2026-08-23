@@ -1,0 +1,12 @@
+{
+  "run_id": "20260823_diagnostics36_7570b7d6f654dead",
+  "git": "791c700df574ffc1e042a291de0085ec02cdaf98",
+  "gitDirty": true,
+  "node": "v22.22.1",
+  "started": "2026-08-23T09:06:57.049Z",
+  "argv": [
+    "sweep/manifests/diagnostics36.json",
+    "--workers",
+    "3"
+  ]
+}

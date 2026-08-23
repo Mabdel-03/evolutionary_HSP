@@ -1,0 +1,87 @@
+{
+  "experiment": {
+    "name": "diagnostics36",
+    "seed": 20260827,
+    "paired_randomness": true,
+    "notes": "Spec section 36 developmental diagnostics: Candidate-A configuration with full event logging (prune snapshot histories + adult edge sets) for weakening-precedes-deletion and branch-specificity analyses."
+  },
+  "simulation": {
+    "neurons": 8,
+    "signed_mask": true,
+    "dales_law": false,
+    "initial_density": 0.5,
+    "nonlin": "relu",
+    "update_clip": 5,
+    "inner_steps": 50,
+    "heldout_examples": 48,
+    "task_families": [
+      "wedge"
+    ]
+  },
+  "sweep": {
+    "mode": "fixed_mask",
+    "seeds": 24,
+    "seed_block_size": 8,
+    "checkpoints": [
+      1,
+      2,
+      5,
+      10,
+      25,
+      50
+    ],
+    "arms": [
+      {
+        "arm_id": "candidateA_diag",
+        "rule": {
+          "id": "hsp_late_only",
+          "eta": 0.05,
+          "gamma": 0.01
+        },
+        "development": {
+          "homeostatic_scaling": {
+            "enabled": true,
+            "eta": 0.001,
+            "ema_rate": 0.01,
+            "target_activity": 1
+          },
+          "relative_target_competition": {
+            "enabled": true,
+            "beta": 0.005,
+            "ema_rate": 0.05
+          },
+          "axon_resource_budget": {
+            "enabled": true,
+            "mode": "soft_and_hard",
+            "kappa": 0.002,
+            "budget_mode": "initial_multiple",
+            "budget_multiplier": 1
+          },
+          "pruning_with_patience": {
+            "enabled": true,
+            "structural_interval": 5,
+            "threshold_mode": "within_target_quantile",
+            "bottom_quantile": 0.25,
+            "patience_checks": 3
+          },
+          "synaptic_takeover": {
+            "enabled": true,
+            "redistribution_fraction": 0.5,
+            "temperature": 0.25
+          },
+          "critical_period": {
+            "enabled": true,
+            "structural_close_fraction": 0.75,
+            "growth_end_fraction": 0.25,
+            "early_pruning_enabled": false
+          }
+        }
+      }
+    ]
+  },
+  "logging": {
+    "per_sample": false,
+    "alignment": true,
+    "events": true
+  }
+}

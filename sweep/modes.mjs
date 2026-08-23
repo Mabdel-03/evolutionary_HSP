@@ -43,7 +43,7 @@ function compositeGauss(n, a, b) {
 }
 
 export function runLifetimeModeI({ runSeed, sim, arm, maskIdx, seedIdx, taskIdx, family,
-  familyIdx, checkpoints }) {
+  familyIdx, checkpoints, logEvents }) {
   setNONLIN(sim.nonlin ?? "relu");
   const N = sim.neurons, steps = sim.inner_steps, heldN = sim.heldout_examples;
   const eta = arm.rule.eta ?? 0.05, gam = arm.rule.gamma ?? 0.01, clip = sim.update_clip ?? 5;
@@ -127,6 +127,15 @@ export function runLifetimeModeI({ runSeed, sim, arm, maskIdx, seedIdx, taskIdx,
       structuralSummary = { events: res.events.length,
         byType: res.events.reduce((m, e) => (m[e.type] = (m[e.type] ?? 0) + 1, m), {}),
         adult: res.structure };
+      /* full event records (incl. §20.8 causal snapshot histories) and the adult edge
+       * set, for the §36 developmental diagnostics — opt-in per manifest, dev arms only */
+      if (logEvents) {
+        structuralSummary.eventLog = res.events;
+        const adult = [];
+        for (let i = 0; i < N; i++) for (let j = 0; j < N; j++)
+          if (res.topo.MLife[i][j] !== 0) adult.push([i, j]);
+        structuralSummary.adultEdges = adult;
+      }
     }
   }
 
@@ -347,7 +356,8 @@ export function executeFixedMaskJob(job, manifest, writeRow) {
       let row;
       try {
         row = runLifetimeModeI({ runSeed: manifest.experiment.seed, sim, arm: job.arm,
-          maskIdx, seedIdx, taskIdx, family, familyIdx, checkpoints });
+          maskIdx, seedIdx, taskIdx, family, familyIdx, checkpoints,
+          logEvents: !!manifest.logging?.events });
       } catch (e) {
         row = { arm_id: job.armId, rule_id: job.arm.rule.id, mask_idx: maskIdx,
           seed_idx: seedIdx, task_idx: taskIdx, family, diverged: true,
