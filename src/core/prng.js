@@ -18,12 +18,12 @@
  */
 
 /* ── legacy generators (verbatim from index.html L780-782) ─────────────────── */
-export function mkRng(s){ let x=(s>>>0)||1; return function(){ x=(x*1664525+1013904223)>>>0; return x/4294967296; }; }
-export function mkGauss(r){ return function(){ let u=0,v=0; while(u===0)u=r(); while(v===0)v=r();
+function mkRng(s){ let x=(s>>>0)||1; return function(){ x=(x*1664525+1013904223)>>>0; return x/4294967296; }; }
+function mkGauss(r){ return function(){ let u=0,v=0; while(u===0)u=r(); while(v===0)v=r();
   return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v); }; }
 
 /* ── derivation primitives ─────────────────────────────────────────────────── */
-export function fnv1a(str, h = 0x811c9dc5) {
+function fnv1a(str, h = 0x811c9dc5) {
   for (let i = 0; i < str.length; i++) {
     h ^= str.charCodeAt(i);
     h = Math.imul(h, 0x01000193) >>> 0;
@@ -31,7 +31,7 @@ export function fnv1a(str, h = 0x811c9dc5) {
   return h >>> 0;
 }
 
-export function splitmix32(x) {
+function splitmix32(x) {
   x = (x + 0x9E3779B9) >>> 0;
   x ^= x >>> 16; x = Math.imul(x, 0x21f0aaad) >>> 0;
   x ^= x >>> 15; x = Math.imul(x, 0x735a2d97) >>> 0;
@@ -40,14 +40,14 @@ export function splitmix32(x) {
 }
 
 /* pcg_hash: strong 32->32 avalanche (PCG-RXS-M-XS output permutation). */
-export function pcgHash(x) {
+function pcgHash(x) {
   x = (Math.imul(x, 747796405) + 2891336453) >>> 0;
   const w = Math.imul((x >>> ((x >>> 28) + 4)) ^ x, 277803737) >>> 0;
   return ((w >>> 22) ^ w) >>> 0;
 }
 
 /* 64-bit stream identity from (runSeed, name, ...contextInts): two independent chains. */
-export function deriveSeed64(runSeed, name, ctx = []) {
+function deriveSeed64(runSeed, name, ctx = []) {
   let lo = splitmix32((runSeed >>> 0) ^ fnv1a(name));
   let hi = splitmix32((runSeed >>> 0) ^ fnv1a(name, 0x9747b28c));
   for (const c of ctx) {
@@ -58,7 +58,7 @@ export function deriveSeed64(runSeed, name, ctx = []) {
 }
 
 /* Counter-based uniform stream over a 64-bit identity: draw n hashes (hi, lo, n). */
-export function counterStream({ hi, lo }) {
+function counterStream({ hi, lo }) {
   let n = 0;
   return function () {
     n = (n + 1) >>> 0;
@@ -83,7 +83,7 @@ export function counterStream({ hi, lo }) {
  * cannot advance. Gaussians burn two uniforms of the same underlying stream (Box-Muller,
  * same structure as the legacy mkGauss, but on the counter-based source).
  */
-export function mkStreams(runSeed) {
+function mkStreams(runSeed) {
   const cache = new Map(); // key -> {u: fn, draws: number}
   function entry(name, ctx) {
     const key = name + "/" + ctx.join(",");
@@ -128,14 +128,16 @@ export function mkStreams(runSeed) {
 
 /* ── legacy stream bundles (bit-compatible with the page) ──────────────────── */
 /** The page's per-run derivation (makeRun, index.html L2187-2196). */
-export function legacyRunStreams(seed) {
+function legacyRunStreams(seed) {
   return { r: mkRng(seed), g: mkGauss(mkRng(seed * 7919 + 13)) };
 }
 /** The page's fixed-mask probe derivation (probeMask L2707 / knockout L1511). */
-export function legacyProbeStreams(seed) {
+function legacyProbeStreams(seed) {
   return { r: mkRng(seed), g: mkGauss(mkRng(seed * 31 + 7)) };
 }
 /** The page's paired-sweep derivation (runPairedSweep L2755-2757), s = seed index. */
-export function legacyPairedStreams(s) {
+function legacyPairedStreams(s) {
   return { r: mkRng(1000 + s * 77 + 1), g: mkGauss(mkRng(500 + s * 131 + 1)) };
 }
+
+export { mkRng, mkGauss, fnv1a, splitmix32, pcgHash, deriveSeed64, counterStream, mkStreams, legacyRunStreams, legacyProbeStreams, legacyPairedStreams };

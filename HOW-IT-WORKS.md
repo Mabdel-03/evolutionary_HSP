@@ -1,0 +1,252 @@
+# How the evolutionary simulation works
+
+An explanation of what [`index.html`](index.html) actually does. The simulation is
+lines 507–3518 of that file; the rest is CSS and markup. Line references below point
+into it.
+
+Companion to [README.md](README.md), which covers how the page is served and published
+rather than what it computes.
+
+## The one-sentence version
+
+It evolves **wiring diagrams** for tiny neural circuits, and the thing it selects for is
+not "can this circuit solve the problem" but **"can this circuit *teach itself* to solve
+any problem drawn from a family."**
+
+---
+
+## 1. What an organism is
+
+A creature here is a **connectivity mask** `M` — an N×N grid where each cell is one
+possible synapse, valued `0` (absent), `+1` (excitatory) or `−1` (inhibitory). That mask
+is the entire genome.
+
+Neurons 0–3 have fixed jobs ([index.html:509](index.html#L509)):
+
+| index | role |
+|---|---|
+| 0, 1 | the two inputs — the data point (x₁, x₂) |
+| 2 | **root** — the only place the true answer ever enters |
+| 3 | **out** — its sign is the prediction |
+
+Neurons 4 and up are latent/hidden, and evolution may add or delete them, so the
+network's *size* is inherited too.
+
+The real-valued weights `W` are **not** inherited. They are thrown away and reborn
+random at the start of every single training run ([index.html:957](index.html#L957)).
+That split is the whole point: **evolution owns the wiring, learning owns the weights.**
+
+A detail worth knowing: `W` holds only *magnitudes* (born as `0.5·|N(0,1)|`, so
+non-negative). The **sign lives in the mask** — the forward pass multiplies
+`M[i][j] · W[i][j] · h[j]`. So on an inhibitory synapse, the identical "Hebbian" update
+term is anti-Hebbian in effect.
+
+## 2. How a circuit computes (one lifetime, one sample)
+
+Not a layered feedforward net — a **travelling wave on a clock**
+([index.html:837](index.html#L837)):
+
+1. The input cells are loaded with (x₁, x₂).
+2. Each tick, every neuron sums what arrived from its neighbours *last* tick and passes
+   it on, clipped at a firing-rate ceiling of ±50.
+3. **Every neuron may fire at most twice, ever.** Then it is spent. (The inputs are
+   pre-charged — loading the data *is* their first firing.)
+4. The first time the output cell fires, that value is the prediction ŷ. Positive → +1,
+   anything else → −1. A cell that never speaks counts as −1.
+5. **One tick later, the root cell is force-fed the error** — dℓ/dŷ of a squared-hinge
+   loss. That is the only moment the true label touches the circuit.
+
+The wave then dies out on its own. The `2N+2` tick cap is a safety rail that is
+essentially never reached — measured over 12,000 random circuits, a pass actually lasts
+about 2–4 ticks.
+
+The error injection is also **not guaranteed to happen**. It is skipped when the circuit
+is already right by a full margin (the derivative is exactly zero), when the output never
+fired at all, or when the root already spent both its firings on ordinary forward
+traffic.
+
+## 3. How it learns — and why this is the interesting part
+
+**There is no backpropagation.** Each synapse updates using only two numbers it can see
+locally ([index.html:995-1007](index.html#L995-L1007)):
+
+```
+ΔW  =  η · (last firing of the receiving cell) × (first firing of the sending cell)  −  γ·W
+```
+
+"First firing" is the forward pass; "last firing" is *whatever came back afterwards*, if
+anything did. Hence "two-signal rule." The whole proposed update is then uniformly
+rescaled if its Frobenius norm exceeds `clip` (default 5).
+
+Three consequences, because they are the crux:
+
+- **Nothing guarantees the second signal is the error.** It is only an error signal if
+  evolution has actually built a return path from the root back to that synapse — *and
+  built it with the right sign around the loop*. A neuron that fires only once has
+  `last == first`, so its update is pure Hebbian ("what fires together wires together")
+  with no error content at all.
+- **When that return path exists with the right sign, this reduces to the classical delta
+  rule.** Finding that path is what the search is really doing. It is why the signed
+  {−,0,+} arm beats the binary {0,1} arm: descent needs the loop to be net-negative
+  somewhere. Note it depends on the *product* of signs around the loop, not on any single
+  synapse.
+- **The update runs on every sample regardless.** When the circuit is confidently right
+  the hinge derivative is zero and no error is sent — but the Hebbian term keeps
+  inflating and the −γW leak keeps rotting everything, including the teaching synapse
+  itself. The margin loss exists precisely so the error *can* reach zero before the
+  instructive synapse decays away ([index.html:784-793](index.html#L784-L793)).
+
+There is also an **alignment** number reported everywhere: the cosine between what this
+local rule does and what true gradient descent would do. It is computed with real
+backprop through the recorded firing trace — but purely as a **ruler**. It is never fed
+back into the circuit ([index.html:900-935](index.html#L900-L935)).
+
+## 4. What the tasks are
+
+Binary classification of 2D points. As shipped, the **wedge**: label +1 inside a
+60°-half-width cone at a random angle.
+
+The critical design choice: **every generation draws fresh tasks, and every circuit is
+retrained from scratch on each one.** So a wiring can never be selected for having
+already learned an answer — only for being *able to learn* a new one. That is the
+meta-learning claim made into the objective
+([index.html:1163-1170](index.html#L1163-L1170)).
+
+All the families are rules on **direction alone**, and that is forced rather than chosen:
+every transfer function here is positively homogeneous below the rate ceiling, so the
+circuit cannot see how far out a point is, only which way it lies.
+
+Four families form a difficulty ladder, and the page is candid that the top of it is a
+wall:
+
+| task | best straight line can get | search actually reaches |
+|---|---|---|
+| wedge | 83.4% | ~80% |
+| noisy wedge (15% of labels flipped) | 73.2% | ~62% |
+| teacher (a 6×6×6×6 ReLU net) | 80.5% | ~77% |
+| **quadrants (XOR)** | **50.1% = chance** | **50.4% — it fails** |
+
+Quadrants fails not because the architecture cannot express it (four rectified cells
+wired by hand do it exactly) but because **selection has nothing to grip**: on an
+antipodally symmetric rule every half-plane scores exactly chance, so the whole starting
+population is uniformly worthless and one generation of selection is a coin flip.
+
+## 5. The evolutionary loop — the actual objective
+
+Per generation ([index.html:1456-1500](index.html#L1456-L1500)):
+
+1. Draw 3 fresh tasks. **Every member faces the same three** — a paired comparison.
+2. Each member trains from scratch on each task (50 samples), then is scored on 48 fresh
+   held-out points.
+3. **Fitness = held-out error rate, averaged over the three tasks. Lower is better.**
+   That is the entire objective ([index.html:1105](index.html#L1105)).
+4. Sort. Lowest error is the champion.
+5. The champion is copied into the next generation **unchanged** (elitism), one
+   generation older.
+6. The remaining 19 children are drawn from the **top 3** and mutated.
+
+So: truncation selection on the top 3, with elitism, maximizing
+accuracy-at-learning-new-tasks. Nothing rewards small circuits, sparsity, or elegance
+directly — size is bounded only by the fact that a useless neuron earns nothing.
+
+The champion is then re-measured on a *fourth*, held-out task it was not selected on, and
+that is the accuracy the plots report.
+
+## 6. What a mutation is
+
+0–4 edits per genome (geometric, ratio 0.7 → about 1.8 edits on average), each one of
+([index.html:1379-1442](index.html#L1379-L1442)):
+
+- add a synapse
+- delete one
+- flip its sign
+- **move one endpoint** (rewire — keeps the count, changes the wiring)
+
+and, when size is free to evolve:
+
+- add a latent neuron (wired in with one incoming and one outgoing synapse, since an
+  isolated neuron changes nothing and selection would be blind to it)
+- delete a latent one
+
+## 7. The actual contribution: giving mutation a memory
+
+This is what the page is *about*, beyond the paper it accompanies.
+
+Every cell of the mask carries an **age** — how many generations its value (present,
+absent, or signed) has gone unchanged in that lineage. When an operator needs a target it
+does not pick uniformly; each candidate gets weight **(1 + age)^(−α)**
+([index.html:1305-1320](index.html#L1305-L1320)).
+
+At α = 1, a synapse that has survived 10 generations is 11× less likely to be touched
+than one born this generation. At α = 2, 121×. Beyond about α = 3 it saturates and only
+slows the search down.
+
+Two details make it a clean experiment:
+
+- **Absent cells are aged and protected too** — a connection the search has repeatedly
+  declined to make is a decision, not an absence of one.
+- **α = 0 is not "protection turned down," it is the unprotected search exactly** — equal
+  weights make a weighted pick land on the same cell an unweighted pick would, off the
+  same random stream. Verified cell for cell.
+
+Neurons carry their own age on the same rule, so an entrenched neuron is proportionally
+harder to delete.
+
+## 8. The punchline
+
+Three experiments, and the story goes somewhere unexpected.
+
+**§02 — Does age track importance?** Cut each synapse of the champion, retrain from
+scratch, measure the accuracy lost. At four fixed neurons: **Spearman ρ = 0.65**, the
+oldest quarter costing 27.3% accuracy when removed against 0.7% for the youngest. Age is
+not a rough proxy for importance — it is nearly the same variable.
+
+**§03 — So does protecting it help? No.** Over 200 seeds: α = 0 gets 92.5%, α = 2 gets
+91.4%. Nothing, if anything slightly worse.
+
+**Why not — and this is the good part.** Because **selection is already doing it.** A
+child that breaks a load-bearing synapse loses the next round anyway. Steering mutation
+away from it merely duplicates the filter that immediately follows.
+
+**That explanation predicts something, and the prediction holds.** Weaken selection — 8
+members judged on 1 task instead of 20 on 3 — and the same α is suddenly worth **+10.9
+points at 5.1σ**. It is not an addition to selection pressure; it is a **substitute** for
+it, visible only where the substitution is needed.
+
+Then the page turns on itself: with the neuron count free to grow, the effect vanishes
+(−0.4 points). A four-neuron circuit has at most twelve synapses and nearly all are
+load-bearing; a grown one carries passengers whose removal costs nothing at any age, so
+age stops identifying what matters. **The shipped settings deliberately show you the null
+result, not the headline.**
+
+## 9. Two things that are easy to misread
+
+**The shipped defaults are not the code's defaults.** The core module sets
+`NONLIN="linear"` and `TASK_KIND="half"`, but `applyNL()` and `applyTask()` at
+[index.html:3505-3506](index.html#L3505-L3506) run at boot and read the markup's selected
+buttons instead — so the page loads with **ReLU + wedge**. The numbers quoted on the
+companion pages were measured under the *other* setting.
+
+**On a 4-neuron circuit the transfer-function selector does nothing.** φ is applied only
+to neurons with index ≥ 4, because the output's sign *is* the prediction, the root's sign
+*is* the error signal, and the inputs are the data. It only starts to matter once the
+search grows a hidden population.
+
+## 10. What the controls do
+
+| control | effect |
+|---|---|
+| binary {0,1} vs signed {−,0,+} | whether synapses may be inhibitory at all |
+| task | wedge / noisy / teacher / quadrants — switching restarts the run |
+| **α protect** | the conservation exponent; 0 reproduces the unprotected search exactly |
+| Dale's law | each neuron is excitatory or inhibitory and its whole fan-out follows; flipping one inverts everything it sends |
+| group by module | Louvain clustering of the champion, as a reading aid — the page is explicit that these circuits are *not* more modular than a degree-matched random graph |
+| neurons / init density / seed | reseed the population (everything else is live) |
+| transfer | φ for hidden cells only |
+| evolve the neuron count, limit N | whether size is heritable, and a hard ceiling on it |
+| population, tasks/member | **the strength of selection** — this is the knob §03 turns down |
+| inner steps, edits/genome | lifetime length; mutation rate |
+| η, γ, clip ‖ΔW‖ | the plasticity rule's learning rate, decay, and update-norm clip |
+
+Everything except neurons, initial density and seed applies to the next generation
+without restarting, and each change leaves an orange tick on the plots.

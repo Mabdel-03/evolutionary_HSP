@@ -95,11 +95,14 @@ journalctl --user -u lab-website -n 50
 ## Publishing my edits
 
 ```bash
-./deploy.sh
+./deploy.sh                # build -> test gate -> publish -> md5-verify
+./deploy.sh --skip-tests   # doc-only tweaks
 ```
 
-Copies `index.html` to the published path, then fetches the live URL and
-compares checksums, failing loudly if they differ.
+Builds the single-file page (`dist/index.html`), runs the replay/invariant test
+suite as a publish gate, copies the built page (and `results-site/index.html`
+when one exists) to the published path, then fetches each live URL and compares
+checksums, failing loudly on any mismatch.
 
 ## Previewing before publishing
 
@@ -118,14 +121,33 @@ then open <http://localhost:8090/>.
 
 ## What it is
 
-One self-contained 3,520-line file. No build step, no bundler, no
-`node_modules`. Reload the browser to see an edit.
+The **deployed artifact** is still one self-contained file — but it is now
+*built* from modular source. The simulation core lives in `src/core/*.js`
+(plain ES modules, no bundler, no `node_modules`, zero npm dependencies);
+`index.html` holds the CSS, markup, and UI code, importing the core via
+`<script type="module">`. `tools/build-page.mjs` inlines the import graph back
+into `dist/index.html` — one file, same shape as the original — and that is
+what `deploy.sh` publishes.
 
-| Lines | Contents |
+Why: the same core modules run headless under Node for the synaptic
+learning-rule sweep (see `synaptic_learning_rules_implementation_spec.md`),
+so the browser page and the sweep runner can never drift apart.
+
+| Where | Contents |
 |---|---|
-| 7–167 | `<style>` — all CSS, incl. the light/dark theme vars |
-| 169–506 | body markup — the section scaffolding |
-| 507–3518 | `<script>` — the entire simulation |
+| `index.html` | CSS + markup + UI code (module page, served as-is by `serve.sh`) |
+| `src/core/*.js` | the simulation core, moved **verbatim** from the pristine page |
+| `dist/index.html` | built single-file page — the deployed artifact (gitignored) |
+| `tests/` | `npm test` — bit-exact replay gates against the pristine `upstream-v3` tag |
+
+The extraction is certified by a replay suite: 1,080 stored lifetimes plus full
+evolution generations reproduce **bit-exactly** (`tests/legacyReplay.test.js`,
+fixtures generated from the pristine tag), for the modular core, the built
+dist core, and the page in a real browser (identical fixed-seed champion
+trajectories, throughput parity).
+
+Local dev: `./serve.sh` serves the module page directly (the page no longer
+works from `file://` — ES-module CORS); `npm test` runs the suite (Node ≥ 22).
 
 ## Local preview vs. the published page
 
