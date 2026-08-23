@@ -1,0 +1,1548 @@
+{
+  "experiment": {
+    "name": "stage2_factorial",
+    "seed": 20260825,
+    "paired_randomness": true,
+    "notes": "Spec section 31 developmental 2^4 factorial on the Stage-1 top rules, Mode II. All-off cells = the rules' stage1_mode2 arms (same seed/evo settings). Family wedge; last-quarter champion score; effects vs all-off with bootstrap CIs."
+  },
+  "simulation": {
+    "neurons": 8,
+    "signed_mask": true,
+    "dales_law": false,
+    "initial_density": 0.5,
+    "nonlin": "relu",
+    "update_clip": 5,
+    "inner_steps": 50,
+    "heldout_examples": 48,
+    "task_families": [
+      "wedge"
+    ]
+  },
+  "sweep": {
+    "mode": "co_evolution",
+    "seeds": 8,
+    "generations": 200,
+    "generation_log_stride": 5,
+    "evo": {
+      "pop": 20,
+      "restarts": 3,
+      "op_rate": 0.7,
+      "alpha": 0
+    },
+    "arms": [
+      {
+        "arm_id": "hsp_error_gated__f1000",
+        "rule": {
+          "id": "hsp_error_gated",
+          "eta": 0.05,
+          "gamma": 0.0025
+        },
+        "development": {
+          "relative_target_competition": {
+            "enabled": true,
+            "beta": 0.005,
+            "ema_rate": 0.05
+          }
+        },
+        "factorial": {
+          "rule": "hsp_error_gated",
+          "f1_competition": true,
+          "f2_budget": false,
+          "f3_structural": false,
+          "f4_critical": false
+        }
+      },
+      {
+        "arm_id": "hsp_error_gated__f0100",
+        "rule": {
+          "id": "hsp_error_gated",
+          "eta": 0.05,
+          "gamma": 0.0025
+        },
+        "development": {
+          "axon_resource_budget": {
+            "enabled": true,
+            "mode": "soft_and_hard",
+            "kappa": 0.002,
+            "budget_mode": "initial_multiple",
+            "budget_multiplier": 1
+          }
+        },
+        "factorial": {
+          "rule": "hsp_error_gated",
+          "f1_competition": false,
+          "f2_budget": true,
+          "f3_structural": false,
+          "f4_critical": false
+        }
+      },
+      {
+        "arm_id": "hsp_error_gated__f1100",
+        "rule": {
+          "id": "hsp_error_gated",
+          "eta": 0.05,
+          "gamma": 0.0025
+        },
+        "development": {
+          "relative_target_competition": {
+            "enabled": true,
+            "beta": 0.005,
+            "ema_rate": 0.05
+          },
+          "axon_resource_budget": {
+            "enabled": true,
+            "mode": "soft_and_hard",
+            "kappa": 0.002,
+            "budget_mode": "initial_multiple",
+            "budget_multiplier": 1
+          }
+        },
+        "factorial": {
+          "rule": "hsp_error_gated",
+          "f1_competition": true,
+          "f2_budget": true,
+          "f3_structural": false,
+          "f4_critical": false
+        }
+      },
+      {
+        "arm_id": "hsp_error_gated__f0010",
+        "rule": {
+          "id": "hsp_error_gated",
+          "eta": 0.05,
+          "gamma": 0.0025
+        },
+        "development": {
+          "pruning_with_patience": {
+            "enabled": true,
+            "structural_interval": 5,
+            "threshold_mode": "within_target_quantile",
+            "bottom_quantile": 0.25,
+            "patience_checks": 3,
+            "burden_weight": 0
+          },
+          "synaptic_takeover": {
+            "enabled": true,
+            "redistribution_fraction": 0.5,
+            "temperature": 0.25
+          }
+        },
+        "factorial": {
+          "rule": "hsp_error_gated",
+          "f1_competition": false,
+          "f2_budget": false,
+          "f3_structural": true,
+          "f4_critical": false
+        }
+      },
+      {
+        "arm_id": "hsp_error_gated__f1010",
+        "rule": {
+          "id": "hsp_error_gated",
+          "eta": 0.05,
+          "gamma": 0.0025
+        },
+        "development": {
+          "relative_target_competition": {
+            "enabled": true,
+            "beta": 0.005,
+            "ema_rate": 0.05
+          },
+          "pruning_with_patience": {
+            "enabled": true,
+            "structural_interval": 5,
+            "threshold_mode": "within_target_quantile",
+            "bottom_quantile": 0.25,
+            "patience_checks": 3,
+            "burden_weight": 0
+          },
+          "synaptic_takeover": {
+            "enabled": true,
+            "redistribution_fraction": 0.5,
+            "temperature": 0.25
+          }
+        },
+        "factorial": {
+          "rule": "hsp_error_gated",
+          "f1_competition": true,
+          "f2_budget": false,
+          "f3_structural": true,
+          "f4_critical": false
+        }
+      },
+      {
+        "arm_id": "hsp_error_gated__f0110",
+        "rule": {
+          "id": "hsp_error_gated",
+          "eta": 0.05,
+          "gamma": 0.0025
+        },
+        "development": {
+          "axon_resource_budget": {
+            "enabled": true,
+            "mode": "soft_and_hard",
+            "kappa": 0.002,
+            "budget_mode": "initial_multiple",
+            "budget_multiplier": 1
+          },
+          "pruning_with_patience": {
+            "enabled": true,
+            "structural_interval": 5,
+            "threshold_mode": "within_target_quantile",
+            "bottom_quantile": 0.25,
+            "patience_checks": 3,
+            "burden_weight": 0.2
+          },
+          "synaptic_takeover": {
+            "enabled": true,
+            "redistribution_fraction": 0.5,
+            "temperature": 0.25
+          }
+        },
+        "factorial": {
+          "rule": "hsp_error_gated",
+          "f1_competition": false,
+          "f2_budget": true,
+          "f3_structural": true,
+          "f4_critical": false
+        }
+      },
+      {
+        "arm_id": "hsp_error_gated__f1110",
+        "rule": {
+          "id": "hsp_error_gated",
+          "eta": 0.05,
+          "gamma": 0.0025
+        },
+        "development": {
+          "relative_target_competition": {
+            "enabled": true,
+            "beta": 0.005,
+            "ema_rate": 0.05
+          },
+          "axon_resource_budget": {
+            "enabled": true,
+            "mode": "soft_and_hard",
+            "kappa": 0.002,
+            "budget_mode": "initial_multiple",
+            "budget_multiplier": 1
+          },
+          "pruning_with_patience": {
+            "enabled": true,
+            "structural_interval": 5,
+            "threshold_mode": "within_target_quantile",
+            "bottom_quantile": 0.25,
+            "patience_checks": 3,
+            "burden_weight": 0.2
+          },
+          "synaptic_takeover": {
+            "enabled": true,
+            "redistribution_fraction": 0.5,
+            "temperature": 0.25
+          }
+        },
+        "factorial": {
+          "rule": "hsp_error_gated",
+          "f1_competition": true,
+          "f2_budget": true,
+          "f3_structural": true,
+          "f4_critical": false
+        }
+      },
+      {
+        "arm_id": "hsp_error_gated__f0001",
+        "rule": {
+          "id": "hsp_error_gated",
+          "eta": 0.05,
+          "gamma": 0.0025
+        },
+        "development": {
+          "critical_period": {
+            "enabled": true,
+            "structural_close_fraction": 0.75,
+            "growth_end_fraction": 0.25,
+            "early_pruning_enabled": false
+          }
+        },
+        "factorial": {
+          "rule": "hsp_error_gated",
+          "f1_competition": false,
+          "f2_budget": false,
+          "f3_structural": false,
+          "f4_critical": true
+        }
+      },
+      {
+        "arm_id": "hsp_error_gated__f1001",
+        "rule": {
+          "id": "hsp_error_gated",
+          "eta": 0.05,
+          "gamma": 0.0025
+        },
+        "development": {
+          "relative_target_competition": {
+            "enabled": true,
+            "beta": 0.005,
+            "ema_rate": 0.05
+          },
+          "critical_period": {
+            "enabled": true,
+            "structural_close_fraction": 0.75,
+            "growth_end_fraction": 0.25,
+            "early_pruning_enabled": false
+          }
+        },
+        "factorial": {
+          "rule": "hsp_error_gated",
+          "f1_competition": true,
+          "f2_budget": false,
+          "f3_structural": false,
+          "f4_critical": true
+        }
+      },
+      {
+        "arm_id": "hsp_error_gated__f0101",
+        "rule": {
+          "id": "hsp_error_gated",
+          "eta": 0.05,
+          "gamma": 0.0025
+        },
+        "development": {
+          "axon_resource_budget": {
+            "enabled": true,
+            "mode": "soft_and_hard",
+            "kappa": 0.002,
+            "budget_mode": "initial_multiple",
+            "budget_multiplier": 1
+          },
+          "critical_period": {
+            "enabled": true,
+            "structural_close_fraction": 0.75,
+            "growth_end_fraction": 0.25,
+            "early_pruning_enabled": false
+          }
+        },
+        "factorial": {
+          "rule": "hsp_error_gated",
+          "f1_competition": false,
+          "f2_budget": true,
+          "f3_structural": false,
+          "f4_critical": true
+        }
+      },
+      {
+        "arm_id": "hsp_error_gated__f1101",
+        "rule": {
+          "id": "hsp_error_gated",
+          "eta": 0.05,
+          "gamma": 0.0025
+        },
+        "development": {
+          "relative_target_competition": {
+            "enabled": true,
+            "beta": 0.005,
+            "ema_rate": 0.05
+          },
+          "axon_resource_budget": {
+            "enabled": true,
+            "mode": "soft_and_hard",
+            "kappa": 0.002,
+            "budget_mode": "initial_multiple",
+            "budget_multiplier": 1
+          },
+          "critical_period": {
+            "enabled": true,
+            "structural_close_fraction": 0.75,
+            "growth_end_fraction": 0.25,
+            "early_pruning_enabled": false
+          }
+        },
+        "factorial": {
+          "rule": "hsp_error_gated",
+          "f1_competition": true,
+          "f2_budget": true,
+          "f3_structural": false,
+          "f4_critical": true
+        }
+      },
+      {
+        "arm_id": "hsp_error_gated__f0011",
+        "rule": {
+          "id": "hsp_error_gated",
+          "eta": 0.05,
+          "gamma": 0.0025
+        },
+        "development": {
+          "pruning_with_patience": {
+            "enabled": true,
+            "structural_interval": 5,
+            "threshold_mode": "within_target_quantile",
+            "bottom_quantile": 0.25,
+            "patience_checks": 3,
+            "burden_weight": 0
+          },
+          "synaptic_takeover": {
+            "enabled": true,
+            "redistribution_fraction": 0.5,
+            "temperature": 0.25
+          },
+          "critical_period": {
+            "enabled": true,
+            "structural_close_fraction": 0.75,
+            "growth_end_fraction": 0.25,
+            "early_pruning_enabled": false
+          }
+        },
+        "factorial": {
+          "rule": "hsp_error_gated",
+          "f1_competition": false,
+          "f2_budget": false,
+          "f3_structural": true,
+          "f4_critical": true
+        }
+      },
+      {
+        "arm_id": "hsp_error_gated__f1011",
+        "rule": {
+          "id": "hsp_error_gated",
+          "eta": 0.05,
+          "gamma": 0.0025
+        },
+        "development": {
+          "relative_target_competition": {
+            "enabled": true,
+            "beta": 0.005,
+            "ema_rate": 0.05
+          },
+          "pruning_with_patience": {
+            "enabled": true,
+            "structural_interval": 5,
+            "threshold_mode": "within_target_quantile",
+            "bottom_quantile": 0.25,
+            "patience_checks": 3,
+            "burden_weight": 0
+          },
+          "synaptic_takeover": {
+            "enabled": true,
+            "redistribution_fraction": 0.5,
+            "temperature": 0.25
+          },
+          "critical_period": {
+            "enabled": true,
+            "structural_close_fraction": 0.75,
+            "growth_end_fraction": 0.25,
+            "early_pruning_enabled": false
+          }
+        },
+        "factorial": {
+          "rule": "hsp_error_gated",
+          "f1_competition": true,
+          "f2_budget": false,
+          "f3_structural": true,
+          "f4_critical": true
+        }
+      },
+      {
+        "arm_id": "hsp_error_gated__f0111",
+        "rule": {
+          "id": "hsp_error_gated",
+          "eta": 0.05,
+          "gamma": 0.0025
+        },
+        "development": {
+          "axon_resource_budget": {
+            "enabled": true,
+            "mode": "soft_and_hard",
+            "kappa": 0.002,
+            "budget_mode": "initial_multiple",
+            "budget_multiplier": 1
+          },
+          "pruning_with_patience": {
+            "enabled": true,
+            "structural_interval": 5,
+            "threshold_mode": "within_target_quantile",
+            "bottom_quantile": 0.25,
+            "patience_checks": 3,
+            "burden_weight": 0.2
+          },
+          "synaptic_takeover": {
+            "enabled": true,
+            "redistribution_fraction": 0.5,
+            "temperature": 0.25
+          },
+          "critical_period": {
+            "enabled": true,
+            "structural_close_fraction": 0.75,
+            "growth_end_fraction": 0.25,
+            "early_pruning_enabled": false
+          }
+        },
+        "factorial": {
+          "rule": "hsp_error_gated",
+          "f1_competition": false,
+          "f2_budget": true,
+          "f3_structural": true,
+          "f4_critical": true
+        }
+      },
+      {
+        "arm_id": "hsp_error_gated__f1111",
+        "rule": {
+          "id": "hsp_error_gated",
+          "eta": 0.05,
+          "gamma": 0.0025
+        },
+        "development": {
+          "relative_target_competition": {
+            "enabled": true,
+            "beta": 0.005,
+            "ema_rate": 0.05
+          },
+          "axon_resource_budget": {
+            "enabled": true,
+            "mode": "soft_and_hard",
+            "kappa": 0.002,
+            "budget_mode": "initial_multiple",
+            "budget_multiplier": 1
+          },
+          "pruning_with_patience": {
+            "enabled": true,
+            "structural_interval": 5,
+            "threshold_mode": "within_target_quantile",
+            "bottom_quantile": 0.25,
+            "patience_checks": 3,
+            "burden_weight": 0.2
+          },
+          "synaptic_takeover": {
+            "enabled": true,
+            "redistribution_fraction": 0.5,
+            "temperature": 0.25
+          },
+          "critical_period": {
+            "enabled": true,
+            "structural_close_fraction": 0.75,
+            "growth_end_fraction": 0.25,
+            "early_pruning_enabled": false
+          }
+        },
+        "factorial": {
+          "rule": "hsp_error_gated",
+          "f1_competition": true,
+          "f2_budget": true,
+          "f3_structural": true,
+          "f4_critical": true
+        }
+      },
+      {
+        "arm_id": "hsp_late_only__f1000",
+        "rule": {
+          "id": "hsp_late_only",
+          "eta": 0.05,
+          "gamma": 0.01
+        },
+        "development": {
+          "relative_target_competition": {
+            "enabled": true,
+            "beta": 0.005,
+            "ema_rate": 0.05
+          }
+        },
+        "factorial": {
+          "rule": "hsp_late_only",
+          "f1_competition": true,
+          "f2_budget": false,
+          "f3_structural": false,
+          "f4_critical": false
+        }
+      },
+      {
+        "arm_id": "hsp_late_only__f0100",
+        "rule": {
+          "id": "hsp_late_only",
+          "eta": 0.05,
+          "gamma": 0.01
+        },
+        "development": {
+          "axon_resource_budget": {
+            "enabled": true,
+            "mode": "soft_and_hard",
+            "kappa": 0.002,
+            "budget_mode": "initial_multiple",
+            "budget_multiplier": 1
+          }
+        },
+        "factorial": {
+          "rule": "hsp_late_only",
+          "f1_competition": false,
+          "f2_budget": true,
+          "f3_structural": false,
+          "f4_critical": false
+        }
+      },
+      {
+        "arm_id": "hsp_late_only__f1100",
+        "rule": {
+          "id": "hsp_late_only",
+          "eta": 0.05,
+          "gamma": 0.01
+        },
+        "development": {
+          "relative_target_competition": {
+            "enabled": true,
+            "beta": 0.005,
+            "ema_rate": 0.05
+          },
+          "axon_resource_budget": {
+            "enabled": true,
+            "mode": "soft_and_hard",
+            "kappa": 0.002,
+            "budget_mode": "initial_multiple",
+            "budget_multiplier": 1
+          }
+        },
+        "factorial": {
+          "rule": "hsp_late_only",
+          "f1_competition": true,
+          "f2_budget": true,
+          "f3_structural": false,
+          "f4_critical": false
+        }
+      },
+      {
+        "arm_id": "hsp_late_only__f0010",
+        "rule": {
+          "id": "hsp_late_only",
+          "eta": 0.05,
+          "gamma": 0.01
+        },
+        "development": {
+          "pruning_with_patience": {
+            "enabled": true,
+            "structural_interval": 5,
+            "threshold_mode": "within_target_quantile",
+            "bottom_quantile": 0.25,
+            "patience_checks": 3,
+            "burden_weight": 0
+          },
+          "synaptic_takeover": {
+            "enabled": true,
+            "redistribution_fraction": 0.5,
+            "temperature": 0.25
+          }
+        },
+        "factorial": {
+          "rule": "hsp_late_only",
+          "f1_competition": false,
+          "f2_budget": false,
+          "f3_structural": true,
+          "f4_critical": false
+        }
+      },
+      {
+        "arm_id": "hsp_late_only__f1010",
+        "rule": {
+          "id": "hsp_late_only",
+          "eta": 0.05,
+          "gamma": 0.01
+        },
+        "development": {
+          "relative_target_competition": {
+            "enabled": true,
+            "beta": 0.005,
+            "ema_rate": 0.05
+          },
+          "pruning_with_patience": {
+            "enabled": true,
+            "structural_interval": 5,
+            "threshold_mode": "within_target_quantile",
+            "bottom_quantile": 0.25,
+            "patience_checks": 3,
+            "burden_weight": 0
+          },
+          "synaptic_takeover": {
+            "enabled": true,
+            "redistribution_fraction": 0.5,
+            "temperature": 0.25
+          }
+        },
+        "factorial": {
+          "rule": "hsp_late_only",
+          "f1_competition": true,
+          "f2_budget": false,
+          "f3_structural": true,
+          "f4_critical": false
+        }
+      },
+      {
+        "arm_id": "hsp_late_only__f0110",
+        "rule": {
+          "id": "hsp_late_only",
+          "eta": 0.05,
+          "gamma": 0.01
+        },
+        "development": {
+          "axon_resource_budget": {
+            "enabled": true,
+            "mode": "soft_and_hard",
+            "kappa": 0.002,
+            "budget_mode": "initial_multiple",
+            "budget_multiplier": 1
+          },
+          "pruning_with_patience": {
+            "enabled": true,
+            "structural_interval": 5,
+            "threshold_mode": "within_target_quantile",
+            "bottom_quantile": 0.25,
+            "patience_checks": 3,
+            "burden_weight": 0.2
+          },
+          "synaptic_takeover": {
+            "enabled": true,
+            "redistribution_fraction": 0.5,
+            "temperature": 0.25
+          }
+        },
+        "factorial": {
+          "rule": "hsp_late_only",
+          "f1_competition": false,
+          "f2_budget": true,
+          "f3_structural": true,
+          "f4_critical": false
+        }
+      },
+      {
+        "arm_id": "hsp_late_only__f1110",
+        "rule": {
+          "id": "hsp_late_only",
+          "eta": 0.05,
+          "gamma": 0.01
+        },
+        "development": {
+          "relative_target_competition": {
+            "enabled": true,
+            "beta": 0.005,
+            "ema_rate": 0.05
+          },
+          "axon_resource_budget": {
+            "enabled": true,
+            "mode": "soft_and_hard",
+            "kappa": 0.002,
+            "budget_mode": "initial_multiple",
+            "budget_multiplier": 1
+          },
+          "pruning_with_patience": {
+            "enabled": true,
+            "structural_interval": 5,
+            "threshold_mode": "within_target_quantile",
+            "bottom_quantile": 0.25,
+            "patience_checks": 3,
+            "burden_weight": 0.2
+          },
+          "synaptic_takeover": {
+            "enabled": true,
+            "redistribution_fraction": 0.5,
+            "temperature": 0.25
+          }
+        },
+        "factorial": {
+          "rule": "hsp_late_only",
+          "f1_competition": true,
+          "f2_budget": true,
+          "f3_structural": true,
+          "f4_critical": false
+        }
+      },
+      {
+        "arm_id": "hsp_late_only__f0001",
+        "rule": {
+          "id": "hsp_late_only",
+          "eta": 0.05,
+          "gamma": 0.01
+        },
+        "development": {
+          "critical_period": {
+            "enabled": true,
+            "structural_close_fraction": 0.75,
+            "growth_end_fraction": 0.25,
+            "early_pruning_enabled": false
+          }
+        },
+        "factorial": {
+          "rule": "hsp_late_only",
+          "f1_competition": false,
+          "f2_budget": false,
+          "f3_structural": false,
+          "f4_critical": true
+        }
+      },
+      {
+        "arm_id": "hsp_late_only__f1001",
+        "rule": {
+          "id": "hsp_late_only",
+          "eta": 0.05,
+          "gamma": 0.01
+        },
+        "development": {
+          "relative_target_competition": {
+            "enabled": true,
+            "beta": 0.005,
+            "ema_rate": 0.05
+          },
+          "critical_period": {
+            "enabled": true,
+            "structural_close_fraction": 0.75,
+            "growth_end_fraction": 0.25,
+            "early_pruning_enabled": false
+          }
+        },
+        "factorial": {
+          "rule": "hsp_late_only",
+          "f1_competition": true,
+          "f2_budget": false,
+          "f3_structural": false,
+          "f4_critical": true
+        }
+      },
+      {
+        "arm_id": "hsp_late_only__f0101",
+        "rule": {
+          "id": "hsp_late_only",
+          "eta": 0.05,
+          "gamma": 0.01
+        },
+        "development": {
+          "axon_resource_budget": {
+            "enabled": true,
+            "mode": "soft_and_hard",
+            "kappa": 0.002,
+            "budget_mode": "initial_multiple",
+            "budget_multiplier": 1
+          },
+          "critical_period": {
+            "enabled": true,
+            "structural_close_fraction": 0.75,
+            "growth_end_fraction": 0.25,
+            "early_pruning_enabled": false
+          }
+        },
+        "factorial": {
+          "rule": "hsp_late_only",
+          "f1_competition": false,
+          "f2_budget": true,
+          "f3_structural": false,
+          "f4_critical": true
+        }
+      },
+      {
+        "arm_id": "hsp_late_only__f1101",
+        "rule": {
+          "id": "hsp_late_only",
+          "eta": 0.05,
+          "gamma": 0.01
+        },
+        "development": {
+          "relative_target_competition": {
+            "enabled": true,
+            "beta": 0.005,
+            "ema_rate": 0.05
+          },
+          "axon_resource_budget": {
+            "enabled": true,
+            "mode": "soft_and_hard",
+            "kappa": 0.002,
+            "budget_mode": "initial_multiple",
+            "budget_multiplier": 1
+          },
+          "critical_period": {
+            "enabled": true,
+            "structural_close_fraction": 0.75,
+            "growth_end_fraction": 0.25,
+            "early_pruning_enabled": false
+          }
+        },
+        "factorial": {
+          "rule": "hsp_late_only",
+          "f1_competition": true,
+          "f2_budget": true,
+          "f3_structural": false,
+          "f4_critical": true
+        }
+      },
+      {
+        "arm_id": "hsp_late_only__f0011",
+        "rule": {
+          "id": "hsp_late_only",
+          "eta": 0.05,
+          "gamma": 0.01
+        },
+        "development": {
+          "pruning_with_patience": {
+            "enabled": true,
+            "structural_interval": 5,
+            "threshold_mode": "within_target_quantile",
+            "bottom_quantile": 0.25,
+            "patience_checks": 3,
+            "burden_weight": 0
+          },
+          "synaptic_takeover": {
+            "enabled": true,
+            "redistribution_fraction": 0.5,
+            "temperature": 0.25
+          },
+          "critical_period": {
+            "enabled": true,
+            "structural_close_fraction": 0.75,
+            "growth_end_fraction": 0.25,
+            "early_pruning_enabled": false
+          }
+        },
+        "factorial": {
+          "rule": "hsp_late_only",
+          "f1_competition": false,
+          "f2_budget": false,
+          "f3_structural": true,
+          "f4_critical": true
+        }
+      },
+      {
+        "arm_id": "hsp_late_only__f1011",
+        "rule": {
+          "id": "hsp_late_only",
+          "eta": 0.05,
+          "gamma": 0.01
+        },
+        "development": {
+          "relative_target_competition": {
+            "enabled": true,
+            "beta": 0.005,
+            "ema_rate": 0.05
+          },
+          "pruning_with_patience": {
+            "enabled": true,
+            "structural_interval": 5,
+            "threshold_mode": "within_target_quantile",
+            "bottom_quantile": 0.25,
+            "patience_checks": 3,
+            "burden_weight": 0
+          },
+          "synaptic_takeover": {
+            "enabled": true,
+            "redistribution_fraction": 0.5,
+            "temperature": 0.25
+          },
+          "critical_period": {
+            "enabled": true,
+            "structural_close_fraction": 0.75,
+            "growth_end_fraction": 0.25,
+            "early_pruning_enabled": false
+          }
+        },
+        "factorial": {
+          "rule": "hsp_late_only",
+          "f1_competition": true,
+          "f2_budget": false,
+          "f3_structural": true,
+          "f4_critical": true
+        }
+      },
+      {
+        "arm_id": "hsp_late_only__f0111",
+        "rule": {
+          "id": "hsp_late_only",
+          "eta": 0.05,
+          "gamma": 0.01
+        },
+        "development": {
+          "axon_resource_budget": {
+            "enabled": true,
+            "mode": "soft_and_hard",
+            "kappa": 0.002,
+            "budget_mode": "initial_multiple",
+            "budget_multiplier": 1
+          },
+          "pruning_with_patience": {
+            "enabled": true,
+            "structural_interval": 5,
+            "threshold_mode": "within_target_quantile",
+            "bottom_quantile": 0.25,
+            "patience_checks": 3,
+            "burden_weight": 0.2
+          },
+          "synaptic_takeover": {
+            "enabled": true,
+            "redistribution_fraction": 0.5,
+            "temperature": 0.25
+          },
+          "critical_period": {
+            "enabled": true,
+            "structural_close_fraction": 0.75,
+            "growth_end_fraction": 0.25,
+            "early_pruning_enabled": false
+          }
+        },
+        "factorial": {
+          "rule": "hsp_late_only",
+          "f1_competition": false,
+          "f2_budget": true,
+          "f3_structural": true,
+          "f4_critical": true
+        }
+      },
+      {
+        "arm_id": "hsp_late_only__f1111",
+        "rule": {
+          "id": "hsp_late_only",
+          "eta": 0.05,
+          "gamma": 0.01
+        },
+        "development": {
+          "relative_target_competition": {
+            "enabled": true,
+            "beta": 0.005,
+            "ema_rate": 0.05
+          },
+          "axon_resource_budget": {
+            "enabled": true,
+            "mode": "soft_and_hard",
+            "kappa": 0.002,
+            "budget_mode": "initial_multiple",
+            "budget_multiplier": 1
+          },
+          "pruning_with_patience": {
+            "enabled": true,
+            "structural_interval": 5,
+            "threshold_mode": "within_target_quantile",
+            "bottom_quantile": 0.25,
+            "patience_checks": 3,
+            "burden_weight": 0.2
+          },
+          "synaptic_takeover": {
+            "enabled": true,
+            "redistribution_fraction": 0.5,
+            "temperature": 0.25
+          },
+          "critical_period": {
+            "enabled": true,
+            "structural_close_fraction": 0.75,
+            "growth_end_fraction": 0.25,
+            "early_pruning_enabled": false
+          }
+        },
+        "factorial": {
+          "rule": "hsp_late_only",
+          "f1_competition": true,
+          "f2_budget": true,
+          "f3_structural": true,
+          "f4_critical": true
+        }
+      },
+      {
+        "arm_id": "hsp_late_minus_early__f1000",
+        "rule": {
+          "id": "hsp_late_minus_early",
+          "eta": 0.2,
+          "gamma": 0
+        },
+        "development": {
+          "relative_target_competition": {
+            "enabled": true,
+            "beta": 0.005,
+            "ema_rate": 0.05
+          }
+        },
+        "factorial": {
+          "rule": "hsp_late_minus_early",
+          "f1_competition": true,
+          "f2_budget": false,
+          "f3_structural": false,
+          "f4_critical": false
+        }
+      },
+      {
+        "arm_id": "hsp_late_minus_early__f0100",
+        "rule": {
+          "id": "hsp_late_minus_early",
+          "eta": 0.2,
+          "gamma": 0
+        },
+        "development": {
+          "axon_resource_budget": {
+            "enabled": true,
+            "mode": "soft_and_hard",
+            "kappa": 0.002,
+            "budget_mode": "initial_multiple",
+            "budget_multiplier": 1
+          }
+        },
+        "factorial": {
+          "rule": "hsp_late_minus_early",
+          "f1_competition": false,
+          "f2_budget": true,
+          "f3_structural": false,
+          "f4_critical": false
+        }
+      },
+      {
+        "arm_id": "hsp_late_minus_early__f1100",
+        "rule": {
+          "id": "hsp_late_minus_early",
+          "eta": 0.2,
+          "gamma": 0
+        },
+        "development": {
+          "relative_target_competition": {
+            "enabled": true,
+            "beta": 0.005,
+            "ema_rate": 0.05
+          },
+          "axon_resource_budget": {
+            "enabled": true,
+            "mode": "soft_and_hard",
+            "kappa": 0.002,
+            "budget_mode": "initial_multiple",
+            "budget_multiplier": 1
+          }
+        },
+        "factorial": {
+          "rule": "hsp_late_minus_early",
+          "f1_competition": true,
+          "f2_budget": true,
+          "f3_structural": false,
+          "f4_critical": false
+        }
+      },
+      {
+        "arm_id": "hsp_late_minus_early__f0010",
+        "rule": {
+          "id": "hsp_late_minus_early",
+          "eta": 0.2,
+          "gamma": 0
+        },
+        "development": {
+          "pruning_with_patience": {
+            "enabled": true,
+            "structural_interval": 5,
+            "threshold_mode": "within_target_quantile",
+            "bottom_quantile": 0.25,
+            "patience_checks": 3,
+            "burden_weight": 0
+          },
+          "synaptic_takeover": {
+            "enabled": true,
+            "redistribution_fraction": 0.5,
+            "temperature": 0.25
+          }
+        },
+        "factorial": {
+          "rule": "hsp_late_minus_early",
+          "f1_competition": false,
+          "f2_budget": false,
+          "f3_structural": true,
+          "f4_critical": false
+        }
+      },
+      {
+        "arm_id": "hsp_late_minus_early__f1010",
+        "rule": {
+          "id": "hsp_late_minus_early",
+          "eta": 0.2,
+          "gamma": 0
+        },
+        "development": {
+          "relative_target_competition": {
+            "enabled": true,
+            "beta": 0.005,
+            "ema_rate": 0.05
+          },
+          "pruning_with_patience": {
+            "enabled": true,
+            "structural_interval": 5,
+            "threshold_mode": "within_target_quantile",
+            "bottom_quantile": 0.25,
+            "patience_checks": 3,
+            "burden_weight": 0
+          },
+          "synaptic_takeover": {
+            "enabled": true,
+            "redistribution_fraction": 0.5,
+            "temperature": 0.25
+          }
+        },
+        "factorial": {
+          "rule": "hsp_late_minus_early",
+          "f1_competition": true,
+          "f2_budget": false,
+          "f3_structural": true,
+          "f4_critical": false
+        }
+      },
+      {
+        "arm_id": "hsp_late_minus_early__f0110",
+        "rule": {
+          "id": "hsp_late_minus_early",
+          "eta": 0.2,
+          "gamma": 0
+        },
+        "development": {
+          "axon_resource_budget": {
+            "enabled": true,
+            "mode": "soft_and_hard",
+            "kappa": 0.002,
+            "budget_mode": "initial_multiple",
+            "budget_multiplier": 1
+          },
+          "pruning_with_patience": {
+            "enabled": true,
+            "structural_interval": 5,
+            "threshold_mode": "within_target_quantile",
+            "bottom_quantile": 0.25,
+            "patience_checks": 3,
+            "burden_weight": 0.2
+          },
+          "synaptic_takeover": {
+            "enabled": true,
+            "redistribution_fraction": 0.5,
+            "temperature": 0.25
+          }
+        },
+        "factorial": {
+          "rule": "hsp_late_minus_early",
+          "f1_competition": false,
+          "f2_budget": true,
+          "f3_structural": true,
+          "f4_critical": false
+        }
+      },
+      {
+        "arm_id": "hsp_late_minus_early__f1110",
+        "rule": {
+          "id": "hsp_late_minus_early",
+          "eta": 0.2,
+          "gamma": 0
+        },
+        "development": {
+          "relative_target_competition": {
+            "enabled": true,
+            "beta": 0.005,
+            "ema_rate": 0.05
+          },
+          "axon_resource_budget": {
+            "enabled": true,
+            "mode": "soft_and_hard",
+            "kappa": 0.002,
+            "budget_mode": "initial_multiple",
+            "budget_multiplier": 1
+          },
+          "pruning_with_patience": {
+            "enabled": true,
+            "structural_interval": 5,
+            "threshold_mode": "within_target_quantile",
+            "bottom_quantile": 0.25,
+            "patience_checks": 3,
+            "burden_weight": 0.2
+          },
+          "synaptic_takeover": {
+            "enabled": true,
+            "redistribution_fraction": 0.5,
+            "temperature": 0.25
+          }
+        },
+        "factorial": {
+          "rule": "hsp_late_minus_early",
+          "f1_competition": true,
+          "f2_budget": true,
+          "f3_structural": true,
+          "f4_critical": false
+        }
+      },
+      {
+        "arm_id": "hsp_late_minus_early__f0001",
+        "rule": {
+          "id": "hsp_late_minus_early",
+          "eta": 0.2,
+          "gamma": 0
+        },
+        "development": {
+          "critical_period": {
+            "enabled": true,
+            "structural_close_fraction": 0.75,
+            "growth_end_fraction": 0.25,
+            "early_pruning_enabled": false
+          }
+        },
+        "factorial": {
+          "rule": "hsp_late_minus_early",
+          "f1_competition": false,
+          "f2_budget": false,
+          "f3_structural": false,
+          "f4_critical": true
+        }
+      },
+      {
+        "arm_id": "hsp_late_minus_early__f1001",
+        "rule": {
+          "id": "hsp_late_minus_early",
+          "eta": 0.2,
+          "gamma": 0
+        },
+        "development": {
+          "relative_target_competition": {
+            "enabled": true,
+            "beta": 0.005,
+            "ema_rate": 0.05
+          },
+          "critical_period": {
+            "enabled": true,
+            "structural_close_fraction": 0.75,
+            "growth_end_fraction": 0.25,
+            "early_pruning_enabled": false
+          }
+        },
+        "factorial": {
+          "rule": "hsp_late_minus_early",
+          "f1_competition": true,
+          "f2_budget": false,
+          "f3_structural": false,
+          "f4_critical": true
+        }
+      },
+      {
+        "arm_id": "hsp_late_minus_early__f0101",
+        "rule": {
+          "id": "hsp_late_minus_early",
+          "eta": 0.2,
+          "gamma": 0
+        },
+        "development": {
+          "axon_resource_budget": {
+            "enabled": true,
+            "mode": "soft_and_hard",
+            "kappa": 0.002,
+            "budget_mode": "initial_multiple",
+            "budget_multiplier": 1
+          },
+          "critical_period": {
+            "enabled": true,
+            "structural_close_fraction": 0.75,
+            "growth_end_fraction": 0.25,
+            "early_pruning_enabled": false
+          }
+        },
+        "factorial": {
+          "rule": "hsp_late_minus_early",
+          "f1_competition": false,
+          "f2_budget": true,
+          "f3_structural": false,
+          "f4_critical": true
+        }
+      },
+      {
+        "arm_id": "hsp_late_minus_early__f1101",
+        "rule": {
+          "id": "hsp_late_minus_early",
+          "eta": 0.2,
+          "gamma": 0
+        },
+        "development": {
+          "relative_target_competition": {
+            "enabled": true,
+            "beta": 0.005,
+            "ema_rate": 0.05
+          },
+          "axon_resource_budget": {
+            "enabled": true,
+            "mode": "soft_and_hard",
+            "kappa": 0.002,
+            "budget_mode": "initial_multiple",
+            "budget_multiplier": 1
+          },
+          "critical_period": {
+            "enabled": true,
+            "structural_close_fraction": 0.75,
+            "growth_end_fraction": 0.25,
+            "early_pruning_enabled": false
+          }
+        },
+        "factorial": {
+          "rule": "hsp_late_minus_early",
+          "f1_competition": true,
+          "f2_budget": true,
+          "f3_structural": false,
+          "f4_critical": true
+        }
+      },
+      {
+        "arm_id": "hsp_late_minus_early__f0011",
+        "rule": {
+          "id": "hsp_late_minus_early",
+          "eta": 0.2,
+          "gamma": 0
+        },
+        "development": {
+          "pruning_with_patience": {
+            "enabled": true,
+            "structural_interval": 5,
+            "threshold_mode": "within_target_quantile",
+            "bottom_quantile": 0.25,
+            "patience_checks": 3,
+            "burden_weight": 0
+          },
+          "synaptic_takeover": {
+            "enabled": true,
+            "redistribution_fraction": 0.5,
+            "temperature": 0.25
+          },
+          "critical_period": {
+            "enabled": true,
+            "structural_close_fraction": 0.75,
+            "growth_end_fraction": 0.25,
+            "early_pruning_enabled": false
+          }
+        },
+        "factorial": {
+          "rule": "hsp_late_minus_early",
+          "f1_competition": false,
+          "f2_budget": false,
+          "f3_structural": true,
+          "f4_critical": true
+        }
+      },
+      {
+        "arm_id": "hsp_late_minus_early__f1011",
+        "rule": {
+          "id": "hsp_late_minus_early",
+          "eta": 0.2,
+          "gamma": 0
+        },
+        "development": {
+          "relative_target_competition": {
+            "enabled": true,
+            "beta": 0.005,
+            "ema_rate": 0.05
+          },
+          "pruning_with_patience": {
+            "enabled": true,
+            "structural_interval": 5,
+            "threshold_mode": "within_target_quantile",
+            "bottom_quantile": 0.25,
+            "patience_checks": 3,
+            "burden_weight": 0
+          },
+          "synaptic_takeover": {
+            "enabled": true,
+            "redistribution_fraction": 0.5,
+            "temperature": 0.25
+          },
+          "critical_period": {
+            "enabled": true,
+            "structural_close_fraction": 0.75,
+            "growth_end_fraction": 0.25,
+            "early_pruning_enabled": false
+          }
+        },
+        "factorial": {
+          "rule": "hsp_late_minus_early",
+          "f1_competition": true,
+          "f2_budget": false,
+          "f3_structural": true,
+          "f4_critical": true
+        }
+      },
+      {
+        "arm_id": "hsp_late_minus_early__f0111",
+        "rule": {
+          "id": "hsp_late_minus_early",
+          "eta": 0.2,
+          "gamma": 0
+        },
+        "development": {
+          "axon_resource_budget": {
+            "enabled": true,
+            "mode": "soft_and_hard",
+            "kappa": 0.002,
+            "budget_mode": "initial_multiple",
+            "budget_multiplier": 1
+          },
+          "pruning_with_patience": {
+            "enabled": true,
+            "structural_interval": 5,
+            "threshold_mode": "within_target_quantile",
+            "bottom_quantile": 0.25,
+            "patience_checks": 3,
+            "burden_weight": 0.2
+          },
+          "synaptic_takeover": {
+            "enabled": true,
+            "redistribution_fraction": 0.5,
+            "temperature": 0.25
+          },
+          "critical_period": {
+            "enabled": true,
+            "structural_close_fraction": 0.75,
+            "growth_end_fraction": 0.25,
+            "early_pruning_enabled": false
+          }
+        },
+        "factorial": {
+          "rule": "hsp_late_minus_early",
+          "f1_competition": false,
+          "f2_budget": true,
+          "f3_structural": true,
+          "f4_critical": true
+        }
+      },
+      {
+        "arm_id": "hsp_late_minus_early__f1111",
+        "rule": {
+          "id": "hsp_late_minus_early",
+          "eta": 0.2,
+          "gamma": 0
+        },
+        "development": {
+          "relative_target_competition": {
+            "enabled": true,
+            "beta": 0.005,
+            "ema_rate": 0.05
+          },
+          "axon_resource_budget": {
+            "enabled": true,
+            "mode": "soft_and_hard",
+            "kappa": 0.002,
+            "budget_mode": "initial_multiple",
+            "budget_multiplier": 1
+          },
+          "pruning_with_patience": {
+            "enabled": true,
+            "structural_interval": 5,
+            "threshold_mode": "within_target_quantile",
+            "bottom_quantile": 0.25,
+            "patience_checks": 3,
+            "burden_weight": 0.2
+          },
+          "synaptic_takeover": {
+            "enabled": true,
+            "redistribution_fraction": 0.5,
+            "temperature": 0.25
+          },
+          "critical_period": {
+            "enabled": true,
+            "structural_close_fraction": 0.75,
+            "growth_end_fraction": 0.25,
+            "early_pruning_enabled": false
+          }
+        },
+        "factorial": {
+          "rule": "hsp_late_minus_early",
+          "f1_competition": true,
+          "f2_budget": true,
+          "f3_structural": true,
+          "f4_critical": true
+        }
+      }
+    ]
+  },
+  "logging": {
+    "per_sample": false
+  },
+  "run_id": "20260823_stage2_factorial_d066b9d4793fe95b"
+}

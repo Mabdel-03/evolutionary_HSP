@@ -1,0 +1,12 @@
+{
+  "run_id": "20260823_stage2_factorial_d066b9d4793fe95b",
+  "git": "4b54eb578d8e219492eda4f47d3cf212ddacb8ac",
+  "gitDirty": true,
+  "node": "v22.22.1",
+  "started": "2026-08-23T08:17:32.688Z",
+  "argv": [
+    "sweep/manifests/stage2_factorial.json",
+    "--workers",
+    "3"
+  ]
+}
