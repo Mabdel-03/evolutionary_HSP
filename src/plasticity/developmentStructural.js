@@ -151,9 +151,14 @@ const D4 = {
   },
 
   /* §20.3-20.4: streak++ when below threshold OR carrying a D8 cap mark, else reset;
-   * cap marks are consumed (cleared) here. */
+   * cap marks are consumed (cleared) here. When pruning is closed, marks are still
+   * CLEARED (not converted) — otherwise a mark set inside the growth window would leak
+   * into the first post-window check as a spurious streak increment. */
   updateStreaks(ctx, dev, cfg) {
-    if (!ctx.schedule.pruningAllowed) return;
+    if (!ctx.schedule.pruningAllowed) {
+      if (dev.capCandidate) dev.capCandidate.fill(0);
+      return;
+    }
     const { topo, N } = ctx;
     const { n, eI, eJ } = topo.edges;
     const below = belowThreshold(ctx, dev, cfg);

@@ -352,8 +352,10 @@ function mutateProt(M,A,cfg,r,An,S){
 function* generationProtSteps(mem,cfg,r,g){
   /* cfg.rule selects the plasticity rule for every lifetime this generation. Absent (or
      "hsp_first_last") this resolves to the verbatim legacy train — same function object,
-     same arithmetic, same RNG consumption — so the default path stays bit-identical. */
-  const trainFn=(cfg.rule&&cfg.rule!=="hsp_first_last")?trainDispatch(cfg.rule,cfg.ruleParams):train;
+     same arithmetic, same RNG consumption — so the default path stays bit-identical.
+     cfg.dev switches on within-lifetime structural development (pipeline rules only);
+     fitness then evaluates the ADULT mask the lifetime produced (spec §1.5). */
+  const trainFn=(cfg.rule&&cfg.rule!=="hsp_first_last")?trainDispatch(cfg.rule,cfg.ruleParams,cfg.dev):train;
   const tasks=[]; for(let k=0;k<cfg.restarts;k++) tasks.push(mkTask(r));
   const sc=[];
   for(const rec of mem){
@@ -361,7 +363,8 @@ function* generationProtSteps(mem,cfg,r,g){
     if(!rec.An||rec.An.length!==N) rec.An=nAgesFor(N);
     if(cfg.dale && (!rec.S||rec.S.length!==N)){ rec.S=daleSignsFrom(rec.M,N); daleProject(rec.M,rec.S); }
     for(let k=0;k<cfg.restarts;k++){
-      f+=fitness(trainFn(M,N,cfg.steps,cfg.eta,cfg.gam,cfg.clip,tasks[k],g).W,M,N,48,tasks[k],g);
+      const res=trainFn(M,N,cfg.steps,cfg.eta,cfg.gam,cfg.clip,tasks[k],g);
+      f+=fitness(res.W,res.topo?res.topo.MLife:M,N,48,tasks[k],g);
       yield;                     // one member, one task: the largest indivisible unit
     }
     sc.push({rec,fit:f/cfg.restarts});
@@ -390,7 +393,7 @@ function* generationProtSteps(mem,cfg,r,g){
   let live=0, born=0, ageSum=0;
   for(let i=0;i<NC;i++)for(let j=0;j<NC;j++) if(champ.M[i][j]!==0){
     live++; ageSum+=champ.A[i][j]; if(champ.A[i][j]===0) born++; }
-  return {next, rec:{loss:fitness(t.W,champ.M,NC,256,held,g), dens:density(champ.M,NC),
+  return {next, rec:{loss:fitness(t.W,t.topo?t.topo.MLife:champ.M,NC,256,held,g), dens:density(champ.M,NC),
     align:t.align, hebb:t.hebb, hetero:t.hetero, M:champ.M, A:champ.A, N:NC,
     fb:champ.M[OUT][ROOT], W:t.W, task:held,
     meanAge: live?ageSum/live:0, churn: live?born/live:0, live, An:champ.An, S:champ.S}};

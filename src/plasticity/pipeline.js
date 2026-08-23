@@ -24,12 +24,15 @@
 import { buildEdges, runCircuit } from "../core/circuit.js";
 import { WCLIP } from "../core/constants.js";
 import { gradFromTrace } from "../core/gradient.js";
-import { initW, train } from "../core/legacy.js";
+import { getWINIT, initW, train } from "../core/legacy.js";
 import { trainLegacyProjected } from "../core/legacyProjected.js";
 import { lossf, predOf } from "../core/loss.js";
-import { mkRng, splitmix32 } from "../core/prng.js";
+import { mkGauss, mkRng, splitmix32 } from "../core/prng.js";
 import { labelOf } from "../core/tasks.js";
+import { makeTopology, rebuild, topoStats, remapEdgeBuffer } from "../core/topology.js";
 import { RULES } from "./rules.js";
+import { allocDevState, resetEdgeState, remapDevState, observeShared } from "./devState.js";
+import { DEV_MODULES, runStructuralStep } from "./developmentStructural.js";
 
 /* Side-effect-free held-out evaluation (spec §30.2 checkpoints). Draws `count` fresh
  * points from its OWN gaussian stream `gh`, runs the circuit, and touches nothing else:
@@ -82,6 +85,77 @@ function normalizeRuleParams(rule, params) {
   return out;
 }
 
+/* Normalize a manifest's development block: snake_case keys to camelCase against each
+ * module's defaults; unknown modules or parameters are errors. Returns null when nothing
+ * is enabled, so the rules-only hot path stays untouched. */
+function snakeToCamel(k) { return k.replace(/_([a-z])/g, (_, c) => c.toUpperCase()); }
+function normalizeDevCfgs(devCfgs) {
+  if (!devCfgs) return null;
+  const out = {};
+  for (const [modId, raw] of Object.entries(devCfgs)) {
+    const mod = DEV_MODULES[modId];
+    if (!mod) throw new Error(`unknown development module: ${modId}`);
+    if (raw && raw.enabled === false) continue;
+    const cfg = { ...mod.defaults };
+    for (const [k, v] of Object.entries(raw || {})) {
+      if (k === "enabled") continue;
+      const key = k in mod.defaults ? k : snakeToCamel(k);
+      if (!(key in mod.defaults)) throw new Error(`module ${modId}: unknown parameter "${k}"`);
+      cfg[key] = v;
+    }
+    out[modId] = cfg;
+  }
+  return Object.keys(out).length ? out : null;
+}
+
+const OPEN_SCHEDULE = Object.freeze({ etaMult: 1, competitionMult: 1, growthAllowed: true,
+  pruningAllowed: true, structuralOpen: true });
+
+/* Lifetime init with development (spec §1.5 + §22.1 order): mutable topology from the
+ * genome; D6 exuberance BEFORE weight init (exuberant weights from the growth stream);
+ * inherited W0 drawn by iterating the GENOME mask row-major — the same draw sequence as
+ * initW, so enabling exuberance can never desync inherited weights across paired arms;
+ * dev state allocated on the post-exuberance edge list; D3 budgets after weight init. */
+function setupDev(cfgs, MGenome, N, gInit, streams, ruleState, rule, signedMask) {
+  const topo = makeTopology(MGenome, N);
+  const W = [];
+  for (let i = 0; i < N; i++) W.push(new Array(N).fill(0));
+  const dev = { state: null };
+  const ctxDev = { N, topo, W, schedule: OPEN_SCHEDULE, sampleIndex: 0, steps: 0,
+    streams,
+    signedMask,
+    resetEdge(i, j) {
+      if (dev.state) resetEdgeState(dev.state, topo, i, j);
+      const k = topo.edgeIndex[i * N + j];
+      if (k >= 0) for (const nm of rule.perEdgeState ?? []) if (ruleState[nm]) ruleState[nm][k] = 0;
+    } };
+  const events = [];
+  if (cfgs.exuberant_growth && DEV_MODULES.exuberant_growth.initStructure) {
+    events.push(...(DEV_MODULES.exuberant_growth.initStructure(ctxDev, dev.state, cfgs.exuberant_growth) ?? []));
+  }
+  if (topo.dirty) rebuild(topo);
+  const needs = new Set();
+  for (const id of Object.keys(cfgs)) for (const f of DEV_MODULES[id].needs ?? []) needs.add(f);
+  dev.state = allocDevState(topo, [...needs]);
+  const WINIT = getWINIT();
+  for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+    if (MGenome[i][j] !== 0) W[i][j] = WINIT * Math.abs(gInit());
+  }
+  for (const [id, cfg] of Object.entries(cfgs)) {
+    if (id !== "exuberant_growth" && DEV_MODULES[id].initState) DEV_MODULES[id].initState(ctxDev, dev.state, cfg);
+  }
+  const additive = ["homeostatic_scaling", "relative_target_competition", "axon_resource_budget"]
+    .filter((id) => cfgs[id] && DEV_MODULES[id].computeAdditiveDelta)
+    .map((id) => ({ id, mod: DEV_MODULES[id], cfg: cfgs[id] }));
+  const projector = cfgs.axon_resource_budget &&
+    ["hard", "soft_and_hard"].includes(cfgs.axon_resource_budget.mode)
+    ? { mod: DEV_MODULES.axon_resource_budget, cfg: cfgs.axon_resource_budget } : null;
+  const interval = cfgs.pruning_with_patience?.structuralInterval
+    ?? cfgs.exuberant_growth?.structuralInterval ?? 5;
+  const d7 = cfgs.critical_period ? { mod: DEV_MODULES.critical_period, cfg: cfgs.critical_period } : null;
+  return { topo, W, cfgs, ctxDev, devState: dev.state, events, additive, projector, interval, d7 };
+}
+
 function trainWithRule(M, N, steps, eta, gam, clip, task, g, opts) {
   opts = opts || {};
   const rule = RULES[opts.ruleId];
@@ -95,19 +169,50 @@ function trainWithRule(M, N, steps, eta, gam, clip, task, g, opts) {
    * rule.eta is never silently overridden. */
   const cfg = { ...rule.defaults, eta, gamma: gam, ...normalizeRuleParams(rule, opts.ruleParams) };
 
-  const W = opts.W || initW(M, N, opts.gInit || g);
+  const devCfgs = normalizeDevCfgs(opts.devCfgs);
+  const state = {};   // rule state allocated below (setupDev needs the reference early)
+  let devc = null, W, Mask = M;
+  if (devCfgs) {
+    const streams = opts.devStreams || {
+      growth: fallbackRng(), growthGauss: mkGauss(fallbackRng()), takeover: fallbackRng(),
+    };
+    devc = setupDev(devCfgs, M, N, opts.gInit || g, streams, state, rule,
+      opts.signedMask !== false);
+    W = devc.W;
+    Mask = devc.topo.MLife;
+  } else {
+    W = opts.W || initW(M, N, opts.gInit || g);
+  }
   const curve = opts.curve ? [] : null;
   let aS = 0, aN = 0, sgS = 0, sgN = 0, hb = 0, he = 0, mN = 0, lAcc = 0, lN = 0;
   const from = opts.measure ? Math.floor(steps * 0.05) : steps + 1;
   const every = opts.measure ? Math.max(1, Math.floor((steps - from) / 400)) : 1;
 
-  const E = buildEdges(M, N), eI = E.eI, eJ = E.eJ, eN = E.n;
-  const credit = new Float64Array(eN), decay = new Float64Array(eN);
-  const ctx = { N, M, W, E, steps, sampleIndex: 0,
+  let E = devc ? devc.topo.edges : buildEdges(M, N);
+  let eI = E.eI, eJ = E.eJ, eN = E.n;
+  let credit = new Float64Array(eN), decay = new Float64Array(eN);
+  let devOut = devc ? new Float64Array(eN) : null;
+  const ctx = { N, M: Mask, W, E, steps, sampleIndex: 0,
     rng: opts.ruleRng || (rule.needsRng ? fallbackRng() : null),
     oracleGrad: null };
-  const state = rule.initState ? rule.initState(ctx, cfg) : {};
+  Object.assign(state, rule.initState ? rule.initState(ctx, cfg) : {});
+  if (devc) { devc.ctxDev.steps = steps; }
   const circuitOpts = rule.circuitOpts || null;
+
+  /* Rebind edge-indexed machinery after a structural change (prune/grow). Per-sample
+   * buffers are zeroed each sample, so reallocation is free of information; persistent
+   * per-edge state (dev EMAs, C9 eligibility) is carried by (i,j) remap. */
+  const refreshEdges = () => {
+    const oldEdges = E;
+    rebuild(devc.topo);
+    E = devc.topo.edges; eI = E.eI; eJ = E.eJ; eN = E.n;
+    remapDevState(devc.devState, oldEdges, E, N);
+    for (const nm of rule.perEdgeState ?? []) {
+      if (state[nm]) state[nm] = remapEdgeBuffer(state[nm], oldEdges, E, N);
+    }
+    credit = new Float64Array(eN); decay = new Float64Array(eN); devOut = new Float64Array(eN);
+    ctx.E = E;
+  };
 
   /* Aggregate counters only; the per-sample DeltaResult records of spec §3.4/§35 are
    * emitted by the headless runner's hooks, not here — the interactive page has no use
@@ -123,19 +228,36 @@ function trainWithRule(M, N, steps, eta, gam, clip, task, g, opts) {
     const x1 = g(), x2 = g(), y = labelOf(task, x1, x2);
     const measuring = s >= from && (s - from) % every === 0;
     const wantTrace = measuring || !!rule.needsTrace;
-    const r = runCircuit(W, M, N, x1, x2, y, wantTrace, E, circuitOpts);
+    const r = runCircuit(W, Mask, N, x1, x2, y, wantTrace, E, circuitOpts);
     lAcc += (predOf(r.yhat) === y) ? 1 : 0; lN++;
     if (curve && (s % Math.max(1, Math.floor(steps / 120)) === 0)) {
       curve.push({ s, l: lAcc / lN }); lAcc = 0; lN = 0;
     }
 
+    let schedule = OPEN_SCHEDULE;
+    if (devc) {
+      if (devc.d7) {
+        schedule = devc.d7.mod.scheduleFor(s / Math.max(1, steps - 1), devc.d7.cfg);
+      }
+      devc.ctxDev.schedule = schedule;
+      devc.ctxDev.sampleIndex = s;
+    }
+
     if (rule.needsOracleGrad) {
-      ctx.oracleGrad = gradFromTrace(r, W, M, N, y);
+      ctx.oracleGrad = gradFromTrace(r, W, Mask, N, y);
       if (r.outTick < 1) diag.oracleUndefined++;
     }
     if (rule.observeTrace) rule.observeTrace(ctx, r, state, cfg);
+    if (devc) observeShared(devc.ctxDev, r, devc.devState, devc.cfgs);
     credit.fill(0); decay.fill(0);
     rule.credit(ctx, r, state, cfg, credit, decay);
+    if (devc) {
+      if (schedule.etaMult !== 1) for (let k = 0; k < eN; k++) credit[k] *= schedule.etaMult;
+      devOut.fill(0);
+      for (const { mod, cfg: mcfg } of devc.additive) {
+        mod.computeAdditiveDelta(devc.ctxDev, r, devc.devState, mcfg, devOut);
+      }
+    }
 
     diag.rootAttempts += r.rootInjectionAttempted ? 1 : 0;
     diag.rootInjections += r.rootInjected ? 1 : 0;
@@ -144,7 +266,7 @@ function trainWithRule(M, N, steps, eta, gam, clip, task, g, opts) {
       diag.secondEventFractionSum += fired ? twice / fired : 0; }
 
     if (measuring) {
-      const gr = ctx.oracleGrad || gradFromTrace(r, W, M, N, y);
+      const gr = ctx.oracleGrad || gradFromTrace(r, W, Mask, N, y);
       let d = 0, na = 0, nb = 0, agree = 0, both = 0, nz = 0;
       for (let k = 0; k < eN; k++) {
         const c = credit[k], gv = -gr[eI[k]][eJ[k]];
@@ -161,15 +283,18 @@ function trainWithRule(M, N, steps, eta, gam, clip, task, g, opts) {
       hb += b / N; he += e2 / N; mN++; diag.measuredSamples++;
     }
 
-    /* one combined Frobenius clip over credit+decay, legacy conventions exactly */
+    /* ONE combined Frobenius clip over credit+decay(+developmental deltas), legacy
+     * conventions exactly (spec §3.2: the clip covers the summed update, per component
+     * norms are never clipped separately) */
     let nrm = 0;
-    for (let k = 0; k < eN; k++) { const d2 = credit[k] + decay[k]; nrm += d2 * d2; }
+    if (devOut) for (let k = 0; k < eN; k++) { const d2 = credit[k] + decay[k] + devOut[k]; nrm += d2 * d2; }
+    else for (let k = 0; k < eN; k++) { const d2 = credit[k] + decay[k]; nrm += d2 * d2; }
     let scale = 1;
     if (!isFinite(nrm)) scale = 0;
     else if (clip > 0 && nrm > clip * clip) { scale = clip / Math.sqrt(nrm); diag.clippedSamples++; }
     for (let k = 0; k < eN; k++) {
       const i = eI[k], j = eJ[k], Wi = W[i];
-      let w = Wi[j] + scale * (credit[k] + decay[k]);
+      let w = Wi[j] + scale * (credit[k] + decay[k] + (devOut ? devOut[k] : 0));
       if (!isFinite(w)) w = 0;
       if (w < 0) { w = 0; diag.projectedToZero++; }
       else if (w > WCLIP) w = WCLIP;
@@ -177,19 +302,34 @@ function trainWithRule(M, N, steps, eta, gam, clip, task, g, opts) {
       diag.edgeWrites++;
     }
     if (rule.afterUpdate) rule.afterUpdate(ctx, r, state, cfg);
+    if (devc) {
+      if (devc.projector) devc.projector.mod.projectWeights(devc.ctxDev, devc.devState, devc.projector.cfg);
+      if (schedule.structuralOpen && (s + 1) % devc.interval === 0) {
+        const evs = runStructuralStep(devc.ctxDev, devc.devState, devc.cfgs) ?? [];
+        for (const ev of evs) { if (ev.step === undefined) ev.step = s; devc.events.push(ev); }
+        if (devc.topo.dirty) refreshEdges();
+      }
+    }
     ctx.sampleIndex++;
-    /* opts.onCheckpoint(nSeen, W): the runner's held-out evaluation hook, fired after the
-     * update for sample counts listed in opts.checkpointAt (sorted). The callback must be
-     * side-effect-free w.r.t. W, rule state, and the training streams. */
+    /* opts.onCheckpoint(nSeen, W, topo|null): the runner's held-out evaluation hook,
+     * fired after the update for sample counts listed in opts.checkpointAt (sorted).
+     * topo carries the LIVE MLife/edges for developmental arms. The callback must be
+     * side-effect-free w.r.t. W, rule state, topology, and the training streams. */
     if (opts.onCheckpoint && opts.checkpointAt && opts.checkpointAt.includes(s + 1)) {
-      opts.onCheckpoint(s + 1, W);
+      opts.onCheckpoint(s + 1, W, devc ? devc.topo : null);
     }
   }
-  return { W, curve,
+  const out = { W, curve,
     align: aN ? aS / aN : null,
     signAgree: sgN ? sgS / sgN : null,
     hebb: mN ? hb / mN : 0, hetero: mN ? he / mN : 0,
     diag: { ...diag, steps } };
+  if (devc) {
+    out.topo = devc.topo;                 // adult structure: evaluate on topo.MLife
+    out.events = devc.events;
+    out.structure = topoStats(devc.topo);
+  }
+  return out;
 }
 
 /* The single dispatch point for the page and the runner.
@@ -198,14 +338,15 @@ function trainWithRule(M, N, steps, eta, gam, clip, task, g, opts) {
  *   anything else                   -> the spec pipeline with that registry rule
  * Combining the exact-legacy arm with dev modules is rejected by the manifest validator
  * and never offered by the UI; this function stays a pure rule switch. */
-function trainDispatch(ruleId, ruleParams) {
+function trainDispatch(ruleId, ruleParams, devCfgs) {
   if (!ruleId || ruleId === "hsp_first_last") return train;
   if (ruleId === "hsp_first_last_legacy_projected") return trainLegacyProjected;
   if (!RULES[ruleId]) throw new Error(`unknown rule id: ${ruleId}`);
   return (M, N, steps, eta, gam, clip, task, g, opts) =>
     trainWithRule(M, N, steps, eta, gam, clip, task, g,
       { ...(opts || {}), ruleId,
-        ruleParams: ruleParams !== undefined ? ruleParams : opts && opts.ruleParams });
+        ruleParams: ruleParams !== undefined ? ruleParams : opts && opts.ruleParams,
+        devCfgs: devCfgs !== undefined ? devCfgs : opts && opts.devCfgs });
 }
 
 export { trainWithRule, trainDispatch, evalHeldout };

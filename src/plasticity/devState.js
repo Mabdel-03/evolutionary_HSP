@@ -19,7 +19,7 @@ const PER_CELL = ["lowScoreStreak", "capCandidate"];
 const PER_NEURON = ["activityEma", "budget"];
 const PER_CELL_F64 = ["growthScoreCo", "growthScoreLate"];
 
-export function allocDevState(topo, needs) {
+function allocDevState(topo, needs) {
   const { N } = topo, En = topo.edges.n;
   const dev = { needs: new Set(needs), snapshotRing: null };
   for (const f of PER_EDGE) if (dev.needs.has(f)) dev[f] = new Float64Array(En);
@@ -34,7 +34,7 @@ export function allocDevState(topo, needs) {
 /** Zero every allocated per-edge/per-cell field at (i,j); called on prune AND grow
  * (spec §2.3, §20.5, §22.4.3) BEFORE the rebuild, while the edge index is still valid
  * for pruned edges. */
-export function resetEdgeState(dev, topo, i, j) {
+function resetEdgeState(dev, topo, i, j) {
   const { N } = topo;
   const k = topo.edgeIndex[i * N + j];
   if (k >= 0) for (const f of PER_EDGE) if (dev[f]) dev[f][k] = 0;
@@ -44,7 +44,7 @@ export function resetEdgeState(dev, topo, i, j) {
 }
 
 /** Carry per-edge fields across a structural rebuild (old edge list -> new). */
-export function remapDevState(dev, oldEdges, newEdges, N) {
+function remapDevState(dev, oldEdges, newEdges, N) {
   for (const f of PER_EDGE) if (dev[f]) dev[f] = remapEdgeBuffer(dev[f], oldEdges, newEdges, N);
 }
 
@@ -53,7 +53,7 @@ export function remapDevState(dev, oldEdges, newEdges, N) {
  * (D2: emaRate, contributionWeight, lateSupportWeight), cfgs.pruning_with_patience
  * (D4: heteroScale — EMAs at D2's rate when D2 on, else D4's own emaRate), and
  * cfgs.exuberant_growth (D6: candidate EMAs, gated by schedule.growthAllowed). */
-export function observeShared(ctx, tr, dev, cfgs) {
+function observeShared(ctx, tr, dev, cfgs) {
   const { topo, W, N } = ctx;
   const { n, eI, eJ } = topo.edges;
   const f = tr.first, z = tr.second, c = tr.cnt;
@@ -112,7 +112,7 @@ export function observeShared(ctx, tr, dev, cfgs) {
 
 /** Relative shares r_ij within each receiver (spec §18.3), written into dev.relShare;
  * single-input targets get share 1 (their competition delta is separately zeroed). */
-export function computeRelShares(ctx, dev, epsilon = 1e-8) {
+function computeRelShares(ctx, dev, epsilon = 1e-8) {
   const { topo } = ctx;
   const { n, eI } = topo.edges;
   const sums = new Float64Array(ctx.N);
@@ -121,3 +121,5 @@ export function computeRelShares(ctx, dev, epsilon = 1e-8) {
     dev.relShare[k] = (dev.efficacyEma[k] + epsilon) / sums[eI[k]];
   }
 }
+
+export { allocDevState, resetEdgeState, remapDevState, observeShared, computeRelShares };

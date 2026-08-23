@@ -60,6 +60,7 @@ export function runLifetimeModeI({ runSeed, sim, arm, maskIdx, seedIdx, taskIdx,
   const heldoutFor = (ckptIdx) => S.gauss("heldout", taskIdx, seedIdx, ckptIdx);
   const t0 = process.hrtime.bigint();
   let align = null, signAgree = null, hebb = 0, hetero = 0, diag = null, W = null;
+  let structuralSummary = null;
 
   if (LEGACY_IDS.includes(rid)) {
     const trainFn = trainDispatch(rid);
@@ -97,20 +98,36 @@ export function runLifetimeModeI({ runSeed, sim, arm, maskIdx, seedIdx, taskIdx,
         ruleParams,                    // explicit manifest values win over positional
         gInit: S.gauss("weights", maskIdx, seedIdx),
         ruleRng: S.uniform("rule", maskIdx, seedIdx, taskIdx),
+        devCfgs: arm.development,
+        devStreams: {
+          growth: S.uniform("growth", maskIdx, seedIdx, taskIdx),
+          growthGauss: S.gauss("growth", maskIdx, seedIdx, taskIdx, 1),
+          takeover: S.uniform("takeover", maskIdx, seedIdx, taskIdx),
+        },
+        signedMask: !!sim.signed_mask,
         measure: true,
         checkpointAt: checkpoints.slice(0, -1),
-        onCheckpoint: (n, Wnow) => {
+        onCheckpoint: (n, Wnow, topoNow) => {
           const c = checkpoints.indexOf(n);
-          const { err, loss } = evalHeldout(Wnow, M, N, heldN, task, heldoutFor(c), E);
+          const Mnow = topoNow ? topoNow.MLife : M;
+          const Enow = topoNow ? topoNow.edges : E;
+          const { err, loss } = evalHeldout(Wnow, Mnow, N, heldN, task, heldoutFor(c), Enow);
           ckRecords.push({ n, err, loss });
         },
       });
     W = res.W;
+    const Madult = res.topo ? res.topo.MLife : M;
+    const Eadult = res.topo ? res.topo.edges : E;
     const c = checkpoints.length - 1;
-    const { err, loss } = evalHeldout(W, M, N, heldN, task, heldoutFor(c), E);
+    const { err, loss } = evalHeldout(W, Madult, N, heldN, task, heldoutFor(c), Eadult);
     ckRecords.push({ n: steps, err, loss });
     align = res.align; signAgree = res.signAgree; hebb = res.hebb; hetero = res.hetero;
     diag = res.diag;
+    if (res.events) {
+      structuralSummary = { events: res.events.length,
+        byType: res.events.reduce((m, e) => (m[e.type] = (m[e.type] ?? 0) + 1, m), {}),
+        adult: res.structure };
+    }
   }
 
   let minW = Infinity, maxW = -Infinity, sumW = 0;
@@ -128,6 +145,7 @@ export function runLifetimeModeI({ runSeed, sim, arm, maskIdx, seedIdx, taskIdx,
     final_err: ckRecords[ckRecords.length - 1].err,
     final_loss: ckRecords[ckRecords.length - 1].loss,
     align, sign_agree: signAgree, hebb, hetero, diag,
+    structural: structuralSummary,
     w_min: minW, w_max: maxW, w_mass: sumW,
     stream_counts: S.counts(),
     wall_us: Number(process.hrtime.bigint() - t0) / 1000,
@@ -135,19 +153,23 @@ export function runLifetimeModeI({ runSeed, sim, arm, maskIdx, seedIdx, taskIdx,
 }
 
 /* One arm-appropriate lifetime: legacy arms run the verbatim legacy train() fed the
- * named streams through the composite adapter; pipeline arms run trainWithRule.
- * Returns the trained W (no measurement — Mode II's hot path). */
-function runArmLifetime(arm, sim, M, N, task, { gW, gS, ruleRng }) {
+ * named streams through the composite adapter; pipeline arms run trainWithRule (with
+ * developmental modules when the arm declares them). Returns {W, M} where M is the
+ * ADULT mask (MLife when structural development ran, else the genome) — fitness must
+ * evaluate the adult (spec §1.5). */
+function runArmLifetime(arm, sim, M, N, task, { gW, gS, ruleRng, devStreams }) {
   const eta = arm.rule.eta ?? 0.05, gam = arm.rule.gamma ?? 0.01, clip = sim.update_clip ?? 5;
   const rid = arm.rule.id;
   if (LEGACY_IDS.includes(rid)) {
     const g = compositeGauss(nnz(M), gW, gS);
-    return trainDispatch(rid)(M, N, sim.inner_steps, eta, gam, clip, task, g).W;
+    return { W: trainDispatch(rid)(M, N, sim.inner_steps, eta, gam, clip, task, g).W, M };
   }
   const ruleParams = Object.fromEntries(Object.entries(arm.rule)
     .filter(([k, v]) => k !== "id" && v !== undefined));
-  return trainWithRule(M, N, sim.inner_steps, eta, gam, clip, task, gS,
-    { ruleId: rid, ruleParams, gInit: gW, ruleRng }).W;
+  const res = trainWithRule(M, N, sim.inner_steps, eta, gam, clip, task, gS,
+    { ruleId: rid, ruleParams, gInit: gW, ruleRng,
+      devCfgs: arm.development, devStreams, signedMask: !!sim.signed_mask });
+  return { W: res.W, M: res.topo ? res.topo.MLife : M };
 }
 
 /* Mode II: rule-specific co-evolution (spec §46), the page's evolutionary scheme
@@ -190,12 +212,17 @@ export function runEvolutionModeII({ runSeed, sim, evo, arm, evoSeedIdx, family,
       const rec = mem[m];
       let f = 0;
       for (let k = 0; k < cfg.restarts; k++) {
-        const W = runArmLifetime(arm, sim, rec.M, N, tasks[k], {
+        const life = runArmLifetime(arm, sim, rec.M, N, tasks[k], {
           gW: S.gauss("weights", evoSeedIdx, familyIdx, gen, m, k),
           gS: S.gauss("samples", evoSeedIdx, familyIdx, gen, m, k),
           ruleRng: S.uniform("rule", evoSeedIdx, familyIdx, gen, m, k),
+          devStreams: {
+            growth: S.uniform("growth", evoSeedIdx, familyIdx, gen, m, k),
+            growthGauss: S.gauss("growth", evoSeedIdx, familyIdx, gen, m, k, 1),
+            takeover: S.uniform("takeover", evoSeedIdx, familyIdx, gen, m, k),
+          },
         });
-        f += evalHeldout(W, rec.M, N, heldN, tasks[k],
+        f += evalHeldout(life.W, life.M, N, heldN, tasks[k],
           S.gauss("heldout", evoSeedIdx, familyIdx, gen, m, k)).err;
       }
       sc.push({ rec, fit: f / cfg.restarts });
@@ -205,12 +232,17 @@ export function runEvolutionModeII({ runSeed, sim, evo, arm, evoSeedIdx, family,
 
     // champion re-measure on a fresh held-out task (k=99 sentinel contexts)
     const heldTask = mkTask(S.uniform("task", evoSeedIdx, familyIdx, gen, 99), family);
-    const Wc = runArmLifetime(arm, sim, champ.M, N, heldTask, {
+    const lifeC = runArmLifetime(arm, sim, champ.M, N, heldTask, {
       gW: S.gauss("weights", evoSeedIdx, familyIdx, gen, 99, 0),
       gS: S.gauss("samples", evoSeedIdx, familyIdx, gen, 99, 0),
       ruleRng: S.uniform("rule", evoSeedIdx, familyIdx, gen, 99, 0),
+      devStreams: {
+        growth: S.uniform("growth", evoSeedIdx, familyIdx, gen, 99, 0),
+        growthGauss: S.gauss("growth", evoSeedIdx, familyIdx, gen, 99, 1),
+        takeover: S.uniform("takeover", evoSeedIdx, familyIdx, gen, 99, 0),
+      },
     });
-    const champErr = evalHeldout(Wc, champ.M, N, 256, heldTask,
+    const champErr = evalHeldout(lifeC.W, lifeC.M, N, 256, heldTask,
       S.gauss("heldout", evoSeedIdx, familyIdx, gen, 99, 0)).err;
     champRec = { gen, champ_fit: sc[0].fit, champ_err: champErr,
       mean_fit: sc.reduce((s, x) => s + x.fit, 0) / sc.length,

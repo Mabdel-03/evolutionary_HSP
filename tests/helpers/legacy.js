@@ -49,8 +49,10 @@ export function coreSlice(src) {
     throw new Error(`core slice markers not found (start=${start}, end=${end})`);
   }
   const slice = lines.slice(start, end).join("\n");
+  // scan CODE only — comments legitimately use words like "window" as English prose
+  const codeOnly = slice.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/\/\/[^\n]*/g, " ");
   const banned = /\b(document|window|performance|setTimeout|setInterval|requestAnimationFrame|localStorage|navigator|fetch)\b|Math\.random|new Date|Date\.now/;
-  const hit = slice.match(banned);
+  const hit = codeOnly.match(banned);
   if (hit) throw new Error(`core slice contains banned reference: ${hit[0]}`);
   return slice;
 }

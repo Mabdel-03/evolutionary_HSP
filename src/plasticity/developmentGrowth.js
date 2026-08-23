@@ -59,18 +59,29 @@ const D6 = {
     if (!cfg.ongoingGrowth || !ctx.schedule.growthAllowed) return [];
     const { topo, W, N } = ctx, events = [];
     for (let t = 0; t < cfg.growthEventsPerCheck; t++) {
-      const keys = [], cum = [], scores = [];
-      let total = 0;
+      /* two passes: find max g first, then exponentiate MAX-SHIFTED (exp((g-max)/T)) —
+       * raw exp(g/T) overflows to Infinity at g/T ≳ 709 (coactivity EMAs can reach
+       * RCEIL² = 2500), which silently degenerated the draw to "always the last
+       * candidate" (and NaN on a zero draw). Softmax is shift-invariant. */
+      const keys = [], scores = [];
+      let gMax = -Infinity;
       for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
         if (i === j || topo.MLife[i][j] !== 0) continue;
         const key = i * N + j;
         const g = cfg.coactivityWeight * dev.growthScoreCo[key]
           + cfg.lateSupportWeight * dev.growthScoreLate[key]
           + cfg.explorationFloor;                          // §22.3
-        total += Math.exp(g / cfg.samplingTemperature);    // §22.4
-        keys.push(key); cum.push(total); scores.push(g);
+        keys.push(key); scores.push(g);
+        if (g > gMax) gMax = g;
       }
-      if (keys.length === 0 || !(total > 0)) break;        // no absent candidate left
+      if (keys.length === 0) break;                        // no absent candidate left
+      const cum = [];
+      let total = 0;
+      for (let q = 0; q < keys.length; q++) {
+        total += Math.exp((scores[q] - gMax) / cfg.samplingTemperature);  // §22.4
+        cum.push(total);
+      }
+      if (!(total > 0)) break;
       const u = ctx.streams.growth() * total;
       let idx = 0;
       while (idx < keys.length - 1 && u >= cum[idx]) idx++;

@@ -6,7 +6,7 @@ import { buildEdges } from "./circuit.js";
 
 function deepCopyMask(M) { return M.map((row) => row.slice()); }
 
-export function makeTopology(MGenome, N) {
+function makeTopology(MGenome, N) {
   const topo = {
     MGenome,                       // reference only; NEVER written
     MLife: deepCopyMask(MGenome),
@@ -27,7 +27,7 @@ export function makeTopology(MGenome, N) {
   return topo;
 }
 
-export function rebuild(topo) {
+function rebuild(topo) {
   const { MLife, N } = topo;
   topo.edges = buildEdges(MLife, N);
   const inCounts = new Array(N).fill(0), outCounts = new Array(N).fill(0);
@@ -48,7 +48,7 @@ export function rebuild(topo) {
 }
 
 /** Prune edge j->i: zero mask+weight, reset all per-edge state via the provided hook. */
-export function pruneEdge(topo, i, j, W, resetEdgeState, meta) {
+function pruneEdge(topo, i, j, W, resetEdgeState, meta) {
   const { N } = topo;
   if (topo.MLife[i][j] === 0) throw new Error(`pruneEdge(${i},${j}): edge absent`);
   const lostMagnitude = W[i][j];
@@ -65,7 +65,7 @@ export function pruneEdge(topo, i, j, W, resetEdgeState, meta) {
 }
 
 /** Grow edge j->i with the given sign and birth weight. */
-export function growEdge(topo, i, j, sign, w0, W, resetEdgeState, meta) {
+function growEdge(topo, i, j, sign, w0, W, resetEdgeState, meta) {
   const { N } = topo;
   if (topo.MLife[i][j] !== 0) throw new Error(`growEdge(${i},${j}): edge present`);
   if (i === j && !meta?.allowSelf) throw new Error(`growEdge(${i},${i}): self-loop`);
@@ -80,7 +80,7 @@ export function growEdge(topo, i, j, sign, w0, W, resetEdgeState, meta) {
 }
 
 /** Edge counts by origin for spec §22.6 bookkeeping. */
-export function topoStats(topo) {
+function topoStats(topo) {
   const { N } = topo;
   const live = { inherited: 0, exuberant: 0, grown: 0 };
   for (let i = 0; i < N * N; i++) {
@@ -92,7 +92,7 @@ export function topoStats(topo) {
 }
 
 /** Remap a per-edge Float64Array state buffer across a structural rebuild. */
-export function remapEdgeBuffer(oldBuf, oldEdges, newEdges, N) {
+function remapEdgeBuffer(oldBuf, oldEdges, newEdges, N) {
   const oldIndex = new Map();
   for (let k = 0; k < oldEdges.n; k++) oldIndex.set(oldEdges.eI[k] * N + oldEdges.eJ[k], k);
   const out = new Float64Array(newEdges.n);
@@ -103,3 +103,5 @@ export function remapEdgeBuffer(oldBuf, oldEdges, newEdges, N) {
   }
   return out;
 }
+
+export { makeTopology, rebuild, pruneEdge, growEdge, topoStats, remapEdgeBuffer };

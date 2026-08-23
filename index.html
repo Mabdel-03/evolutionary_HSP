@@ -310,6 +310,13 @@
           <button data-v="hsp_first_last" class="on">legacy</button><button data-v="hsp_first_last_legacy_projected">legacy≥0</button><button data-v="hsp_first_last_projected">pipeline</button><button data-v="hsp_late_only">late</button><button data-v="hsp_late_minus_early">late−early</button><button data-v="eligibility_three_factor">elig</button><button data-v="hsp_error_gated">gated</button><button data-v="hebbian">hebb</button><button data-v="oja">oja</button><button data-v="bcm">bcm</button><button data-v="stdp_pair">stdp</button><button data-v="oracle_gradient">oracle</button><button data-v="frozen">frozen</button><button data-v="random_norm_matched">random</button><button data-v="hsp_first_last_reserved_injection">reserved</button>
         </div>
         <div class="hint" id="ruleHint" style="margin:-2px 0 0"></div>
+        <div class="glab" style="margin-top:8px">development
+          <button class="hbtn" data-help="devmods" title="within-lifetime structural development"
+            style="float:right;margin-top:-3px">?</button></div>
+        <div class="seg" id="segDev" style="flex-wrap:wrap">
+          <button data-v="homeostatic_scaling">scaling</button><button data-v="relative_target_competition">compete</button><button data-v="axon_resource_budget">budget</button><button data-v="pruning_with_patience">prune</button><button data-v="synaptic_takeover">takeover</button><button data-v="exuberant_growth">grow</button><button data-v="critical_period">critical</button><button data-v="target_winner_cap">cap</button>
+        </div>
+        <div class="hint" id="devHint" style="margin:-2px 0 0"></div>
       </div>
       <div class="hint" id="marks" style="line-height:1.5"></div>
     </div>
@@ -928,7 +935,7 @@ function cfgFromUI(){
     alpha:+$("cAlpha").value, signed:armSigned(),
     neurons:$("chkNeurons").checked, maxN:maxNval(),
     dale:$("chkDale").checked && armSigned(),
-    rule:ruleKind() };
+    rule:ruleKind(), dev:devFromUI() };
 }
 const limitOf=()=>+$("segLimit").querySelector("button.on").dataset.v;
 
@@ -1805,7 +1812,7 @@ const RULE_HINTS={
   random_norm_matched:"random direction, norm-matched to the legacy update — the credit-content control",
   hsp_first_last_reserved_injection:"legacy formula, but error injection never blocked by root exhaustion",
 };
-function applyRule(){ $("ruleHint").textContent=RULE_HINTS[ruleKind()]||""; }
+function applyRule(){ $("ruleHint").textContent=RULE_HINTS[ruleKind()]||""; devHint(); }
 $("segRule").querySelectorAll("button").forEach(btn=>btn.onclick=()=>{
   if(btn.classList.contains("on")) return;
   $("segRule").querySelectorAll("button").forEach(x=>x.classList.remove("on"));
@@ -1813,6 +1820,36 @@ $("segRule").querySelectorAll("button").forEach(btn=>btn.onclick=()=>{
   applyRule(); gpuRender();
   /* a different learning rule is a different experiment: a champion selected under one
      rule says nothing about another, so this restarts rather than changing live */
+  stop(); resetRun(); updEta();
+});
+const RULE_IS_LEGACY=()=>ruleKind()==="hsp_first_last"||ruleKind()==="hsp_first_last_legacy_projected";
+function devSelected(){ return [...$("segDev").querySelectorAll("button.on")].map(b=>b.dataset.v); }
+function devFromUI(){
+  if(RULE_IS_LEGACY()) return null;                    // legacy arms bypass the pipeline
+  const on=devSelected();
+  if(!on.length) return null;
+  const set=new Set(on);
+  /* prerequisites auto-added rather than erroring mid-run: takeover redistributes what
+     pruning removed; the winner cap's primary mode routes through pruning patience */
+  if(set.has("synaptic_takeover")||set.has("target_winner_cap")) set.add("pruning_with_patience");
+  const dev={};
+  for(const id of set) dev[id]={enabled:true};
+  return dev;
+}
+function devHint(){
+  const on=devSelected();
+  if(!on.length){ $("devHint").textContent="off — the mask is fixed for the whole lifetime"; return; }
+  if(RULE_IS_LEGACY()){
+    $("devHint").textContent="ignored: the exact-legacy arms bypass the pipeline — pick any other rule";
+    return;
+  }
+  const extra=(on.includes("synaptic_takeover")||on.includes("target_winner_cap"))&&!on.includes("pruning_with_patience")
+    ? " (+prune, required)":"";
+  $("devHint").textContent="within-lifetime development on: "+on.length+" module"+(on.length>1?"s":"")+extra+" · spec defaults";
+}
+$("segDev").querySelectorAll("button").forEach(btn=>btn.onclick=()=>{
+  btn.classList.toggle("on");                          // multi-toggle, unlike the rule chooser
+  devHint(); gpuRender();
   stop(); resetRun(); updEta();
 });
 $("segTask").querySelectorAll("button").forEach(btn=>btn.onclick=()=>{
@@ -1934,6 +1971,26 @@ function updEta(){
 
 /* ═══════════════════ help ═══════════════════ */
 const HELP={
+  devmods:{t:"Within-lifetime structural development",b:`
+    <p>Normally the mask is fixed for a whole lifetime: evolution owns the wiring, learning owns the weights.
+    These modules blur that line — <b>during</b> one lifetime, synapses can compete for their target's capacity,
+    share an axon's outgoing budget, be pruned after persistent weakness, inherit a pruned competitor's capacity,
+    be born in an early exuberant burst, and lose all structural plasticity when a critical period closes.
+    They are computational realizations of developmental principles from the neuromuscular-junction literature
+    (relative efficacy, branch-specific competition, takeover), specified in
+    <span class="m">synaptic_learning_rules_implementation_spec.md</span>.</p>
+    <p><b>What is inherited does not change:</b> a lifetime starts from the inherited genome mask, develops a
+    private working copy, and is scored on the <i>adult</i> circuit it developed — but the child inherits the
+    genome, never the adult (no Lamarck). <b>scaling</b> nudges every input of an under/over-active neuron
+    proportionally; <b>compete</b> grows above-average inputs at their siblings' expense; <b>budget</b> taxes a
+    neuron whose total outgoing magnitude exceeds its allowance; <b>prune</b> deletes persistently weak synapses
+    (with patience); <b>takeover</b> hands a fraction of the pruned magnitude to the survivors; <b>grow</b> adds
+    extra temporary synapses at birth and can sprout new ones where activity correlates; <b>critical</b> opens
+    growth early, competition late, and freezes all structural change at 75% of the lifetime; <b>cap</b> limits
+    each neuron to its K strongest inputs. Selecting takeover or cap auto-enables prune (they act on what
+    pruning removes/marks).</p>
+    <p>Development runs only under the pipeline rules — the exact-legacy arms bypass it. Parameters are pinned
+    at the sweep's spec defaults; the headless factorial (Stage 2) is where they get tuned.</p>`},
   rule:{t:"Which plasticity rule trains the weights",b:`
     <p>Every lifetime still throws the weights away and relearns them from scratch — this chooser decides
     <b>with which local rule</b>. The default, <b>legacy</b>, is the paper's two-signal rule exactly as this page

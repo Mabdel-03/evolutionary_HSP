@@ -196,10 +196,12 @@ function scatterChart({ w = 900, h = 400, padL = 58, padR = 20, padT = 16, padB 
   s += `<text x="14" y="${(padT + h - padB) / 2}" text-anchor="middle" font-size="11" fill="#8a99b0" transform="rotate(-90 14 ${(padT + h - padB) / 2})">${esc(yLabel)}</text>\n`;
   const placed = [];
   const ordered = [...pts].sort((a, b) => (a.x - b.x) || (a.y - b.y) || (a.label < b.label ? -1 : 1));
-  for (const p of ordered) {
-    const cx = X(p.x), cy = Y(p.y);
-    s += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="4.5" fill="${p.color}" stroke="#111725" stroke-width="1.5">` +
+  for (const p of ordered) { // pass 1: all marks
+    s += `<circle cx="${X(p.x).toFixed(1)}" cy="${Y(p.y).toFixed(1)}" r="4.5" fill="${p.color}" stroke="#111725" stroke-width="1.5">` +
       (p.tip ? `<title>${esc(p.tip)}</title>` : "") + `</circle>\n`;
+  }
+  for (const p of ordered) { // pass 2: labels on top, so no mark can cover them
+    const cx = X(p.x), cy = Y(p.y);
     if (!p.labeled) continue; // unlabeled points carry their identity in the hover tooltip
     // greedy label placement: to the right; push down while colliding; flip left at edge;
     // clamp inside the plot area

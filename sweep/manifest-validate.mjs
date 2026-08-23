@@ -64,11 +64,40 @@ export function validate(manifest) {
     seenArm.add(arm.arm_id);
     const rid = arm.rule?.id;
     if (!known.has(rid)) err(`arm ${arm.arm_id}: unknown rule.id ${rid}`);
-    const dev = arm.development && Object.entries(arm.development).filter(([, v]) => v?.enabled);
-    if (dev?.length) {
+    const devOn = new Set(Object.entries(arm.development ?? {})
+      .filter(([, v]) => v && v.enabled !== false).map(([k]) => k));
+    if (devOn.size) {
       if (LEGACY_IDS.includes(rid))
         err(`arm ${arm.arm_id}: developmental modules cannot combine with the exact-legacy arms (spec §11.2)`);
-      err(`arm ${arm.arm_id}: developmental modules not implemented yet (Phase 5)`);
+      // dependency rules (spec §44 + module design)
+      if (devOn.has("synaptic_takeover") && !devOn.has("pruning_with_patience"))
+        err(`arm ${arm.arm_id}: takeover requires pruning (spec §44)`);
+      const cap = arm.development?.target_winner_cap;
+      if (devOn.has("target_winner_cap")) {
+        if (cap.k !== null && cap.k !== undefined && cap.k < 1)
+          err(`arm ${arm.arm_id}: target_winner_cap.k < 1`);
+        if ((cap.use_pruning_patience ?? cap.usePruningPatience ?? true) &&
+            !devOn.has("pruning_with_patience"))
+          err(`arm ${arm.arm_id}: winner cap in patience mode requires pruning_with_patience`);
+      }
+      const d4 = arm.development?.pruning_with_patience;
+      if (devOn.has("pruning_with_patience") &&
+          (d4.burden_weight ?? d4.burdenWeight ?? 0.2) > 0 && !devOn.has("axon_resource_budget"))
+        err(`arm ${arm.arm_id}: pruning burden_weight > 0 requires axon_resource_budget (set it to 0 or enable D3)`);
+      const d7 = arm.development?.critical_period;
+      if (devOn.has("critical_period")) {
+        const ge = d7.growth_end_fraction ?? d7.growthEndFraction ?? 0.25;
+        const cl = d7.structural_close_fraction ?? d7.structuralCloseFraction ?? 0.75;
+        if (!(ge >= 0 && ge <= 1 && cl >= 0 && cl <= 1)) err(`arm ${arm.arm_id}: critical-period fractions outside [0,1]`);
+        if (ge > cl) err(`arm ${arm.arm_id}: growth_end_fraction > structural_close_fraction`);
+      }
+      const d6 = arm.development?.exuberant_growth;
+      if (devOn.has("exuberant_growth") && sim.neurons > 16 && (d6.ongoing_growth ?? d6.ongoingGrowth))
+        warn(`arm ${arm.arm_id}: ongoing growth at N>16 costs O(N^2) per sample — headless only`);
+      if (devOn.has("pruning_with_patience") && !devOn.has("critical_period"))
+        warn(`arm ${arm.arm_id}: within_target_quantile pruning always marks >=1 in-edge per receiver ` +
+          `(ceil(q*d)>=1), so without critical_period closure every receiver drains toward in-degree 0 ` +
+          `over a long lifetime — deliberate spec behavior (§20.6), but know it is on`);
     }
     if (arm.grid_point) gridCounts.set(rid, (gridCounts.get(rid) ?? 0) + 1);
     if (LEGACY_IDS.includes(rid)) {

@@ -203,6 +203,7 @@ RULES.hsp_late_minus_early = {
  * credit modulates it with the late signal, afterUpdate optionally consumes. */
 RULES.eligibility_three_factor = {
   id: "eligibility_three_factor", label: "elig",
+  perEdgeState: ["e"],   // remapped by (i,j) across structural rebuilds (dev modules)
   defaults: { eta: 0.01, gamma: 0.001, lambda: 0.9, basis: "pre_post",
     modulator: "second", persistence: "lifetime", consumeFraction: 0 },
   initState(ctx) {
