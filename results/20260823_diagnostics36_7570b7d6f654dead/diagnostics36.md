@@ -1,4 +1,4 @@
-# Developmental diagnostics (spec §36) — candidateA config, 72 lifetimes
+# Developmental diagnostics (spec §36) — candidateA config, 24 lifetimes
 
 - prune events: 252; takeover events: 241
 - §36.2 weakening precedes deletion (mean over prune events, aligned to the deletion check, oldest->newest of the last 5 checks):

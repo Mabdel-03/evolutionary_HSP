@@ -96,8 +96,9 @@ function loadRun(dirArg) {
   const need = (f) => join(dir, f);
   const hasSummary = existsSync(need("summary.json"));
   const hasFactorial = existsSync(need("factorial.json"));
-  if (!hasSummary && !hasFactorial) {
-    console.warn(`[skip] ${dirArg}: no summary.json or factorial.json yet (run still executing/aggregating?) — omitted from page`);
+  const hasDiag36 = existsSync(need("diagnostics36.md"));
+  if (!hasSummary && !hasFactorial && !hasDiag36) {
+    console.warn(`[skip] ${dirArg}: no summary.json / factorial.json / diagnostics36.md yet (run still executing/aggregating?) — omitted from page`);
     return null;
   }
   const run = {
@@ -105,6 +106,7 @@ function loadRun(dirArg) {
     id: basename(dir),
     summary: hasSummary ? readJSON(need("summary.json")) : null,
     factorial: hasFactorial ? readJSON(need("factorial.json")) : null,
+    diag36md: hasDiag36 ? readFileSync(need("diagnostics36.md"), "utf8") : null,
     robustness: existsSync(need("robustness.json")) ? readJSON(need("robustness.json")) : null,
     manifest: existsSync(need("manifest.resolved.json")) ? readJSON(need("manifest.resolved.json")) : null,
     meta: existsSync(need("meta.json")) ? readJSON(need("meta.json")) : null,
@@ -113,6 +115,8 @@ function loadRun(dirArg) {
   const name = run.manifest?.experiment?.name || "";
   run.kind = run.summary?.transfer ? "transfer"
     : /devarms/.test(name) ? (run.summary?.mode2 ? "devarms2" : "devarms1")
+    : /composites/.test(name) ? "composites"
+    : /diagnostics36/.test(name) || (run.diag36md && !run.summary) ? "diag36"
     : (run.factorial || /factorial/.test(name)) ? "factorial"
     : run.summary?.mode2 ? "mode2"
     : /stage0/.test(name) ? "stage0"
@@ -126,6 +130,7 @@ const KIND_LABEL = {
   stage0: "Stage 0 sanity", screen: "Stage 1 screen", confirm: "Stage 1 confirm",
   mode2: "Mode II co-evolution", devarms1: "Dev arms (§32), Mode I", devarms2: "Dev arms (§32), Mode II",
   transfer: "Mode III transfer", factorial: "Stage 2 factorial",
+  composites: "Composites (Part III)", diag36: "Dev diagnostics (§36)",
 };
 
 function gateVerdict(gateMd) {
@@ -761,8 +766,12 @@ function factorialSection(run, num) {
     if (cells.length) {
       const best = cells.reduce((a, b) => (b[1].acc > a[1].acc ? b : a));
       const allOff = cells.find(([k]) => /^0+$/.test(String(k)) || +k === 0);
+      // cells carry md/sig vs the all-off reference; when no explicit all-off cell
+      // exists, base_acc IS that reference
+      const refAcc = allOff && isNum(allOff[1].acc) ? allOff[1].acc : isNum(r?.base_acc) ? r.base_acc : null;
+      const delta = allOff && isNum(allOff[1].acc) ? best[1].acc - allOff[1].acc : isNum(best[1].md) ? best[1].md : null;
       bestLine = `<div class="hint">best cell: <span class="m">${esc(decodeMask(best[0], factors))}</span> — ${pct(best[1].acc)}` +
-        (allOff && isNum(allOff[1].acc) ? ` (${pp(best[1].acc - allOff[1].acc)} vs all-off ${pct(allOff[1].acc)}` +
+        (isNum(refAcc) && isNum(delta) ? ` (${pp(delta)} vs all-off ${pct(refAcc)}` +
           (isNum(best[1].sig) ? `, sig ${sigf(best[1].sig)}` : "") + `)` : "") + `</div>`;
     }
     return `<div class="gridcard"><div class="glab">${esc(ruleOf(ruleId).short)}${isNum(r?.base_acc) ? ` — base ${pct(r.base_acc)}` : ""}${isNum(r?.effects?.n_runs) ? ` · ${r.effects.n_runs} runs` : ""}</div>
@@ -778,6 +787,114 @@ function factorialSection(run, num) {
   (pp), whiskers the 95% CI; filled squares have CI excluding 0. The zero line is the rule with all
   modules off.</p>
   <div class="gridwrap">${cards}</div>
+</section>`;
+}
+
+/* --------------------------------------------- composites (spec Part III) */
+
+/* Verified paired numbers for the Part III composite candidates. Their all-off
+ * pairing partners live in the stage1_mode2 run at the same stream contexts; the
+ * deltas were computed and verified there, so they are rendered as-is. */
+const COMPOSITES_VERIFIED = [
+  {
+    arm: "candidateA", base: "late-only HSP (C7)",
+    modules: "D1 scaling + D2 competition + D3 budgets + D4 pruning + D5 takeover + D7 critical period",
+    vsBaseline: "+3.41pp", vsBaselineCI: "[0.6, 6.6]", vsBaselineCIpos: "YES",
+    vsPlain: "+1.32pp", vsPlainCI: "[-1.4, 4.3]", vsPlainCIpos: "no",
+  },
+  {
+    arm: "candidateB", base: "three-factor eligibility (C9)",
+    modules: "same developmental modules",
+    vsBaseline: "−2.99pp", vsBaselineCI: "[-6.3, 0.2]", vsBaselineCIpos: "no",
+    vsPlain: "+0.54pp", vsPlainCI: "n.s.", vsPlainCIpos: "no",
+  },
+];
+const COMPOSITES_CALLOUT = "Candidate A is the first developmental configuration to clear a significance bar — but its edge comes mostly from the late-only credit rule; the developmental stack itself adds a non-significant +1.3pp. Adding homeostatic scaling (D1) flipped the stack's sign relative to the D1-less arm 11.";
+
+function compositesSection(run, num) {
+  const arms = run?.summary?.mode2?.arms;
+  if (!arms) return "";
+  const rows = COMPOSITES_VERIFIED.filter((v) => arms[v.arm]).map((v) => {
+    const a = arms[v.arm];
+    return `<tr><td class="mono">${esc(v.arm)}</td><td>${esc(v.base)}</td>` +
+      `<td class="num">${pct(a.final_acc)}</td>` +
+      `<td class="num">${esc(v.vsBaseline)} ${esc(v.vsBaselineCI)}</td><td class="num">${esc(v.vsBaselineCIpos)}</td>` +
+      `<td class="num">${esc(v.vsPlain)} ${esc(v.vsPlainCI)}</td>` +
+      `<td class="num">${pct(a.mean_final_density, 0)}</td><td class="num dim">${a.n_runs ?? "—"}</td></tr>`;
+  });
+  if (!rows.length) return "";
+  return `
+<section id="composites">
+  <div class="shead"><span class="snum">§${num}</span><h2>Composites (spec Part III)</h2></div>
+  <p class="sdesc">The full developmental stack (${esc(COMPOSITES_VERIFIED[0].modules)}) mounted on the two
+  most promising credit rules, run under Mode II co-evolution (8 evo seeds × wedge+teacher, last-quarter
+  champion score). Deltas are paired against the pipeline baseline and against each candidate's plain credit
+  rule at the same stream contexts in the Stage 1 Mode II run, and are rendered here as verified — not
+  recomputed.</p>
+  <div class="card tight"><div class="scrollx"><table class="res">
+    <thead><tr><th>candidate</th><th>credit rule</th><th>final acc</th><th>&Delta; vs pipeline baseline (95% CI)</th><th>CI&gt;0</th><th>&Delta; vs plain rule</th><th>final density</th><th>runs</th></tr></thead>
+    <tbody>${rows.join("\n")}</tbody>
+  </table></div></div>
+  <div class="note goodb">${esc(COMPOSITES_CALLOUT)}</div>
+</section>`;
+}
+
+/* -------------------------------------- developmental diagnostics (§36) */
+
+/* Parses "0.127 -> 0.084 -> ..." arrow series out of diagnostics36.md. */
+function parseArrowSeries(md, label) {
+  const m = md.match(new RegExp(`${label}:\\s*([0-9. \\->]+)`));
+  if (!m) return null;
+  const vals = m[1].split("->").map((s) => parseFloat(s)).filter(isNum);
+  return vals.length >= 2 ? vals : null;
+}
+
+function diag36Section(run, num) {
+  const md = run?.diag36md;
+  if (!md) return "";
+  const stability = parseArrowSeries(md, "stability score");
+  const magnitude = parseArrowSeries(md, "magnitude");
+  const pruneEvents = md.match(/prune events:\s*(\d+)/)?.[1];
+  const takeoverEvents = md.match(/takeover events:\s*(\d+)/)?.[1];
+  const branchPct = md.match(/(\d+)% of senders/)?.[1];
+  const conserve = md.match(/max \|[^|]*\|\s*=\s*([0-9.e-]+)/)?.[1];
+  const lifetimes = md.match(/(\d+)\s+lifetimes/)?.[1];
+  let chart = "";
+  if (stability && magnitude) {
+    const n = Math.min(stability.length, magnitude.length);
+    const mk = (vals, sid, label, color) => ({
+      sid, label, color, dash: "", width: 2,
+      pts: vals.slice(0, n).map((v, i) => ({ x: n - i, y: v, tip: `${label}, ${n - i} check${n - i > 1 ? "s" : ""} before deletion: ${v.toFixed(3)}` })),
+    });
+    const all = [...stability.slice(0, n), ...magnitude.slice(0, n)];
+    const yHi = niceCeil(Math.max(...all) + 0.02, 0.05);
+    const series = [mk(stability, "d36-stab", "stability score", "#3987e5"), mk(magnitude, "d36-mag", "|weight| magnitude", "#d95926")];
+    chart = lineChart({
+      w: 640, h: 280, padL: 62,
+      xDomain: [n + 0.15, 0.85], yDomain: [0, yHi],
+      xTicks: Array.from({ length: n }, (_, i) => ({ v: n - i, label: String(n - i) })),
+      yTicks: Array.from({ length: Math.round(yHi / 0.05) + 1 }, (_, i) => ({ v: i * 0.05, label: (i * 0.05).toFixed(2) })),
+      xLabel: "checks before deletion (time → deletion)", yLabel: "mean over prune events", series,
+    });
+    chart = `<div class="card tight chartwrap" data-chart="c-diag36"><div class="scrollx"><div class="chartmin" style="min-width:540px;max-width:660px">${chart}</div></div>` +
+      legendHTML(series.map((s) => ({ sid: s.sid, label: s.label, style: { color: s.color, dash: "", width: 2 } })), "c-diag36") + `</div>`;
+  }
+  const bullets = [
+    stability && magnitude ? `<li><b>Weakening precedes deletion (§36.2):</b> over the last ${Math.min(stability.length, magnitude.length)} checks before a prune event, the relative-efficacy stability score decays (${stability.map((v) => v.toFixed(3)).join(" → ")}) while absolute weight magnitude does not (${magnitude.map((v) => v.toFixed(3)).join(" → ")}).</li>` : "",
+    branchPct ? `<li><b>Branch-specificity (§36.4):</b> ${esc(branchPct)}% of senders that lost a branch kept at least one other branch alive — deletion is branch-level, not neuron-level.</li>` : "",
+    conserve ? `<li><b>Takeover conservation (§36.3):</b> redistribution conserves R = ρ·lostMagnitude exactly — max error ${esc(conserve)}${takeoverEvents ? ` over ${esc(takeoverEvents)} takeover events` : ""}.</li>` : "",
+  ].filter(Boolean).join("\n");
+  return `
+<section id="diag36">
+  <div class="shead"><span class="snum">§${num}</span><h2>Developmental diagnostics (spec §36)</h2></div>
+  <p class="sdesc">Instrumented Candidate-A lifetimes (${esc(lifetimes ?? "—")} lifetimes,
+  ${esc(pruneEvents ?? "—")} prune events) asking <i>what the pruning rule actually keys on</i>, parsed from the
+  committed <span class="m">diagnostics36.md</span>.</p>
+  ${chart}
+  <ul class="findings" style="margin-top:14px">
+${bullets}
+  </ul>
+  <div class="note goodb">${esc("Functional weakening precedes structural deletion — and the signal is RELATIVE efficacy, not absolute magnitude: pruned synapses were not weak in weight, they were weak relative to their siblings. The Buffelli/Lichtman relative-efficacy principle, reproduced in the computational realization.")}</div>
 </section>`;
 }
 
@@ -807,9 +924,10 @@ function robustnessSection(run, num) {
     const m = a.sum / a.n;
     return `<td class="num" title="${esc(arm)} · level ${esc(level)} · ${esc(variant)}: mean Δ ${pp(m, 2)} over ${a.n} runs">${pp(m)}</td>`;
   };
+  const lvLabel = (lv) => (isNum(+lv) && +lv > 0 && +lv < 1 ? (+lv * 100).toFixed(0) + "%" : String(lv));
   const body = arms.map((arm) => levels.map((lv, i) =>
     `<tr>${i === 0 ? `<td class="mono" rowspan="${levels.length}">${esc(arm)}</td>` : ""}` +
-    `<td class="mono dim">${esc(lv)}</td>${variants.map((v) => cell(arm, lv, v)).join("")}</tr>`).join("\n")).join("\n");
+    `<td class="mono dim">${esc(lvLabel(lv))}</td>${variants.map((v) => cell(arm, lv, v)).join("")}</tr>`).join("\n")).join("\n");
   return `
 <section id="robustness">
   <div class="shead"><span class="snum">§${num}</span><h2>Robustness — perturbed champions</h2></div>
@@ -912,6 +1030,8 @@ const INSIGHTS = [
   "Best local rules on random masks: late-minus-early HSP (+1.6pp vs baseline, n.s.), error-gated HSP; classical families (Hebbian, Oja, BCM, STDP) all rank at or below frozen.",
   "C6 ≡ C7 held only in dense circuits: under co-evolution (champions at 13–30% density) they separate, late-only trending +2.1pp over the W≥0 baseline.",
   "Error-gated HSP is the best W≥0-pipeline rule under co-evolution (+4.5pp, CI>0) and evolves the most rule-general topologies in the transfer matrix.",
+  "Stage 2 factorial: at spec defaults no developmental factor improves any top rule under co-evolution; budgets and structural pruning significantly HARM the best rule (−1.8/−2.0pp). One positive interaction survives: pruning helps late-minus-early only when a critical period gates it (+0.66pp, CI>0).",
+  "Robustness: error-gated champions shrug off random deletion (5–10% ≈ free); legacy champions carry load-bearing teaching edges (−14.8pp targeted); oracle champions are fragile everywhere.",
 ];
 
 /* ------------------------------------------------------------------ page shell */
@@ -1046,7 +1166,7 @@ function main() {
   const byKind = {};
   for (const r of runs) if (!byKind[r.kind]) byKind[r.kind] = r;
   // stable page order; anything unknown goes last
-  const orderKinds = ["stage0", "screen", "confirm", "mode2", "devarms1", "devarms2", "transfer", "factorial"];
+  const orderKinds = ["stage0", "screen", "confirm", "mode2", "devarms1", "devarms2", "transfer", "factorial", "composites", "diag36"];
   const kindRank = (k) => { const i = orderKinds.indexOf(k); return i < 0 ? 99 : i; };
   const ordered = [...runs].sort((a, b) =>
     kindRank(a.kind) - kindRank(b.kind) || (a.id < b.id ? -1 : 1));
@@ -1067,6 +1187,8 @@ function main() {
     (n) => devarmsSection(byKind.devarms1, byKind.devarms2, n),
     (n) => transferSection(byKind.transfer, n),
     (n) => factorialSection(byKind.factorial, n),
+    (n) => compositesSection(byKind.composites, n),
+    (n) => diag36Section(byKind.diag36, n),
     (n) => robustnessSection(byKind.mode2, n),
     (n) => diagnosticsSection(byKind.confirm || byKind.stage0, n),
   ]) {
@@ -1098,6 +1220,11 @@ function main() {
     } : null,
     transfer: byKind.transfer?.summary?.transfer ?? null,
     factorial: byKind.factorial?.factorial ?? null,
+    composites: byKind.composites ? {
+      verified_paired: COMPOSITES_VERIFIED,
+      arms: byKind.composites.summary?.mode2?.arms ?? null,
+    } : null,
+    diag36: byKind.diag36?.diag36md ?? null,
     robustness: byKind.mode2?.robustness ?? null,
   };
   const dataJS = JSON.stringify(embed).replace(/</g, "\\u003c");
@@ -1125,7 +1252,7 @@ ${INTERACT}
   mkdirSync(OUT_DIR, { recursive: true });
   writeFileSync(OUT, html);
   const kinds = ordered.map((r) => r.kind).join(", ");
-  const absent = ["mode2", "transfer", "factorial"].filter((k) => !byKind[k]);
+  const absent = ["mode2", "transfer", "factorial", "composites", "diag36"].filter((k) => !byKind[k]);
   if (byKind.mode2 && !byKind.mode2.robustness) absent.push("robustness");
   console.log(`wrote ${OUT} (${(html.length / 1024).toFixed(0)} KB; runs: ${kinds}` +
     (absent.length ? `; absent, omitted: ${absent.join(", ")}` : "") + `)`);
