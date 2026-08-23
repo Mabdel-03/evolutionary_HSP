@@ -22,23 +22,25 @@ const SPEC_FILE = "synaptic_learning_rules_implementation_spec.md";
 /* ---------------------------------------------------------------- rule registry */
 
 const RULES = {
-  frozen: { c: "C0", name: "Frozen weights", short: "frozen (C0)", family: "control" },
-  oracle_gradient: { c: "C1", name: "True-gradient oracle", short: "oracle (C1)", family: "oracle" },
-  hebbian: { c: "C2", name: "Pure Hebbian", short: "Hebbian (C2)", family: "classical" },
-  oja: { c: "C3", name: "Oja-normalized Hebbian", short: "Oja (C3)", family: "classical" },
-  bcm: { c: "C4", name: "BCM / metaplastic", short: "BCM (C4)", family: "classical" },
-  stdp_pair: { c: "C5", name: "Pair-based STDP", short: "STDP (C5)", family: "classical" },
-  hsp_first_last: { c: "C6", name: "First–last HSP (legacy formula)", short: "legacy HSP (C6)", family: "hsp" },
-  hsp_first_last_legacy_projected: { c: "C6", name: "Legacy HSP + W≥0 projection", short: "legacy+projection", family: "control" },
-  hsp_first_last_projected: { c: "C6", name: "Pipeline HSP (projected) — baseline", short: "pipeline HSP (C6)", family: "hsp" },
-  hsp_first_last_reserved_injection: { c: "C6", name: "Reserved-injection control", short: "reserved-injection", family: "control" },
-  hsp_late_only: { c: "C7", name: "Late-only HSP", short: "late-only HSP (C7)", family: "hsp" },
-  hsp_late_minus_early: { c: "C8", name: "Late-minus-early HSP", short: "late−early HSP (C8)", family: "hsp" },
-  eligibility_three_factor: { c: "C9", name: "Three-factor eligibility", short: "eligibility (C9)", family: "classical" },
-  hsp_error_gated: { c: "C10", name: "Error-gated HSP", short: "error-gated HSP (C10)", family: "hsp" },
-  random_norm_matched: { c: "—", name: "Norm-matched random control", short: "random norm-matched", family: "control" },
+  frozen: { c: "C0", code: "C0", name: "Frozen weights", short: "frozen (C0)", family: "control" },
+  oracle_gradient: { c: "C1", code: "C1", name: "True-gradient oracle", short: "oracle (C1)", family: "oracle" },
+  hebbian: { c: "C2", code: "C2", name: "Pure Hebbian", short: "Hebbian (C2)", family: "classical" },
+  oja: { c: "C3", code: "C3", name: "Oja-normalized Hebbian", short: "Oja (C3)", family: "classical" },
+  bcm: { c: "C4", code: "C4", name: "BCM / metaplastic", short: "BCM (C4)", family: "classical" },
+  stdp_pair: { c: "C5", code: "C5", name: "Pair-based STDP", short: "STDP (C5)", family: "classical" },
+  hsp_first_last: { c: "C6", code: "C6", name: "First–last HSP (legacy formula)", short: "legacy HSP (C6)", family: "hsp" },
+  hsp_first_last_legacy_projected: { c: "C6", code: "C6p", name: "Legacy HSP + W≥0 projection", short: "legacy+projection", family: "control" },
+  hsp_first_last_projected: { c: "C6", code: "C6*", name: "Pipeline HSP (projected) — baseline", short: "pipeline HSP (C6)", family: "hsp" },
+  hsp_first_last_reserved_injection: { c: "C6", code: "C6r", name: "Reserved-injection control", short: "reserved-injection", family: "control" },
+  hsp_late_only: { c: "C7", code: "C7", name: "Late-only HSP", short: "late-only HSP (C7)", family: "hsp" },
+  hsp_late_minus_early: { c: "C8", code: "C8", name: "Late-minus-early HSP", short: "late−early HSP (C8)", family: "hsp" },
+  eligibility_three_factor: { c: "C9", code: "C9", name: "Three-factor eligibility", short: "eligibility (C9)", family: "classical" },
+  hsp_error_gated: { c: "C10", code: "C10", name: "Error-gated HSP", short: "error-gated HSP (C10)", family: "hsp" },
+  random_norm_matched: { c: "—", code: "Rnd", name: "Norm-matched random control", short: "random norm-matched", family: "control" },
+  late_D2D3: { c: "§32-10", code: "D10", name: "C7 + D2/D3 development", short: "C7+D2D3 (§32-10)", family: "hsp" },
+  late_fulldev: { c: "§32-11", code: "D11", name: "C7 + full development", short: "C7+fulldev (§32-11)", family: "hsp" },
 };
-const ruleOf = (id) => RULES[id] || { c: "—", name: id, short: id, family: "other" };
+const ruleOf = (id) => RULES[id] || { c: "—", code: id.slice(0, 4), name: id, short: id, family: "other" };
 
 /* Series styling. Solid categorical hues were validated (CVD ΔE, normal-vision floor,
  * 3:1 contrast) against the chart surface #111725; controls/reference arms are dashed
@@ -92,26 +94,39 @@ function readJSON(p) { return JSON.parse(readFileSync(p, "utf8")); }
 function loadRun(dirArg) {
   const dir = resolve(dirArg);
   const need = (f) => join(dir, f);
-  if (!existsSync(need("summary.json"))) {
-    console.warn(`[skip] ${dirArg}: summary.json not found (run still aggregating?) — omitted from page`);
+  const hasSummary = existsSync(need("summary.json"));
+  const hasFactorial = existsSync(need("factorial.json"));
+  if (!hasSummary && !hasFactorial) {
+    console.warn(`[skip] ${dirArg}: no summary.json or factorial.json yet (run still executing/aggregating?) — omitted from page`);
     return null;
   }
   const run = {
     dir,
     id: basename(dir),
-    summary: readJSON(need("summary.json")),
+    summary: hasSummary ? readJSON(need("summary.json")) : null,
+    factorial: hasFactorial ? readJSON(need("factorial.json")) : null,
+    robustness: existsSync(need("robustness.json")) ? readJSON(need("robustness.json")) : null,
     manifest: existsSync(need("manifest.resolved.json")) ? readJSON(need("manifest.resolved.json")) : null,
     meta: existsSync(need("meta.json")) ? readJSON(need("meta.json")) : null,
     gate: existsSync(need("gate.md")) ? readFileSync(need("gate.md"), "utf8") : null,
   };
   const name = run.manifest?.experiment?.name || "";
-  run.kind = run.summary.mode2 ? "mode2"
+  run.kind = run.summary?.transfer ? "transfer"
+    : /devarms/.test(name) ? (run.summary?.mode2 ? "devarms2" : "devarms1")
+    : (run.factorial || /factorial/.test(name)) ? "factorial"
+    : run.summary?.mode2 ? "mode2"
     : /stage0/.test(name) ? "stage0"
     : /screen/.test(name) ? "screen"
     : /confirm/.test(name) ? "confirm"
     : /mode2/.test(name) ? "mode2" : "other";
   return run;
 }
+
+const KIND_LABEL = {
+  stage0: "Stage 0 sanity", screen: "Stage 1 screen", confirm: "Stage 1 confirm",
+  mode2: "Mode II co-evolution", devarms1: "Dev arms (§32), Mode I", devarms2: "Dev arms (§32), Mode II",
+  transfer: "Mode III transfer", factorial: "Stage 2 factorial",
+};
 
 function gateVerdict(gateMd) {
   const m = gateMd && gateMd.match(/Verdict:\s*\*\*(\w+)\*\*/);
@@ -237,14 +252,17 @@ function rankArms(arms) {
     ((b.final_acc ?? -1) - (a.final_acc ?? -1)) || (ida < idb ? -1 : 1));
 }
 
+function runId(r) { return r.summary?.run_id || r.factorial?.run_id || r.meta?.run_id || r.id; }
+
 function headerSection(runs, insights, generatedBullets) {
   const provRows = runs.map((r) => {
     const verdict = gateVerdict(r.gate);
-    const stage = { stage0: "Stage 0 sanity", screen: "Stage 1 screen", confirm: "Stage 1 confirm", mode2: "Mode II co-evolution" }[r.kind] || r.kind;
-    return `<tr><td>${esc(stage)}</td><td class="mono">${esc(r.summary.run_id || r.id)}</td>` +
+    const stage = KIND_LABEL[r.kind] || r.kind;
+    const rows = r.summary?.n_rows ?? r.factorial?.n_rows;
+    return `<tr><td>${esc(stage)}</td><td class="mono">${esc(runId(r))}</td>` +
       `<td class="mono">${esc(shortGit(r.meta?.git))}${r.meta?.gitDirty ? '<span class="dim">*</span>' : ""}</td>` +
       `<td class="mono">${esc(r.meta?.node ?? "—")}</td>` +
-      `<td class="num">${isNum(r.summary.n_rows) ? r.summary.n_rows.toLocaleString("en-US") : "—"}</td>` +
+      `<td class="num">${isNum(rows) ? rows.toLocaleString("en-US") : "—"}</td>` +
       `<td>${verdict ? `<span class="chip ${verdict === "PASS" ? "ok" : "bad"}">${esc(verdict)}</span>`
         : gateName(r.gate) ? `<span class="chip mut">${esc(gateName(r.gate))}</span>` : '<span class="dim">—</span>'}</td></tr>`;
   }).join("\n");
@@ -254,7 +272,7 @@ function headerSection(runs, insights, generatedBullets) {
   ].join("\n");
   return `
 <header>
-  <div class="eyebrow"><span class="dot"></span> learning-rule sweep · Mode I fixed-mask + Mode II co-evolution
+  <div class="eyebrow"><span class="dot"></span> learning-rule sweep · Mode I fixed-mask · Mode II co-evolution · Mode III transfer
     <a class="backlink" href="../">&larr; back to the simulator</a></div>
   <h1>Synaptic learning-rule sweep — results</h1>
   <p class="thesis">The simulator's evolved circuits learn within a lifetime using a single legacy two-signal
@@ -262,8 +280,10 @@ function headerSection(runs, insights, generatedBullets) {
   <b>C0–C10</b> — frozen weights, a true-gradient oracle, classical rules (Hebbian, Oja, BCM, STDP,
   three-factor eligibility) and heterosynaptic variants (first–last, late-only, late-minus-early, error-gated) —
   through one shared update pipeline, under paired random streams. <b>Mode I</b> trains on fixed random masks
-  (rule quality in isolation); <b>Mode II</b> lets each rule co-evolve with topology over generations.
-  Accuracy is held-out; comparisons are paired per lifetime with bootstrap CIs.</p>
+  (rule quality in isolation); <b>Mode II</b> lets each rule co-evolve with topology over generations;
+  <b>Mode III</b> re-trains every evolved champion under every other rule to ask whether champions are
+  rule-specific teaching circuits. Later phases add the spec §32 developmental composite arms and a Stage 2
+  factorial over structural modules. Accuracy is held-out; comparisons are paired with bootstrap CIs.</p>
   <div class="scrollx"><table class="res prov">
     <thead><tr><th>run</th><th>run id</th><th>git</th><th>node</th><th>rows</th><th>gate</th></tr></thead>
     <tbody>${provRows}</tbody>
@@ -279,7 +299,7 @@ ${bullets}
 </section>`;
 }
 
-function stage0Section(run) {
+function stage0Section(run, num) {
   if (!run) return "";
   const arms = run.summary.arms || {};
   const decomp = new Set(["hsp_first_last", "hsp_first_last_legacy_projected", "hsp_first_last_projected"]);
@@ -293,7 +313,7 @@ function stage0Section(run) {
   }).join("\n");
   return `
 <section id="stage0">
-  <div class="shead"><span class="snum">§2</span><h2>Stage 0 — sanity gate on fixed random masks</h2></div>
+  <div class="shead"><span class="snum">§${num}</span><h2>Stage 0 — sanity gate on fixed random masks</h2></div>
   <p class="sdesc">Eight arms, ${esc(String(Object.values(arms)[0]?.n_lifetimes ?? "—"))} paired lifetimes each,
   50 training samples per lifetime. The gate asks three things: does a learning signal exist at all
   (oracle vs frozen), is the shared pipeline faithful to the legacy formula, and does update <i>energy</i>
@@ -310,7 +330,7 @@ function stage0Section(run) {
 </section>`;
 }
 
-function confirmSection(run) {
+function confirmSection(run, num) {
   if (!run) return "";
   const arms = run.summary.arms || {};
   const ranked = rankArms(arms);
@@ -359,7 +379,7 @@ function confirmSection(run) {
 
   return `
 <section id="confirm">
-  <div class="shead"><span class="snum">§3</span><h2>Stage 1 — confirm run: learning curves &amp; ranking</h2></div>
+  <div class="shead"><span class="snum">§${num}</span><h2>Stage 1 — confirm run: learning curves &amp; ranking</h2></div>
   <p class="sdesc">The 15 arms selected by the screen, re-run on <b>40 fresh paired seeds</b>
   (${esc(String(ranked[0]?.[1]?.n_lifetimes ?? "—"))} lifetimes per arm). Held-out accuracy vs training samples seen;
   the oracle (long dash) is the attainable ceiling and frozen weights (dots) the floor. Dashed series are
@@ -378,7 +398,7 @@ function confirmSection(run) {
 </section>`;
 }
 
-function screenSection(run) {
+function screenSection(run, num) {
   if (!run) return "";
   const arms = run.summary.arms || {};
   const sel = parseSelections(run.gate);
@@ -427,7 +447,7 @@ function screenSection(run) {
         `<span class="m">${esc(id)}</span> ${pct(a.final_acc)}`).join(" · ")}</p>` : "";
   return `
 <section id="screen">
-  <div class="shead"><span class="snum">§4</span><h2>Stage 1 — screen: tuning grids (spec §51 transparency)</h2></div>
+  <div class="shead"><span class="snum">§${num}</span><h2>Stage 1 — screen: tuning grids (spec §51 transparency)</h2></div>
   <p class="sdesc">Every tunable rule searched a 12-point grid (learning-rate multiplier η × one rule-specific
   parameter) at ${esc(String(Object.values(arms)[0]?.n_lifetimes ?? "—"))} lifetimes per config
   (${esc(String(Object.keys(arms).length))} arms, ${esc(String(run.summary.n_rows ?? "—"))} lifetimes total).
@@ -438,7 +458,7 @@ function screenSection(run) {
 </section>`;
 }
 
-function mode2Section(run) {
+function mode2Section(run, num) {
   if (!run || !run.summary.mode2) return "";
   const m2 = run.summary.mode2;
   const arms = m2.arms || {};
@@ -484,7 +504,7 @@ function mode2Section(run) {
   }).join("\n");
   return `
 <section id="mode2">
-  <div class="shead"><span class="snum">§5</span><h2>Mode II — co-evolution with topology</h2></div>
+  <div class="shead"><span class="snum">§${num}</span><h2>Mode II — co-evolution with topology</h2></div>
   <p class="sdesc">Each rule now rides inside the evolutionary loop: populations of masks evolve for
   ${esc(String(gMax))} generations while the rule trains every candidate's weights within each lifetime.
   All arms share initial populations, task schedules, and mutation-seed schedules by paired stream construction.
@@ -501,7 +521,7 @@ function mode2Section(run) {
 </section>`;
 }
 
-function diagnosticsSection(run, secNum) {
+function diagnosticsSection(run, num) {
   if (!run) return "";
   const arms = run.summary.arms || {};
   const withAlign = sortedEntries(arms).filter(([, a]) => isNum(a.align) && isNum(a.final_acc));
@@ -542,7 +562,7 @@ function diagnosticsSection(run, secNum) {
       `<td class="num">${f3(a.sign_agree)}</td><td class="num">${isNum(a.w_mass) ? a.w_mass.toFixed(1) : "—"}</td></tr>`).join("\n");
   return `
 <section id="diag">
-  <div class="shead"><span class="snum">§${secNum}</span><h2>Diagnostics</h2></div>
+  <div class="shead"><span class="snum">§${num}</span><h2>Diagnostics</h2></div>
   <p class="sdesc"><b>Alignment is diagnostic only, never fitness.</b> Cosine alignment between each rule's update
   and the true gradient (confirm run). The oracle sits at 1.0 by construction; every local rule sits at
   ≈&thinsp;0 — whatever the better HSP variants are doing, it is not gradient imitation on random masks.</p>
@@ -557,18 +577,265 @@ function diagnosticsSection(run, secNum) {
 </section>`;
 }
 
+/* --------------------------------------- §32 developmental composite arms */
+
+/* Verified paired numbers for the §32 arms. Their pairing partners live in the
+ * stage1_confirm / stage1_mode2 runs at the same stream contexts; the deltas were
+ * computed and verified there, so they are rendered as-is rather than recomputed. */
+const DEVARMS_VERIFIED = {
+  mode1: [ // vs plain C7 (hsp_late_only), Mode I fixed masks
+    { arm: "late_D2D3", delta: "+0.50pp", sig: "1.08", ci: "[-0.40, 1.46]" },
+    { arm: "late_fulldev", delta: "+1.28pp", sig: "1.43", ci: "[-0.43, 3.09]" },
+  ],
+  mode2: [ // vs plain C7, Mode II co-evolution
+    { arm: "late_D2D3", delta: "−0.71pp", sig: "—", ci: "[-4.4, 2.9]" },
+    { arm: "late_fulldev", delta: "−2.60pp", sig: "—", ci: "[-5.7, 0.5]" },
+  ],
+};
+const DEVARMS_CALLOUT = "Within-lifetime structural development is flat on fixed masks and trends negative under co-evolution — evolution already performs the structural search, so per-lifetime pruning mostly adds destruction (the same lesson as the page's α-protection null).";
+
+function devarmsSection(run1, run2, num) {
+  if (!run1 && !run2) return "";
+  const acc1 = (arm) => run1?.summary?.arms?.[arm]?.final_acc;
+  const m2arm = (arm) => run2?.summary?.mode2?.arms?.[arm];
+  const rows = [];
+  if (run1) for (const r of DEVARMS_VERIFIED.mode1) {
+    rows.push(`<tr><td class="mono">${esc(r.arm)}</td><td>${esc(ruleOf(r.arm).name)}</td><td>Mode I</td>` +
+      `<td class="num">${pct(acc1(r.arm))}</td><td class="num">${esc(r.delta)}</td>` +
+      `<td class="num">${esc(r.sig)}</td><td class="num">${esc(r.ci)}</td><td class="num dim">—</td></tr>`);
+  }
+  if (run2) for (const r of DEVARMS_VERIFIED.mode2) {
+    const a = m2arm(r.arm);
+    rows.push(`<tr><td class="mono">${esc(r.arm)}</td><td>${esc(ruleOf(r.arm).name)}</td><td>Mode II</td>` +
+      `<td class="num">${pct(a?.final_acc)}</td><td class="num">${esc(r.delta)}</td>` +
+      `<td class="num">${esc(r.sig)}</td><td class="num">${esc(r.ci)}</td><td class="num">${pct(a?.mean_final_density, 0)}</td></tr>`);
+  }
+  if (!rows.length) return "";
+  return `
+<section id="devarms">
+  <div class="shead"><span class="snum">§${num}</span><h2>The developmental composite arms (spec §32 arms 10–11)</h2></div>
+  <p class="sdesc">Late-only HSP (C7) combined with within-lifetime structural development:
+  <span class="m">late_D2D3</span> adds activity-dependent pruning and takeover (spec D2/D3);
+  <span class="m">late_fulldev</span> runs the full developmental program (~20 structural events per lifetime,
+  0 diverged). Deltas are paired against plain C7 at the same stream contexts in the Stage 1 confirm
+  (Mode I) and Mode II runs, and are rendered here as verified — not recomputed.</p>
+  <div class="card tight"><div class="scrollx"><table class="res">
+    <thead><tr><th>arm</th><th>rule</th><th>mode</th><th>final acc</th><th>&Delta; vs plain C7</th><th>sig</th><th>95% CI (pp)</th><th>final density</th></tr></thead>
+    <tbody>${rows.join("\n")}</tbody>
+  </table></div></div>
+  <p class="hint">Mode II context: both composites also sit &asymp; &minus;12 to &minus;14pp below the exact legacy rule's 73.7%.</p>
+  <div class="note warnb">${esc(DEVARMS_CALLOUT)}</div>
+</section>`;
+}
+
+/* ---------------------------------------------- Mode III transfer heatmap */
+
+const TRANSFER_CALLOUTS = [
+  "The legacy rule evolves specialized teaching circuits: +5.5pp self-advantage (76.2% self vs 70.8% best-other).",
+  "Transfer is asymmetric: legacy champions transfer to the oracle (70.8%) but oracle champions collapse under legacy (47.5% — below frozen-evolved masks). Oracle-evolved topologies are pure function approximators with no teaching structure.",
+];
+
+function transferSection(run, num) {
+  const t = run?.summary?.transfer;
+  if (!t || !t.matrix) return "";
+  const sources = [...(t.sources || Object.keys(t.matrix))].sort();
+  const targets = [...(t.targets || [])].sort();
+  if (!sources.length || !targets.length) return "";
+  let lo = Infinity, hi = -Infinity;
+  for (const s of sources) for (const g of targets) {
+    const c = t.matrix?.[s]?.[g];
+    if (c && isNum(c.acc)) { lo = Math.min(lo, c.acc); hi = Math.max(hi, c.acc); }
+  }
+  if (!isFinite(lo)) return "";
+  const head = `<tr><th>evolved under \\ trained with</th>${targets.map((g) =>
+    `<th class="num" title="${esc(g)}">${esc(ruleOf(g).code)}</th>`).join("")}</tr>`;
+  const rows = sources.map((s) => {
+    const cells = targets.map((g) => {
+      const c = t.matrix?.[s]?.[g];
+      if (!c || !isNum(c.acc)) return `<td class="num dim">—</td>`;
+      const v = hi > lo ? (c.acc - lo) / (hi - lo) : 0;
+      const bg = `rgba(57,135,229,${(0.04 + 0.5 * v).toFixed(3)})`;
+      return `<td class="num${s === g ? " diagcell" : ""}" style="background:${bg}"` +
+        ` title="evolved under ${esc(s)}, trained with ${esc(g)}: ${pct(c.acc)} (n=${c.n ?? "—"})">${(c.acc * 100).toFixed(1)}</td>`;
+    }).join("");
+    return `<tr><td class="mono">${esc(s)} <span class="dim">${esc(ruleOf(s).code)}</span></td>${cells}</tr>`;
+  }).join("\n");
+  const spec = sortedEntries(t.specialization || {})
+    .filter(([, v]) => v && isNum(v.selfAdvantage))
+    .sort(([ida, a], [idb, b]) => (b.selfAdvantage - a.selfAdvantage) || (ida < idb ? -1 : 1));
+  const specRows = spec.map(([id, v]) =>
+    `<tr><td class="mono">${esc(id)}</td><td class="num">${pct(v.self)}</td>` +
+    `<td class="num">${pct(v.bestOther)}</td><td class="mono">${esc(v.bestOtherArm ?? "—")}</td>` +
+    `<td class="num">${pp(v.selfAdvantage)}</td></tr>`).join("\n");
+  return `
+<section id="transfer">
+  <div class="shead"><span class="snum">§${num}</span><h2>Mode III — transfer matrix: are champions rule-specific?</h2></div>
+  <p class="sdesc">Every Mode II champion topology (rows: the rule it <b>evolved under</b>, from run
+  <span class="m">${esc(t.source_run ?? "—")}</span>) is re-trained from scratch under every rule
+  (columns: the rule it is <b>trained with</b>). Cells are mean held-out accuracy; the outlined diagonal is
+  each champion under its own rule. A rule whose column is uniformly strong is a general learner; a row that
+  is only strong on the diagonal is a specialized circuit. Column codes match the C-numbers
+  (C6p = legacy+projection, C6* = pipeline baseline, C6r = reserved-injection, Rnd = random control).</p>
+  <div class="card tight"><div class="scrollx"><table class="res mini heat">
+    <thead>${head}</thead><tbody>${rows}</tbody>
+  </table></div></div>
+${TRANSFER_CALLOUTS.map((c) => `  <div class="note goodb">${esc(c)}</div>`).join("\n")}
+  <p class="sdesc" style="margin-top:14px">Specialization score per source: own-rule accuracy minus the best
+  any <i>other</i> rule achieves on the same champions.</p>
+  <div class="card tight"><div class="scrollx"><table class="res">
+    <thead><tr><th>champions evolved under</th><th>self acc</th><th>best other</th><th>best other rule</th><th>self-advantage</th></tr></thead>
+    <tbody>${specRows}</tbody>
+  </table></div></div>
+</section>`;
+}
+
+/* ------------------------------------------------ Stage 2 factorial forest */
+
+function forestSVG(items, { w = 470 } = {}) {
+  const rowH = 27, padT = 10, padB = 32, padL = 128, padR = 52;
+  const h = padT + padB + items.length * rowH;
+  const vals = items.flatMap((it) => [it.lo, it.hi, it.effect]).filter(isNum);
+  if (!vals.length) return "";
+  let x0 = Math.min(0, ...vals), x1 = Math.max(0, ...vals);
+  const span = (x1 - x0) || 1; x0 -= span * 0.1; x1 += span * 0.1;
+  const X = (v) => (padL + (v - x0) / (x1 - x0) * (w - padL - padR)).toFixed(1);
+  const step = [0.2, 0.5, 1, 2, 5, 10, 20].find((s) => (x1 - x0) / s <= 7) ?? 50;
+  let s = `<svg viewBox="0 0 ${w} ${h}" width="100%" role="img" aria-label="factor main effects" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">\n`;
+  for (let v = Math.ceil(x0 / step) * step; v <= x1 + 1e-9; v += step) {
+    const xx = X(v);
+    s += `<line x1="${xx}" y1="${padT}" x2="${xx}" y2="${h - padB}" stroke="#1f2a3d"/>`;
+    if (+xx <= w - padR - 8) // keep tick labels clear of the value column
+      s += `<text x="${xx}" y="${h - padB + 14}" text-anchor="middle" font-size="9.5" fill="#5c6a82">${v.toFixed(Math.abs(step) < 1 ? 1 : 0)}</text>`;
+    s += "\n";
+  }
+  s += `<line x1="${X(0)}" y1="${padT}" x2="${X(0)}" y2="${h - padB}" stroke="#5c6a82" stroke-dasharray="3 3"/>\n`;
+  s += `<text x="${(padL + w - padR) / 2}" y="${h - 6}" text-anchor="middle" font-size="10" fill="#8a99b0">effect on final accuracy (pp)</text>\n`;
+  items.forEach((it, i) => {
+    const cy = padT + i * rowH + rowH / 2;
+    s += `<text x="${padL - 8}" y="${cy + 3.5}" text-anchor="end" font-size="10.5" fill="#8a99b0">${esc(it.label)}</text>`;
+    if (isNum(it.lo) && isNum(it.hi)) {
+      s += `<line x1="${X(it.lo)}" y1="${cy}" x2="${X(it.hi)}" y2="${cy}" stroke="#3987e5" stroke-width="1.6"/>` +
+        `<line x1="${X(it.lo)}" y1="${cy - 4}" x2="${X(it.lo)}" y2="${cy + 4}" stroke="#3987e5" stroke-width="1.6"/>` +
+        `<line x1="${X(it.hi)}" y1="${cy - 4}" x2="${X(it.hi)}" y2="${cy + 4}" stroke="#3987e5" stroke-width="1.6"/>`;
+    }
+    if (isNum(it.effect)) {
+      const solid = isNum(it.lo) && isNum(it.hi) && (it.lo > 0 || it.hi < 0);
+      s += `<rect x="${(+X(it.effect) - 3.5).toFixed(1)}" y="${(cy - 3.5).toFixed(1)}" width="7" height="7"` +
+        ` fill="${solid ? "#3987e5" : "#111725"}" stroke="#3987e5" stroke-width="1.6"><title>${esc(it.label)}: ${it.effect >= 0 ? "+" : ""}${it.effect.toFixed(2)}pp${isNum(it.lo) ? ` [${it.lo.toFixed(2)}, ${it.hi.toFixed(2)}]` : ""}</title></rect>`;
+      s += `<text x="${w - padR + 6}" y="${cy + 3.5}" font-size="10" fill="#e6edf6">${it.effect >= 0 ? "+" : ""}${it.effect.toFixed(1)}</text>`;
+    }
+    s += "\n";
+  });
+  return s + `</svg>`;
+}
+
+function decodeMask(mask, factors) {
+  const bits = String(mask).match(/^[01]+$/) ? String(mask).split("").map(Number)
+    : Number.isInteger(+mask) ? factors.map((_, i) => (+mask >> i) & 1) : null;
+  if (!bits) return String(mask);
+  const on = factors.filter((f, i) => bits[i]);
+  return on.length ? on.join("+") : "all off";
+}
+
+function factorialSection(run, num) {
+  const f = run?.factorial;
+  if (!f || !f.rules || !Object.keys(f.rules).length) return "";
+  const factors = Array.isArray(f.factors) ? f.factors : [];
+  const cards = sortedEntries(f.rules).map(([ruleId, r]) => {
+    const main = r?.effects?.main || {};
+    const items = factors.filter((fa) => main[fa]).map((fa) => ({
+      label: fa,
+      effect: isNum(main[fa]?.effect) ? main[fa].effect * 100 : null,
+      lo: isNum(main[fa]?.ci?.lo) ? main[fa].ci.lo * 100 : null,
+      hi: isNum(main[fa]?.ci?.hi) ? main[fa].ci.hi * 100 : null,
+    }));
+    for (const [fa, m] of sortedEntries(main)) { // factors not in the declared list
+      if (!factors.includes(fa)) items.push({ label: fa, effect: isNum(m?.effect) ? m.effect * 100 : null,
+        lo: isNum(m?.ci?.lo) ? m.ci.lo * 100 : null, hi: isNum(m?.ci?.hi) ? m.ci.hi * 100 : null });
+    }
+    const inter = sortedEntries(r?.effects?.interactions || {})
+      .filter(([, v]) => v && isNum(v.ci?.lo) && isNum(v.ci?.hi) && (v.ci.lo > 0 || v.ci.hi < 0))
+      .map(([k, v]) => `<span class="m">${esc(k.replace(/x/g, "×"))}</span> ${pp(v.effect, 2)} [${(v.ci.lo * 100).toFixed(1)}, ${(v.ci.hi * 100).toFixed(1)}]`);
+    const cells = sortedEntries(r?.cells || {}).filter(([, c]) => c && isNum(c.acc));
+    let bestLine = "";
+    if (cells.length) {
+      const best = cells.reduce((a, b) => (b[1].acc > a[1].acc ? b : a));
+      const allOff = cells.find(([k]) => /^0+$/.test(String(k)) || +k === 0);
+      bestLine = `<div class="hint">best cell: <span class="m">${esc(decodeMask(best[0], factors))}</span> — ${pct(best[1].acc)}` +
+        (allOff && isNum(allOff[1].acc) ? ` (${pp(best[1].acc - allOff[1].acc)} vs all-off ${pct(allOff[1].acc)}` +
+          (isNum(best[1].sig) ? `, sig ${sigf(best[1].sig)}` : "") + `)` : "") + `</div>`;
+    }
+    return `<div class="gridcard"><div class="glab">${esc(ruleOf(ruleId).short)}${isNum(r?.base_acc) ? ` — base ${pct(r.base_acc)}` : ""}${isNum(r?.effects?.n_runs) ? ` · ${r.effects.n_runs} runs` : ""}</div>
+      ${forestSVG(items)}
+      <div class="hint">${inter.length ? "interactions with CI excluding 0: " + inter.join(" · ") : "no interaction CI excludes 0"}</div>
+      ${bestLine}</div>`;
+  }).join("\n");
+  return `
+<section id="factorial">
+  <div class="shead"><span class="snum">§${num}</span><h2>Stage 2 — structural-module factorial</h2></div>
+  <p class="sdesc">A 2<sup>${factors.length || "k"}</sup> factorial over the structural modules
+  (${esc(factors.join(", ") || "—")}) around each headline rule. Squares are main effects on final accuracy
+  (pp), whiskers the 95% CI; filled squares have CI excluding 0. The zero line is the rule with all
+  modules off.</p>
+  <div class="gridwrap">${cards}</div>
+</section>`;
+}
+
+/* ------------------------------------------------------- robustness table */
+
+function robustnessSection(run, num) {
+  const res = run?.robustness?.results;
+  if (!Array.isArray(res) || !res.length) return "";
+  const rows = res.filter((r) => r && typeof r.arm_id === "string" && isNum(r.delta));
+  if (!rows.length) return "";
+  const PREF = ["hsp_first_last", "oracle_gradient", "hsp_error_gated", "hsp_first_last_reserved_injection",
+    "hsp_late_only", "hsp_first_last_projected", "frozen"];
+  const present = [...new Set(rows.map((r) => r.arm_id))].sort();
+  let arms = PREF.filter((a) => present.includes(a));
+  if (!arms.length) arms = present;
+  const variants = [...new Set(rows.map((r) => String(r.variant)))].sort();
+  const levels = [...new Set(rows.map((r) => String(r.level)))].sort();
+  const agg = new Map();
+  for (const r of rows) {
+    const k = `${r.arm_id}|${r.level}|${r.variant}`;
+    if (!agg.has(k)) agg.set(k, { sum: 0, n: 0 });
+    const a = agg.get(k); a.sum += r.delta; a.n++;
+  }
+  const cell = (arm, level, variant) => {
+    const a = agg.get(`${arm}|${level}|${variant}`);
+    if (!a || !a.n) return `<td class="num dim">—</td>`;
+    const m = a.sum / a.n;
+    return `<td class="num" title="${esc(arm)} · level ${esc(level)} · ${esc(variant)}: mean Δ ${pp(m, 2)} over ${a.n} runs">${pp(m)}</td>`;
+  };
+  const body = arms.map((arm) => levels.map((lv, i) =>
+    `<tr>${i === 0 ? `<td class="mono" rowspan="${levels.length}">${esc(arm)}</td>` : ""}` +
+    `<td class="mono dim">${esc(lv)}</td>${variants.map((v) => cell(arm, lv, v)).join("")}</tr>`).join("\n")).join("\n");
+  return `
+<section id="robustness">
+  <div class="shead"><span class="snum">§${num}</span><h2>Robustness — perturbed champions</h2></div>
+  <p class="sdesc">Mode II champions re-evaluated under perturbations. Cells are the mean change in held-out
+  accuracy vs the unperturbed reference (&Delta;pp, mean over evo seeds), by perturbation variant and level,
+  for the headline arms.</p>
+  <div class="card tight"><div class="scrollx"><table class="res">
+    <thead><tr><th>arm</th><th>level</th>${variants.map((v) => `<th class="num">${esc(v)}</th>`).join("")}</tr></thead>
+    <tbody>${body}</tbody>
+  </table></div></div>
+</section>`;
+}
+
 function footerSection(runs, generatedStamp) {
-  const gateName = { stage0: "stage0", screen: "stage1-select", confirm: "stage1-rank", mode2: "stage1-mode2" };
+  const gateFor = { stage0: "stage0", screen: "stage1-select", confirm: "stage1-rank", mode2: "stage1-mode2" };
   const recipes = runs.map((r) => {
     const manifest = r.meta?.argv?.[0] ?? `sweep/manifests/${r.manifest?.experiment?.name ?? "…"}.json`;
     const flags = (r.meta?.argv ?? []).slice(1).join(" ");
-    const rid = r.summary.run_id || r.id;
-    return [
-      `# ${({ stage0: "Stage 0 sanity", screen: "Stage 1 screen", confirm: "Stage 1 confirm", mode2: "Mode II co-evolution" })[r.kind] || r.kind}  (git ${shortGit(r.meta?.git)})`,
+    const rid = runId(r);
+    const lines = [
+      `# ${KIND_LABEL[r.kind] || r.kind}  (git ${shortGit(r.meta?.git)})`,
       `node sweep/run.mjs ${manifest}${flags ? " " + flags : ""}`,
-      `node analysis/aggregate.mjs results/${rid}`,
-      `node analysis/gate.mjs results/${rid} --gate ${gateName[r.kind] ?? "stage0"}`,
-    ].join("\n");
+    ];
+    if (r.summary) lines.push(`node analysis/aggregate.mjs results/${rid}`);
+    if (gateFor[r.kind]) lines.push(`node analysis/gate.mjs results/${rid} --gate ${gateFor[r.kind]}`);
+    return lines.join("\n");
   }).join("\n\n");
   return `
 <footer>
@@ -576,10 +843,12 @@ function footerSection(runs, generatedStamp) {
   <pre class="repro">${esc(recipes)}
 
 # then rebuild this page:
-node analysis/build-results-page.mjs ${runs.map((r) => `results/${r.summary.run_id || r.id}`).join(" \\\n    ")}</pre>
+node analysis/build-results-page.mjs ${runs.map((r) => `results/${runId(r)}`).join(" \\\n    ")}</pre>
   <p>Rules, pipeline, controls, and gates are specified in <span class="m">${esc(SPEC_FILE)}</span> (C0–C10, spec §29 sanity
-  controls, §46 Mode II, §51 tuning transparency). This page is generated from the committed
-  <span class="m">summary.json</span> files only — no raw shard is re-read and no statistic is recomputed here.
+  controls, §32 developmental arms, §46 Mode II, §51 tuning transparency; Mode III transfer and the Stage 2
+  factorial follow the same pre-registered plan). This page is generated from the committed
+  <span class="m">summary.json</span> / <span class="m">factorial.json</span> files only — no raw shard is
+  re-read and, apart from the verified §32 deltas rendered verbatim, no statistic is recomputed here.
   Latest summary stamp: <span class="m">${esc(generatedStamp || "—")}</span>.
   <a href="../">Back to the simulator</a>.</p>
 </footer>`;
@@ -641,6 +910,8 @@ const INSIGHTS = [
   "The norm-matched random control matches the legacy rule's formula on random masks (+0.2pp n.s.): on unevolved topology, the legacy credit CONTENT adds nothing over update energy.",
   "At density 0.5 with ReLU, late-only HSP (C7) is bit-identical to the legacy formula: neurons transmitting a nonzero first value always fire twice, so the one-firing Hebbian component is a null set in dense circuits. Sparse evolved circuits are the discriminating test.",
   "Best local rules on random masks: late-minus-early HSP (+1.6pp vs baseline, n.s.), error-gated HSP; classical families (Hebbian, Oja, BCM, STDP) all rank at or below frozen.",
+  "C6 ≡ C7 held only in dense circuits: under co-evolution (champions at 13–30% density) they separate, late-only trending +2.1pp over the W≥0 baseline.",
+  "Error-gated HSP is the best W≥0-pipeline rule under co-evolution (+4.5pp, CI>0) and evolves the most rule-general topologies in the transfer matrix.",
 ];
 
 /* ------------------------------------------------------------------ page shell */
@@ -720,6 +991,9 @@ table.res.mini{font-size:11.5px}
 table.res.mini th,table.res.mini td{padding:5px 8px}
 table.res.mini th{text-transform:none;letter-spacing:.02em}
 td.selcell{outline:2px solid var(--good);outline-offset:-2px;color:var(--ink);font-weight:600}
+table.res.heat td,table.res.heat th{padding:5px 7px}
+td.diagcell{outline:2px solid var(--accent2);outline-offset:-2px;color:var(--ink);font-weight:600}
+.note.warnb{border-left-color:var(--warn)}
 footer{margin-top:56px;border-top:1px solid var(--line);padding-top:20px;color:var(--dim);font-size:12.5px;line-height:1.7}
 footer p{max-width:96ch}
 pre.repro{font-family:var(--mono);font-size:12px;line-height:1.7;color:var(--mut);background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:14px;overflow-x:auto;margin:0 0 14px}
@@ -771,31 +1045,43 @@ function main() {
   }
   const byKind = {};
   for (const r of runs) if (!byKind[r.kind]) byKind[r.kind] = r;
-  // stable page order: stage0, screen, confirm, mode2, then anything else
-  const orderKinds = ["stage0", "screen", "confirm", "mode2"];
+  // stable page order; anything unknown goes last
+  const orderKinds = ["stage0", "screen", "confirm", "mode2", "devarms1", "devarms2", "transfer", "factorial"];
   const kindRank = (k) => { const i = orderKinds.indexOf(k); return i < 0 ? 99 : i; };
   const ordered = [...runs].sort((a, b) =>
     kindRank(a.kind) - kindRank(b.kind) || (a.id < b.id ? -1 : 1));
 
-  const generatedStamp = runs.map((r) => r.summary.generated).filter(Boolean).sort().pop() || null;
+  const generatedStamp = runs.map((r) => r.summary?.generated || r.factorial?.generated)
+    .filter(Boolean).sort().pop() || null;
   const hasMode2 = Boolean(byKind.mode2?.summary?.mode2);
-  const diagSecNum = hasMode2 ? 6 : 5;
 
-  const body = [
-    headerSection(ordered, INSIGHTS, generatedBullets(byKind)),
-    stage0Section(byKind.stage0),
-    confirmSection(byKind.confirm),
-    screenSection(byKind.screen),
-    mode2Section(byKind.mode2),
-    diagnosticsSection(byKind.confirm || byKind.stage0, diagSecNum),
-    footerSection(ordered, generatedStamp),
-  ].join("\n");
+  // findings is §1 (inside headerSection); the rest are numbered in page order,
+  // skipping any section whose data is absent
+  const parts = [headerSection(ordered, INSIGHTS, generatedBullets(byKind))];
+  let num = 2;
+  for (const build of [
+    (n) => stage0Section(byKind.stage0, n),
+    (n) => confirmSection(byKind.confirm, n),
+    (n) => screenSection(byKind.screen, n),
+    (n) => mode2Section(byKind.mode2, n),
+    (n) => devarmsSection(byKind.devarms1, byKind.devarms2, n),
+    (n) => transferSection(byKind.transfer, n),
+    (n) => factorialSection(byKind.factorial, n),
+    (n) => robustnessSection(byKind.mode2, n),
+    (n) => diagnosticsSection(byKind.confirm || byKind.stage0, n),
+  ]) {
+    const html = build(num);
+    if (html) { parts.push(html); num++; }
+  }
+  parts.push(footerSection(ordered, generatedStamp));
+  const body = parts.join("\n");
 
   // Embedded data: the distilled per-run numbers this page renders, as a JSON literal.
   const embed = {
     generated_from: ordered.map((r) => ({
-      run_id: r.summary.run_id || r.id, kind: r.kind, git: r.meta?.git ?? null,
-      node: r.meta?.node ?? null, n_rows: r.summary.n_rows ?? null, summary_generated: r.summary.generated ?? null,
+      run_id: runId(r), kind: r.kind, git: r.meta?.git ?? null,
+      node: r.meta?.node ?? null, n_rows: r.summary?.n_rows ?? r.factorial?.n_rows ?? null,
+      summary_generated: r.summary?.generated ?? r.factorial?.generated ?? null,
     })),
     stage0: byKind.stage0 ? { arms: byKind.stage0.summary.arms, paired: byKind.stage0.summary.paired } : null,
     confirm: byKind.confirm ? { arms: byKind.confirm.summary.arms, paired: byKind.confirm.summary.paired } : null,
@@ -805,6 +1091,14 @@ function main() {
         [id, { final_acc: a.final_acc, aulc: a.aulc }])),
     } : null,
     mode2: hasMode2 ? byKind.mode2.summary.mode2 : null,
+    devarms: (byKind.devarms1 || byKind.devarms2) ? {
+      verified_paired_vs_C7: DEVARMS_VERIFIED,
+      mode1_arms: byKind.devarms1?.summary?.arms ?? null,
+      mode2_arms: byKind.devarms2?.summary?.mode2?.arms ?? null,
+    } : null,
+    transfer: byKind.transfer?.summary?.transfer ?? null,
+    factorial: byKind.factorial?.factorial ?? null,
+    robustness: byKind.mode2?.robustness ?? null,
   };
   const dataJS = JSON.stringify(embed).replace(/</g, "\\u003c");
 
@@ -831,7 +1125,10 @@ ${INTERACT}
   mkdirSync(OUT_DIR, { recursive: true });
   writeFileSync(OUT, html);
   const kinds = ordered.map((r) => r.kind).join(", ");
-  console.log(`wrote ${OUT} (${(html.length / 1024).toFixed(0)} KB; runs: ${kinds}${hasMode2 ? "" : "; mode2 absent — section omitted"})`);
+  const absent = ["mode2", "transfer", "factorial"].filter((k) => !byKind[k]);
+  if (byKind.mode2 && !byKind.mode2.robustness) absent.push("robustness");
+  console.log(`wrote ${OUT} (${(html.length / 1024).toFixed(0)} KB; runs: ${kinds}` +
+    (absent.length ? `; absent, omitted: ${absent.join(", ")}` : "") + `)`);
 }
 
 main();
