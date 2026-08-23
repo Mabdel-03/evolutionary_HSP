@@ -160,6 +160,26 @@ async function main() {
     console.log(md);
     return;
   }
+  else if (gateName === "stage1-mode2") {
+    const m2 = summary.mode2;
+    const vsProj = m2.paired["hsp_first_last_projected"] ?? {};
+    const lines = ["| arm | final acc (last-quarter champions) | Δ vs baseline | sig | 95% CI | CI>0 | dens |",
+      "|---|---|---|---|---|---|---|"];
+    const rankable = Object.entries(m2.arms)
+      .sort(([, a], [, b]) => b.final_acc - a.final_acc);
+    for (const [armId, a] of rankable) {
+      const p = vsProj[armId];
+      lines.push(`| ${armId} | ${(a.final_acc * 100).toFixed(1)}% | ` +
+        (p ? `${(p.md * 100).toFixed(2)}pp | ${p.sig.toFixed(2)} | ` +
+             `[${(p.ci.lo * 100).toFixed(2)}, ${(p.ci.hi * 100).toFixed(2)}] | ${p.ci.lo > 0 ? "YES" : "no"}`
+           : "baseline | — | — | —") +
+        ` | ${(a.mean_final_density * 100).toFixed(0)}% |`);
+    }
+    const md = `# Gate stage1-mode2 — ${summary.run_id}\n\n${lines.join("\n")}\n`;
+    writeFileSync(join(runDir, "gate.md"), md);
+    console.log(md);
+    return;
+  }
   else throw new Error(`unknown gate ${gateName}`);
 
   const header = `# Gate ${gateName} — ${summary.run_id}\n\nVerdict: **${result.pass ? "PASS" : "FAIL"}**\n\n`;

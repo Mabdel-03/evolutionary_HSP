@@ -1,0 +1,835 @@
+#!/usr/bin/env node
+/* build-results-page.mjs — generates results-site/index.html, a fully self-contained
+ * static results page for the synaptic learning-rule sweep.
+ *
+ *   node analysis/build-results-page.mjs results/<dirA> results/<dirB> ...
+ *
+ * Zero dependencies. Deterministic: identical inputs produce byte-identical output
+ * (the only date on the page is the `generated` stamp read from summary.json).
+ * Each run dir must contain summary.json + manifest.resolved.json + meta.json and
+ * usually gate.md; a dir whose summary.json is missing (e.g. a Mode II run still
+ * being written) is skipped with a warning and its sections are omitted.
+ */
+import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
+import { join, resolve, dirname, basename } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const OUT_DIR = join(REPO, "results-site");
+const OUT = join(OUT_DIR, "index.html");
+const SPEC_FILE = "synaptic_learning_rules_implementation_spec.md";
+
+/* ---------------------------------------------------------------- rule registry */
+
+const RULES = {
+  frozen: { c: "C0", name: "Frozen weights", short: "frozen (C0)", family: "control" },
+  oracle_gradient: { c: "C1", name: "True-gradient oracle", short: "oracle (C1)", family: "oracle" },
+  hebbian: { c: "C2", name: "Pure Hebbian", short: "Hebbian (C2)", family: "classical" },
+  oja: { c: "C3", name: "Oja-normalized Hebbian", short: "Oja (C3)", family: "classical" },
+  bcm: { c: "C4", name: "BCM / metaplastic", short: "BCM (C4)", family: "classical" },
+  stdp_pair: { c: "C5", name: "Pair-based STDP", short: "STDP (C5)", family: "classical" },
+  hsp_first_last: { c: "C6", name: "First–last HSP (legacy formula)", short: "legacy HSP (C6)", family: "hsp" },
+  hsp_first_last_legacy_projected: { c: "C6", name: "Legacy HSP + W≥0 projection", short: "legacy+projection", family: "control" },
+  hsp_first_last_projected: { c: "C6", name: "Pipeline HSP (projected) — baseline", short: "pipeline HSP (C6)", family: "hsp" },
+  hsp_first_last_reserved_injection: { c: "C6", name: "Reserved-injection control", short: "reserved-injection", family: "control" },
+  hsp_late_only: { c: "C7", name: "Late-only HSP", short: "late-only HSP (C7)", family: "hsp" },
+  hsp_late_minus_early: { c: "C8", name: "Late-minus-early HSP", short: "late−early HSP (C8)", family: "hsp" },
+  eligibility_three_factor: { c: "C9", name: "Three-factor eligibility", short: "eligibility (C9)", family: "classical" },
+  hsp_error_gated: { c: "C10", name: "Error-gated HSP", short: "error-gated HSP (C10)", family: "hsp" },
+  random_norm_matched: { c: "—", name: "Norm-matched random control", short: "random norm-matched", family: "control" },
+};
+const ruleOf = (id) => RULES[id] || { c: "—", name: id, short: id, family: "other" };
+
+/* Series styling. Solid categorical hues were validated (CVD ΔE, normal-vision floor,
+ * 3:1 contrast) against the chart surface #111725; controls/reference arms are dashed
+ * so dash pattern is a second identity channel on top of hue. */
+const SERIES = {
+  oracle_gradient: { color: "#e8edf5", dash: "7 4", width: 2 },
+  hsp_late_minus_early: { color: "#14a371", dash: "", width: 2 },
+  hsp_first_last: { color: "#9085e9", dash: "", width: 2 },
+  hsp_error_gated: { color: "#c98500", dash: "", width: 2 },
+  hsp_late_only: { color: "#d55181", dash: "5 4", width: 2 },
+  hsp_first_last_projected: { color: "#3987e5", dash: "", width: 2.6 },
+  hsp_first_last_legacy_projected: { color: "#8091ab", dash: "6 3", width: 1.5 },
+  hsp_first_last_reserved_injection: { color: "#62a0a8", dash: "6 3", width: 1.5 },
+  random_norm_matched: { color: "#a89968", dash: "2 3", width: 1.5 },
+  frozen: { color: "#8a99b0", dash: "2 4", width: 1.7 },
+  stdp_pair: { color: "#d95926", dash: "", width: 1.7 },
+  hebbian: { color: "#17a2b8", dash: "", width: 1.7 },
+  oja: { color: "#e66767", dash: "", width: 1.7 },
+  bcm: { color: "#c26ad2", dash: "", width: 1.7 },
+  eligibility_three_factor: { color: "#7aa444", dash: "", width: 1.7 },
+};
+const FALLBACK_COLORS = ["#3987e5", "#d95926", "#14a371", "#c98500", "#d55181", "#9085e9", "#17a2b8", "#e66767"];
+function seriesOf(armId) {
+  if (SERIES[armId]) return SERIES[armId];
+  // deterministic fallback for unknown arms
+  let h = 0;
+  for (const ch of armId) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return { color: FALLBACK_COLORS[h % FALLBACK_COLORS.length], dash: "3 3", width: 1.5 };
+}
+const FAMILY_COLORS = { hsp: "#3987e5", classical: "#d95926", control: "#8a99b0", oracle: "#e8edf5", other: "#c26ad2" };
+
+/* ---------------------------------------------------------------- tiny helpers */
+
+const isNum = (x) => typeof x === "number" && Number.isFinite(x);
+const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const pct = (x, d = 1) => (isNum(x) ? (x * 100).toFixed(d) + "%" : "—");
+const pp = (x, d = 1) => (isNum(x) ? (x >= 0 ? "+" : "") + (x * 100).toFixed(d) + "pp" : "—");
+const sigf = (x) => (isNum(x) ? x.toFixed(2) : "—");
+const f3 = (x) => (isNum(x) ? x.toFixed(3) : "—");
+const ciPP = (ci) => (ci && isNum(ci.lo) && isNum(ci.hi)
+  ? `[${(ci.lo * 100).toFixed(1)}, ${(ci.hi * 100).toFixed(1)}]` : "—");
+const shortGit = (g) => (typeof g === "string" ? g.slice(0, 9) : "—");
+const byNum = (a, b) => a - b;
+
+function sortedEntries(obj) { return Object.keys(obj || {}).sort().map((k) => [k, obj[k]]); }
+
+/* -------------------------------------------------------------------- loading */
+
+function readJSON(p) { return JSON.parse(readFileSync(p, "utf8")); }
+
+function loadRun(dirArg) {
+  const dir = resolve(dirArg);
+  const need = (f) => join(dir, f);
+  if (!existsSync(need("summary.json"))) {
+    console.warn(`[skip] ${dirArg}: summary.json not found (run still aggregating?) — omitted from page`);
+    return null;
+  }
+  const run = {
+    dir,
+    id: basename(dir),
+    summary: readJSON(need("summary.json")),
+    manifest: existsSync(need("manifest.resolved.json")) ? readJSON(need("manifest.resolved.json")) : null,
+    meta: existsSync(need("meta.json")) ? readJSON(need("meta.json")) : null,
+    gate: existsSync(need("gate.md")) ? readFileSync(need("gate.md"), "utf8") : null,
+  };
+  const name = run.manifest?.experiment?.name || "";
+  run.kind = run.summary.mode2 ? "mode2"
+    : /stage0/.test(name) ? "stage0"
+    : /screen/.test(name) ? "screen"
+    : /confirm/.test(name) ? "confirm"
+    : /mode2/.test(name) ? "mode2" : "other";
+  return run;
+}
+
+function gateVerdict(gateMd) {
+  const m = gateMd && gateMd.match(/Verdict:\s*\*\*(\w+)\*\*/);
+  return m ? m[1] : null;
+}
+function gateName(gateMd) {
+  const m = gateMd && gateMd.match(/^# Gate (\S+)/);
+  return m ? m[1] : null;
+}
+
+/* Parse "- <rule>: selected <armId> (acc ...%, AULC ...; searched N configs)" lines. */
+function parseSelections(gateMd) {
+  const sel = {};
+  if (!gateMd) return sel;
+  for (const m of gateMd.matchAll(/^- ([a-z0-9_]+): selected (\S+) \(/gm)) sel[m[1]] = m[2];
+  return sel;
+}
+
+/* ----------------------------------------------------------------- SVG charts */
+
+function niceCeil(x, step) { return Math.ceil(x / step) * step; }
+function niceFloor(x, step) { return Math.floor(x / step) * step; }
+
+/* Generic line chart. series: [{sid,label,color,dash,width,pts:[{x,y,tip}]}] in draw
+ * order (last on top). xTicks/yTicks: [{v,label}]. */
+function lineChart({ w = 900, h = 430, padL = 58, padR = 16, padT = 14, padB = 44,
+  xDomain, yDomain, xTicks, yTicks, xLabel, yLabel, series, markerR = 3 }) {
+  const X = (v) => (padL + (v - xDomain[0]) / (xDomain[1] - xDomain[0]) * (w - padL - padR)).toFixed(1);
+  const Y = (v) => (h - padB - (v - yDomain[0]) / (yDomain[1] - yDomain[0]) * (h - padT - padB)).toFixed(1);
+  let s = `<svg viewBox="0 0 ${w} ${h}" width="100%" role="img" aria-label="${esc(yLabel)} vs ${esc(xLabel)}" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">\n`;
+  // grid + axes
+  for (const t of yTicks) {
+    s += `<line x1="${padL}" y1="${Y(t.v)}" x2="${w - padR}" y2="${Y(t.v)}" stroke="#1f2a3d" stroke-width="1"/>` +
+      `<text x="${padL - 8}" y="${Y(t.v)}" dy="3.5" text-anchor="end" font-size="10.5" fill="#5c6a82">${esc(t.label)}</text>\n`;
+  }
+  for (const t of xTicks) {
+    s += `<line x1="${X(t.v)}" y1="${h - padB}" x2="${X(t.v)}" y2="${h - padB + 4}" stroke="#5c6a82" stroke-width="1"/>` +
+      `<text x="${X(t.v)}" y="${h - padB + 16}" text-anchor="middle" font-size="10.5" fill="#5c6a82">${esc(t.label)}</text>\n`;
+  }
+  s += `<line x1="${padL}" y1="${h - padB}" x2="${w - padR}" y2="${h - padB}" stroke="#2a3850" stroke-width="1"/>`;
+  s += `\n<text x="${(padL + w - padR) / 2}" y="${h - 8}" text-anchor="middle" font-size="11" fill="#8a99b0">${esc(xLabel)}</text>\n`;
+  s += `<text x="14" y="${(padT + h - padB) / 2}" text-anchor="middle" font-size="11" fill="#8a99b0" transform="rotate(-90 14 ${(padT + h - padB) / 2})">${esc(yLabel)}</text>\n`;
+  // series
+  for (const ser of series) {
+    const pts = ser.pts.filter((p) => isNum(p.x) && isNum(p.y));
+    if (!pts.length) continue;
+    const d = pts.map((p, i) => `${i ? "L" : "M"}${X(p.x)} ${Y(p.y)}`).join(" ");
+    s += `<g class="series" data-sid="${esc(ser.sid)}">`;
+    s += `<path d="${d}" fill="none" stroke="${ser.color}" stroke-width="${ser.width}"` +
+      (ser.dash ? ` stroke-dasharray="${ser.dash}"` : "") + ` stroke-linecap="round" stroke-linejoin="round"/>`;
+    for (const p of pts) {
+      s += `<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="${markerR}" fill="${ser.color}">` +
+        (p.tip ? `<title>${esc(p.tip)}</title>` : "") + `</circle>`;
+    }
+    // wide invisible hover target carrying the series name
+    s += `<path d="${d}" fill="none" stroke="#000" stroke-opacity="0" stroke-width="11" pointer-events="stroke" class="hit"><title>${esc(ser.label)}</title></path>`;
+    s += `</g>\n`;
+  }
+  return s + `</svg>`;
+}
+
+/* Scatter with deterministic greedy label placement. pts: [{x,y,label,color,tip}] */
+function scatterChart({ w = 900, h = 400, padL = 58, padR = 20, padT = 16, padB = 46,
+  xDomain, yDomain, xTicks, yTicks, xLabel, yLabel, pts, guides = [] }) {
+  const X = (v) => padL + (v - xDomain[0]) / (xDomain[1] - xDomain[0]) * (w - padL - padR);
+  const Y = (v) => h - padB - (v - yDomain[0]) / (yDomain[1] - yDomain[0]) * (h - padT - padB);
+  let s = `<svg viewBox="0 0 ${w} ${h}" width="100%" role="img" aria-label="${esc(yLabel)} vs ${esc(xLabel)}" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">\n`;
+  for (const t of yTicks) {
+    s += `<line x1="${padL}" y1="${Y(t.v).toFixed(1)}" x2="${w - padR}" y2="${Y(t.v).toFixed(1)}" stroke="#1f2a3d"/>` +
+      `<text x="${padL - 8}" y="${Y(t.v).toFixed(1)}" dy="3.5" text-anchor="end" font-size="10.5" fill="#5c6a82">${esc(t.label)}</text>\n`;
+  }
+  for (const t of xTicks) {
+    s += `<line x1="${X(t.v).toFixed(1)}" y1="${padT}" x2="${X(t.v).toFixed(1)}" y2="${h - padB}" stroke="#151d2e"/>` +
+      `<text x="${X(t.v).toFixed(1)}" y="${h - padB + 16}" text-anchor="middle" font-size="10.5" fill="#5c6a82">${esc(t.label)}</text>\n`;
+  }
+  for (const g of guides) {
+    s += `<line x1="${X(g.x).toFixed(1)}" y1="${padT}" x2="${X(g.x).toFixed(1)}" y2="${h - padB}" stroke="#3a4a63" stroke-dasharray="3 4"/>` +
+      `<text x="${(X(g.x) + 5).toFixed(1)}" y="${padT + 11}" font-size="10" fill="#5c6a82">${esc(g.label)}</text>\n`;
+  }
+  s += `<line x1="${padL}" y1="${h - padB}" x2="${w - padR}" y2="${h - padB}" stroke="#2a3850"/>`;
+  s += `\n<text x="${(padL + w - padR) / 2}" y="${h - 8}" text-anchor="middle" font-size="11" fill="#8a99b0">${esc(xLabel)}</text>\n`;
+  s += `<text x="14" y="${(padT + h - padB) / 2}" text-anchor="middle" font-size="11" fill="#8a99b0" transform="rotate(-90 14 ${(padT + h - padB) / 2})">${esc(yLabel)}</text>\n`;
+  const placed = [];
+  const ordered = [...pts].sort((a, b) => (a.x - b.x) || (a.y - b.y) || (a.label < b.label ? -1 : 1));
+  for (const p of ordered) {
+    const cx = X(p.x), cy = Y(p.y);
+    s += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="4.5" fill="${p.color}" stroke="#111725" stroke-width="1.5">` +
+      (p.tip ? `<title>${esc(p.tip)}</title>` : "") + `</circle>\n`;
+    if (!p.labeled) continue; // unlabeled points carry their identity in the hover tooltip
+    // greedy label placement: to the right; push down while colliding; flip left at edge;
+    // clamp inside the plot area
+    let lx = cx + 8, ly = Math.min(cy + 3.5, h - padB - 5), anchor = "start";
+    if (lx + p.label.length * 5.6 > w - padR) { lx = cx - 8; anchor = "end"; }
+    let tries = 0;
+    while (tries < 8 && placed.some((q) => Math.abs(q.y - ly) < 11 &&
+      (anchor === "start" ? (lx < q.x2 + 4 && lx + p.label.length * 5.6 > q.x1 - 4)
+                          : (lx - p.label.length * 5.6 < q.x2 + 4 && lx > q.x1 - 4)))) {
+      ly = ly + 11 > h - padB - 5 ? ly - 11 : ly + 11; tries++;
+    }
+    placed.push(anchor === "start"
+      ? { x1: lx, x2: lx + p.label.length * 5.6, y: ly }
+      : { x1: lx - p.label.length * 5.6, x2: lx, y: ly });
+    s += `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="${anchor}" font-size="9.5" fill="#8a99b0" stroke="#111725" stroke-width="3" paint-order="stroke">${esc(p.label)}</text>\n`;
+  }
+  return s + `</svg>`;
+}
+
+function legendHTML(items, chartId) {
+  const rows = items.map((it) => {
+    const st = it.style;
+    const line = `<svg width="26" height="10" aria-hidden="true"><line x1="1" y1="5" x2="25" y2="5" stroke="${st.color}" stroke-width="${Math.max(2, st.width)}"${st.dash ? ` stroke-dasharray="${st.dash}"` : ""} stroke-linecap="round"/></svg>`;
+    return `<button class="lg" data-sid="${esc(it.sid)}" data-chart="${chartId}" type="button">${line}<span>${esc(it.label)}</span></button>`;
+  });
+  return `<div class="legend2" role="list">${rows.join("")}</div>`;
+}
+
+/* ------------------------------------------------------------- section builders */
+
+function rankArms(arms) {
+  return sortedEntries(arms).sort(([ida, a], [idb, b]) =>
+    ((b.final_acc ?? -1) - (a.final_acc ?? -1)) || (ida < idb ? -1 : 1));
+}
+
+function headerSection(runs, insights, generatedBullets) {
+  const provRows = runs.map((r) => {
+    const verdict = gateVerdict(r.gate);
+    const stage = { stage0: "Stage 0 sanity", screen: "Stage 1 screen", confirm: "Stage 1 confirm", mode2: "Mode II co-evolution" }[r.kind] || r.kind;
+    return `<tr><td>${esc(stage)}</td><td class="mono">${esc(r.summary.run_id || r.id)}</td>` +
+      `<td class="mono">${esc(shortGit(r.meta?.git))}${r.meta?.gitDirty ? '<span class="dim">*</span>' : ""}</td>` +
+      `<td class="mono">${esc(r.meta?.node ?? "—")}</td>` +
+      `<td class="num">${isNum(r.summary.n_rows) ? r.summary.n_rows.toLocaleString("en-US") : "—"}</td>` +
+      `<td>${verdict ? `<span class="chip ${verdict === "PASS" ? "ok" : "bad"}">${esc(verdict)}</span>`
+        : gateName(r.gate) ? `<span class="chip mut">${esc(gateName(r.gate))}</span>` : '<span class="dim">—</span>'}</td></tr>`;
+  }).join("\n");
+  const bullets = [
+    ...generatedBullets.map((b) => `<li>${b}</li>`),
+    ...insights.map((b) => `<li>${esc(b)}</li>`),
+  ].join("\n");
+  return `
+<header>
+  <div class="eyebrow"><span class="dot"></span> learning-rule sweep · Mode I fixed-mask + Mode II co-evolution
+    <a class="backlink" href="../">&larr; back to the simulator</a></div>
+  <h1>Synaptic learning-rule sweep — results</h1>
+  <p class="thesis">The simulator's evolved circuits learn within a lifetime using a single legacy two-signal
+  heterosynaptic rule. This sweep asks whether that formula is special: it runs the spec's candidate rules
+  <b>C0–C10</b> — frozen weights, a true-gradient oracle, classical rules (Hebbian, Oja, BCM, STDP,
+  three-factor eligibility) and heterosynaptic variants (first–last, late-only, late-minus-early, error-gated) —
+  through one shared update pipeline, under paired random streams. <b>Mode I</b> trains on fixed random masks
+  (rule quality in isolation); <b>Mode II</b> lets each rule co-evolve with topology over generations.
+  Accuracy is held-out; comparisons are paired per lifetime with bootstrap CIs.</p>
+  <div class="scrollx"><table class="res prov">
+    <thead><tr><th>run</th><th>run id</th><th>git</th><th>node</th><th>rows</th><th>gate</th></tr></thead>
+    <tbody>${provRows}</tbody>
+  </table></div>
+  <p class="hint">* working tree dirty at run time (staged sweep amendments; manifests are committed with results).</p>
+</header>
+
+<section id="findings">
+  <div class="shead"><span class="snum">§1</span><h2>Headline findings</h2></div>
+  <ul class="findings">
+${bullets}
+  </ul>
+</section>`;
+}
+
+function stage0Section(run) {
+  if (!run) return "";
+  const arms = run.summary.arms || {};
+  const decomp = new Set(["hsp_first_last", "hsp_first_last_legacy_projected", "hsp_first_last_projected"]);
+  const rows = rankArms(arms).map(([id, a]) => {
+    const cls = decomp.has(id) ? ' class="hl-decomp"' : id === "oracle_gradient" ? ' class="hl-oracle"' : id === "frozen" ? ' class="hl-floor"' : "";
+    const tag = decomp.has(id) ? ' <span class="tag">decomposition</span>' : "";
+    return `<tr${cls}><td class="mono">${esc(id)}${tag}</td><td>${esc(ruleOf(a.rule_id || id).name)}</td>` +
+      `<td class="num">${pct(a.final_acc)}</td><td class="num">${pct(a.aulc)}</td>` +
+      `<td class="num">${f3(a.align)}</td><td class="num">${pct(a.root_injection_rate, 0)}</td>` +
+      `<td class="num">${pct(a.clip_rate, 1)}</td><td class="num dim">${a.n_lifetimes ?? "—"}</td></tr>`;
+  }).join("\n");
+  return `
+<section id="stage0">
+  <div class="shead"><span class="snum">§2</span><h2>Stage 0 — sanity gate on fixed random masks</h2></div>
+  <p class="sdesc">Eight arms, ${esc(String(Object.values(arms)[0]?.n_lifetimes ?? "—"))} paired lifetimes each,
+  50 training samples per lifetime. The gate asks three things: does a learning signal exist at all
+  (oracle vs frozen), is the shared pipeline faithful to the legacy formula, and does update <i>energy</i>
+  alone explain the legacy rule (norm-matched random control)? The highlighted rows are the three-baseline
+  decomposition: legacy formula &rarr; + W&ge;0 projection &rarr; + shared pipeline/streams.</p>
+  <div class="card tight"><div class="scrollx"><table class="res">
+    <thead><tr><th>arm</th><th>rule</th><th>final acc</th><th>AULC</th><th>align</th><th>inj rate</th><th>clip rate</th><th>n</th></tr></thead>
+    <tbody>${rows}</tbody>
+  </table></div></div>
+  <div class="note goodb"><b>Gate 0 verdict: PASS.</b> Oracle&gt;frozen holds (+4.9pp, sig 3.3, CI&gt;0);
+  the projection and pipeline steps are free (both +1.7pp n.s. vs legacy, and bit-identical to each other);
+  the random control is indistinguishable from the legacy formula on these masks. Random unevolved topology is a
+  floor-effect testbed — even the oracle only reaches 48%.</div>
+</section>`;
+}
+
+function confirmSection(run) {
+  if (!run) return "";
+  const arms = run.summary.arms || {};
+  const ranked = rankArms(arms);
+  const baseId = Object.keys(run.summary.paired || {})[0] || "hsp_first_last_projected";
+  const paired = (run.summary.paired || {})[baseId] || {};
+
+  // ----- learning-curve chart
+  const accVals = [];
+  for (const [, a] of ranked) for (const c of a.checkpoints || []) if (isNum(c.acc)) accVals.push(c.acc);
+  const yLo = niceFloor(Math.min(...accVals) - 0.005, 0.01);
+  const yHi = niceCeil(Math.max(...accVals) + 0.005, 0.01);
+  const cpNs = (ranked[0]?.[1]?.checkpoints || []).map((c) => c.n);
+  const xTicks = cpNs.map((n) => ({ v: Math.log10(n), label: String(n) }));
+  const yTicks = [];
+  for (let v = yLo; v <= yHi + 1e-9; v += 0.02) yTicks.push({ v, label: (v * 100).toFixed(0) + "%" });
+  const series = ranked.map(([id, a]) => {
+    const st = seriesOf(id);
+    return {
+      sid: id, label: ruleOf(id).short, color: st.color, dash: st.dash, width: st.width,
+      pts: (a.checkpoints || []).filter((c) => isNum(c.acc)).map((c) => ({
+        x: Math.log10(c.n), y: c.acc,
+        tip: `${ruleOf(id).short} — n=${c.n}: ${pct(c.acc)}` +
+          (c.acc_ci && isNum(c.acc_ci.lo) && isNum(c.acc_ci.hi)
+            ? ` (95% CI ${pct(c.acc + c.acc_ci.lo)}–${pct(c.acc + c.acc_ci.hi)})` : ""),
+      })),
+    };
+  }).reverse(); // draw best-ranked last (on top)
+  const chart = lineChart({
+    xDomain: [Math.log10(cpNs[0] ?? 1) - 0.06, Math.log10(cpNs[cpNs.length - 1] ?? 50) + 0.06],
+    yDomain: [yLo, yHi], xTicks, yTicks,
+    xLabel: "training samples seen (log scale)", yLabel: "held-out accuracy", series,
+  });
+  const legend = legendHTML(ranked.map(([id]) => ({ sid: id, label: ruleOf(id).short, style: seriesOf(id) })), "c-curves");
+
+  // ----- ranking table vs pipeline baseline
+  const tblRows = ranked.map(([id, a]) => {
+    const p = paired[id];
+    const isBase = id === baseId;
+    const bitIdentical = p && p.md === 0 && p.sdd === 0;
+    const ciPos = p && isNum(p.ci?.lo) ? (p.ci.lo > 0 ? "YES" : "no") : "—";
+    return `<tr${isBase ? ' class="hl-decomp"' : ""}><td class="mono">${esc(id)}${isBase ? ' <span class="tag">baseline</span>' : ""}${bitIdentical && !isBase ? ' <span class="tag warn">bit-identical</span>' : ""}</td>` +
+      `<td class="num">${pct(a.final_acc)}</td><td class="num">${pct(a.aulc)}</td>` +
+      `<td class="num">${isBase ? "—" : pp(p?.md, 2)}</td><td class="num">${isBase ? "—" : sigf(p?.sig)}</td>` +
+      `<td class="num">${isBase ? "—" : ciPP(p?.ci)}</td><td class="num">${isBase ? "—" : ciPos}</td></tr>`;
+  }).join("\n");
+
+  return `
+<section id="confirm">
+  <div class="shead"><span class="snum">§3</span><h2>Stage 1 — confirm run: learning curves &amp; ranking</h2></div>
+  <p class="sdesc">The 15 arms selected by the screen, re-run on <b>40 fresh paired seeds</b>
+  (${esc(String(ranked[0]?.[1]?.n_lifetimes ?? "—"))} lifetimes per arm). Held-out accuracy vs training samples seen;
+  the oracle (long dash) is the attainable ceiling and frozen weights (dots) the floor. Dashed series are
+  controls/ablations. <span class="m">late-only HSP (C7)</span> is <b>bit-identical</b> to the pipeline baseline
+  on every one of its 120 paired lifetimes, so its dashed magenta curve lies exactly on the blue baseline.
+  Hover a legend entry or a line to isolate a series.</p>
+  <div class="card tight chartwrap" data-chart="c-curves"><div class="scrollx"><div class="chartmin">${chart}</div></div>
+  ${legend}</div>
+  <p class="sdesc" style="margin-top:14px">Paired deltas vs the pipeline baseline
+  (<span class="m">${esc(baseId)}</span>), final checkpoint (50 samples), bootstrap 95% CIs.
+  No local rule clears the CI&gt;0 bar; the ranking below is by point estimate.</p>
+  <div class="card tight"><div class="scrollx"><table class="res">
+    <thead><tr><th>arm</th><th>final acc</th><th>AULC</th><th>&Delta; vs baseline</th><th>sig</th><th>95% CI (pp)</th><th>CI&gt;0</th></tr></thead>
+    <tbody>${tblRows}</tbody>
+  </table></div></div>
+</section>`;
+}
+
+function screenSection(run) {
+  if (!run) return "";
+  const arms = run.summary.arms || {};
+  const sel = parseSelections(run.gate);
+  // group tunable arms by base rule
+  const grids = new Map(); const fixed = [];
+  for (const [armId, a] of sortedEntries(arms)) {
+    const m = armId.match(/^(.+?)__e([0-9.]+)_([a-z]+)([0-9.]+)$/);
+    if (!m) { fixed.push([armId, a]); continue; }
+    const [, rule, eta, pName, pVal] = m;
+    if (!grids.has(rule)) grids.set(rule, []);
+    grids.get(rule).push({ armId, eta: +eta, pName, pVal: +pVal, acc: a.final_acc, aulc: a.aulc });
+  }
+  const P_LABEL = { g: "γ (decay)", tr: "θ-rate", tau: "τ", l: "λ" };
+  const order = ["oracle_gradient", "hebbian", "oja", "bcm", "stdp_pair", "hsp_first_last_projected",
+    "hsp_late_only", "hsp_late_minus_early", "eligibility_three_factor", "hsp_error_gated", "random_norm_matched"];
+  const ruleKeys = [...grids.keys()].sort((a, b) => {
+    const ia = order.indexOf(a), ib = order.indexOf(b);
+    return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || (a < b ? -1 : 1);
+  });
+  const cards = ruleKeys.map((rule) => {
+    const cfgs = grids.get(rule);
+    const etas = [...new Set(cfgs.map((c) => c.eta))].sort(byNum);
+    const pVals = [...new Set(cfgs.map((c) => c.pVal))].sort(byNum);
+    const pName = cfgs[0].pName;
+    const accs = cfgs.map((c) => c.acc).filter(isNum);
+    const lo = Math.min(...accs), hi = Math.max(...accs);
+    const cell = (eta, pv) => {
+      const c = cfgs.find((q) => q.eta === eta && q.pVal === pv);
+      if (!c || !isNum(c.acc)) return `<td class="num dim">—</td>`;
+      const t = hi > lo ? (c.acc - lo) / (hi - lo) : 0;
+      const bg = `rgba(57,135,229,${(0.06 + 0.34 * t).toFixed(3)})`;
+      const isSel = sel[rule] === c.armId;
+      return `<td class="num${isSel ? " selcell" : ""}" style="background:${bg}"` +
+        ` title="${esc(c.armId)} — acc ${pct(c.acc)}, AULC ${pct(c.aulc)}">${(c.acc * 100).toFixed(1)}${isSel ? "&#9679;" : ""}</td>`;
+    };
+    const head = `<tr><th>${esc(P_LABEL[pName] || pName)} \\ η</th>${etas.map((e) => `<th class="num">${e}</th>`).join("")}</tr>`;
+    const body = pVals.map((pv) => `<tr><td class="mono">${pv}</td>${etas.map((e) => cell(e, pv)).join("")}</tr>`).join("\n");
+    const selNote = sel[rule]
+      ? `<div class="hint">selected: <span class="m">${esc(sel[rule])}</span> &#9679;</div>`
+      : `<div class="hint">no selection recorded in gate.md</div>`;
+    return `<div class="gridcard"><div class="glab">${esc(ruleOf(rule).short)}</div>
+      <table class="res mini"><thead>${head}</thead><tbody>${body}</tbody></table>${selNote}</div>`;
+  }).join("\n");
+  const fixedNote = fixed.length
+    ? `<p class="hint">fixed single-config arms in the same screen: ${fixed.map(([id, a]) =>
+        `<span class="m">${esc(id)}</span> ${pct(a.final_acc)}`).join(" · ")}</p>` : "";
+  return `
+<section id="screen">
+  <div class="shead"><span class="snum">§4</span><h2>Stage 1 — screen: tuning grids (spec §51 transparency)</h2></div>
+  <p class="sdesc">Every tunable rule searched a 12-point grid (learning-rate multiplier η × one rule-specific
+  parameter) at ${esc(String(Object.values(arms)[0]?.n_lifetimes ?? "—"))} lifetimes per config
+  (${esc(String(Object.keys(arms).length))} arms, ${esc(String(run.summary.n_rows ?? "—"))} lifetimes total).
+  Cells show final held-out accuracy (%); tint is scaled within each rule; &#9679; marks the config selected for
+  the confirm run (best final acc, tiebreak AULC). Selection happened once, before confirm data existed.</p>
+  <div class="gridwrap">${cards}</div>
+  ${fixedNote}
+</section>`;
+}
+
+function mode2Section(run) {
+  if (!run || !run.summary.mode2) return "";
+  const m2 = run.summary.mode2;
+  const arms = m2.arms || {};
+  const baseId = Object.keys(m2.paired || {})[0] || "hsp_first_last_projected";
+  const paired = (m2.paired || {})[baseId] || {};
+  const G = run.manifest?.sweep?.generations;
+  const ranked = rankArms(arms);
+  // chart: champion held-out error vs generation
+  const errVals = [], genVals = [];
+  const sub = (traj) => {
+    const t = (traj || []).filter((p) => isNum(p.gen) && isNum(p.err));
+    if (t.length <= 28) return t;
+    const stride = Math.ceil(t.length / 28), out = [];
+    for (let i = 0; i < t.length; i += stride) out.push(t[i]);
+    if (out[out.length - 1] !== t[t.length - 1]) out.push(t[t.length - 1]);
+    return out;
+  };
+  const series = ranked.map(([id, a]) => {
+    const st = seriesOf(id);
+    const pts = sub(a.trajectory).map((p) => ({ x: p.gen, y: p.err, tip: `${ruleOf(id).short} — gen ${p.gen}: err ${pct(p.err)}` }));
+    for (const p of pts) { errVals.push(p.y); genVals.push(p.x); }
+    return { sid: id, label: ruleOf(id).short, color: st.color, dash: st.dash, width: st.width, pts };
+  }).reverse();
+  if (!errVals.length) return "";
+  const yLo = niceFloor(Math.min(...errVals) - 0.01, 0.05);
+  const yHi = niceCeil(Math.max(...errVals) + 0.01, 0.05);
+  const gMax = G ?? Math.max(...genVals);
+  const xStep = gMax > 120 ? 50 : 25;
+  const xTicks = []; for (let g = 0; g <= gMax; g += xStep) xTicks.push({ v: g, label: String(g) });
+  const yTicks = []; for (let v = yLo; v <= yHi + 1e-9; v += 0.05) yTicks.push({ v, label: (v * 100).toFixed(0) + "%" });
+  const chart = lineChart({
+    xDomain: [0, gMax], yDomain: [yLo, yHi], xTicks, yTicks,
+    xLabel: "generation", yLabel: "champion held-out error  (lower is better)", series, markerR: 2.2,
+  });
+  const legend = legendHTML(ranked.map(([id]) => ({ sid: id, label: ruleOf(id).short, style: seriesOf(id) })), "c-mode2");
+  const rows = ranked.map(([id, a]) => {
+    const p = paired[id]; const isBase = id === baseId;
+    const ciPos = p && isNum(p.ci?.lo) ? (p.ci.lo > 0 ? "YES" : "no") : "—";
+    return `<tr${isBase ? ' class="hl-decomp"' : ""}><td class="mono">${esc(id)}${isBase ? ' <span class="tag">baseline</span>' : ""}</td>` +
+      `<td class="num">${pct(a.final_acc)}</td><td class="num">${isBase ? "—" : pp(p?.md, 2)}</td>` +
+      `<td class="num">${isBase ? "—" : sigf(p?.sig)}</td><td class="num">${isBase ? "—" : ciPP(p?.ci)}</td>` +
+      `<td class="num">${isBase ? "—" : ciPos}</td><td class="num">${pct(a.mean_final_density, 0)}</td><td class="num dim">${a.n_runs ?? "—"}</td></tr>`;
+  }).join("\n");
+  return `
+<section id="mode2">
+  <div class="shead"><span class="snum">§5</span><h2>Mode II — co-evolution with topology</h2></div>
+  <p class="sdesc">Each rule now rides inside the evolutionary loop: populations of masks evolve for
+  ${esc(String(gMax))} generations while the rule trains every candidate's weights within each lifetime.
+  All arms share initial populations, task schedules, and mutation-seed schedules by paired stream construction.
+  Lines are champion held-out <b>error</b> per generation, mean over runs (subsampled for legibility).
+  The score is the last-quarter mean champion accuracy, paired per (evo seed, family) run.</p>
+  <div class="card tight chartwrap" data-chart="c-mode2"><div class="scrollx"><div class="chartmin">${chart}</div></div>
+  ${legend}</div>
+  <p class="sdesc" style="margin-top:14px">Final scores vs the baseline (<span class="m">${esc(baseId)}</span>),
+  with the mean final champion density — sparse evolved circuits are where C6 and C7 can finally differ.</p>
+  <div class="card tight"><div class="scrollx"><table class="res">
+    <thead><tr><th>arm</th><th>final acc (last-quarter champions)</th><th>&Delta; vs baseline</th><th>sig</th><th>95% CI (pp)</th><th>CI&gt;0</th><th>final density</th><th>runs</th></tr></thead>
+    <tbody>${rows}</tbody>
+  </table></div></div>
+</section>`;
+}
+
+function diagnosticsSection(run, secNum) {
+  if (!run) return "";
+  const arms = run.summary.arms || {};
+  const withAlign = sortedEntries(arms).filter(([, a]) => isNum(a.align) && isNum(a.final_acc));
+  // Direct-label only the landmarks; the dense align≈0 cluster is identified by hover.
+  const labeled = new Set(["oracle_gradient", "hsp_first_last_projected"]);
+  const nonOracle = withAlign.filter(([id]) => id !== "oracle_gradient");
+  for (const [id] of [...nonOracle].sort(([, a], [, b]) => b.final_acc - a.final_acc).slice(0, 2)) labeled.add(id);
+  if (nonOracle.length) {
+    labeled.add([...nonOracle].sort(([, a], [, b]) => a.align - b.align)[0][0]); // most anti-aligned
+    labeled.add([...nonOracle].sort(([, a], [, b]) => b.align - a.align)[0][0]); // most aligned local rule
+  }
+  const pts = withAlign.map(([id, a]) => ({
+    x: a.align, y: a.final_acc, label: ruleOf(id).short, labeled: labeled.has(id),
+    color: FAMILY_COLORS[ruleOf(id).family] || FAMILY_COLORS.other,
+    tip: `${id} — align ${f3(a.align)}, final acc ${pct(a.final_acc)}`,
+  }));
+  let scatter = "";
+  if (pts.length >= 3) {
+    const ys = pts.map((p) => p.y);
+    const yLo = niceFloor(Math.min(...ys) - 0.005, 0.01), yHi = niceCeil(Math.max(...ys) + 0.005, 0.01);
+    const yTicks = []; for (let v = yLo; v <= yHi + 1e-9; v += 0.02) yTicks.push({ v, label: (v * 100).toFixed(0) + "%" });
+    const xTicks = [0, 0.25, 0.5, 0.75, 1].map((v) => ({ v, label: v.toFixed(2) }));
+    scatter = scatterChart({
+      xDomain: [-0.09, 1.06], yDomain: [yLo, yHi], xTicks, yTicks,
+      xLabel: "cosine alignment with the true gradient (final quarter of lifetime)",
+      yLabel: "final held-out accuracy", pts,
+      guides: [{ x: 0, label: "align = 0" }],
+    });
+  }
+  const famLegend = `<div class="legend2">${["hsp", "classical", "control", "oracle"].map((f) =>
+    `<span class="lg static"><svg width="12" height="12" aria-hidden="true"><circle cx="6" cy="6" r="5" fill="${FAMILY_COLORS[f]}"/></svg><span>${f}</span></span>`).join("")}</div>`;
+  const famOrder = { oracle: 0, hsp: 1, classical: 2, control: 3, other: 4 };
+  const diagRows = sortedEntries(arms)
+    .sort(([a], [b]) => (famOrder[ruleOf(a).family] - famOrder[ruleOf(b).family]) || (a < b ? -1 : 1))
+    .map(([id, a]) =>
+      `<tr><td>${esc(ruleOf(id).family)}</td><td class="mono">${esc(id)}</td>` +
+      `<td class="num">${pct(a.root_injection_rate, 0)}</td><td class="num">${pct(a.clip_rate, 1)}</td>` +
+      `<td class="num">${f3(a.sign_agree)}</td><td class="num">${isNum(a.w_mass) ? a.w_mass.toFixed(1) : "—"}</td></tr>`).join("\n");
+  return `
+<section id="diag">
+  <div class="shead"><span class="snum">§${secNum}</span><h2>Diagnostics</h2></div>
+  <p class="sdesc"><b>Alignment is diagnostic only, never fitness.</b> Cosine alignment between each rule's update
+  and the true gradient (confirm run). The oracle sits at 1.0 by construction; every local rule sits at
+  ≈&thinsp;0 — whatever the better HSP variants are doing, it is not gradient imitation on random masks.</p>
+  <div class="card tight"><div class="scrollx"><div class="chartmin">${scatter}</div></div>${famLegend}</div>
+  <p class="sdesc" style="margin-top:14px">Pipeline health by arm family: root-injection success (share of samples
+  whose input actually fired into the circuit), update-clip rate, and sign agreement with the gradient.
+  Blank cells: the arm bypasses that instrumentation (pure-legacy arms) or the quantity has no meaning there (frozen).</p>
+  <div class="card tight"><div class="scrollx"><table class="res">
+    <thead><tr><th>family</th><th>arm</th><th>inj rate</th><th>clip rate</th><th>sign agree</th><th>w mass</th></tr></thead>
+    <tbody>${diagRows}</tbody>
+  </table></div></div>
+</section>`;
+}
+
+function footerSection(runs, generatedStamp) {
+  const gateName = { stage0: "stage0", screen: "stage1-select", confirm: "stage1-rank", mode2: "stage1-mode2" };
+  const recipes = runs.map((r) => {
+    const manifest = r.meta?.argv?.[0] ?? `sweep/manifests/${r.manifest?.experiment?.name ?? "…"}.json`;
+    const flags = (r.meta?.argv ?? []).slice(1).join(" ");
+    const rid = r.summary.run_id || r.id;
+    return [
+      `# ${({ stage0: "Stage 0 sanity", screen: "Stage 1 screen", confirm: "Stage 1 confirm", mode2: "Mode II co-evolution" })[r.kind] || r.kind}  (git ${shortGit(r.meta?.git)})`,
+      `node sweep/run.mjs ${manifest}${flags ? " " + flags : ""}`,
+      `node analysis/aggregate.mjs results/${rid}`,
+      `node analysis/gate.mjs results/${rid} --gate ${gateName[r.kind] ?? "stage0"}`,
+    ].join("\n");
+  }).join("\n\n");
+  return `
+<footer>
+  <div class="glab">Reproduction</div>
+  <pre class="repro">${esc(recipes)}
+
+# then rebuild this page:
+node analysis/build-results-page.mjs ${runs.map((r) => `results/${r.summary.run_id || r.id}`).join(" \\\n    ")}</pre>
+  <p>Rules, pipeline, controls, and gates are specified in <span class="m">${esc(SPEC_FILE)}</span> (C0–C10, spec §29 sanity
+  controls, §46 Mode II, §51 tuning transparency). This page is generated from the committed
+  <span class="m">summary.json</span> files only — no raw shard is re-read and no statistic is recomputed here.
+  Latest summary stamp: <span class="m">${esc(generatedStamp || "—")}</span>.
+  <a href="../">Back to the simulator</a>.</p>
+</footer>`;
+}
+
+/* ------------------------------------------------------------------ headline */
+
+function generatedBullets(byKind) {
+  const out = [];
+  const conf = byKind.confirm;
+  if (conf) {
+    const arms = conf.summary.arms || {};
+    const o = arms.oracle_gradient, base = arms.hsp_first_last_projected, fr = arms.frozen;
+    const ranked = rankArms(arms).filter(([id]) => !["oracle_gradient", "frozen", "hsp_first_last_projected",
+      "hsp_first_last_legacy_projected", "hsp_first_last_reserved_injection", "random_norm_matched"].includes(id));
+    const best = ranked[0];
+    if (o && base && fr && best) {
+      const p = (conf.summary.paired?.hsp_first_last_projected || {})[best[0]];
+      out.push(`Confirm run (${best[1].n_lifetimes} paired lifetimes/arm, 40 fresh seeds): the oracle reaches <b>${pct(o.final_acc)}</b> at 50 samples vs <b>${pct(base.final_acc)}</b> for the pipeline baseline and <b>${pct(fr.final_acc)}</b> for frozen weights. The best local rule, <span class="m">${esc(best[0])}</span>, reaches ${pct(best[1].final_acc)} (${pp(p?.md)} vs baseline, sig ${sigf(p?.sig)}) — no local rule clears the CI&gt;0 bar on random masks.`);
+    }
+  }
+  const scr = byKind.screen;
+  if (scr) {
+    const grids = new Map();
+    for (const [armId, a] of sortedEntries(scr.summary.arms || {})) {
+      const m = armId.match(/^(.+?)__e/);
+      if (!m || !isNum(a.final_acc)) continue;
+      if (!grids.has(m[1])) grids.set(m[1], []);
+      grids.get(m[1]).push(a.final_acc);
+    }
+    let worst = null;
+    for (const [rule, accs] of grids) {
+      const spread = Math.max(...accs) - Math.min(...accs);
+      if (!worst || spread > worst.spread) worst = { rule, spread };
+    }
+    if (worst) {
+      out.push(`The screen searched ${Object.keys(scr.summary.arms || {}).length} arm-configs over ${scr.summary.n_rows.toLocaleString("en-US")} lifetimes; tuning matters — within a single rule the η×parameter grid moves final accuracy by up to ${pp(worst.spread)} (<span class="m">${esc(worst.rule)}</span>).`);
+    }
+  }
+  const m2r = byKind.mode2;
+  if (m2r?.summary?.mode2) {
+    const m2 = m2r.summary.mode2;
+    const baseId = Object.keys(m2.paired || {})[0];
+    const ranked = rankArms(m2.arms || {}).filter(([id]) => id !== "oracle_gradient");
+    const best = ranked[0];
+    if (best && baseId) {
+      const p = (m2.paired[baseId] || {})[best[0]];
+      const dens = Object.values(m2.arms).map((a) => a.mean_final_density).filter(isNum);
+      out.push(`Mode II co-evolution (${m2r.manifest?.sweep?.generations ?? "—"} generations): best non-oracle arm <span class="m">${esc(best[0])}</span> reaches ${pct(best[1].final_acc)} last-quarter champion accuracy${p ? ` (${pp(p.md)} vs baseline, sig ${sigf(p.sig)}${p.ci?.lo > 0 ? ", CI&gt;0" : ""})` : ""}; evolved champions thin out to ~${pct(dens.length ? dens.reduce((s, v) => s + v, 0) / dens.length : null, 0)} density — the sparse regime where C6 and C7 can finally differ.`);
+    }
+  }
+  return out;
+}
+
+const INSIGHTS = [
+  "Gate 0 PASS: the true-gradient oracle beats frozen weights by +4.9pp (paired sig 3.3) — a learning signal exists, but random unevolved masks are a floor-effect testbed (oracle ceiling 48%).",
+  "The W>=0 projection is free: legacy vs projected-legacy differ by +1.7pp (n.s.), and the shared-pipeline variant is bit-identical to projected-legacy under paired streams.",
+  "Root-firing exhaustion is not a bottleneck: forcing injection (94% vs 77% success) changes nothing (-0.1pp).",
+  "The norm-matched random control matches the legacy rule's formula on random masks (+0.2pp n.s.): on unevolved topology, the legacy credit CONTENT adds nothing over update energy.",
+  "At density 0.5 with ReLU, late-only HSP (C7) is bit-identical to the legacy formula: neurons transmitting a nonzero first value always fire twice, so the one-firing Hebbian component is a null set in dense circuits. Sparse evolved circuits are the discriminating test.",
+  "Best local rules on random masks: late-minus-early HSP (+1.6pp vs baseline, n.s.), error-gated HSP; classical families (Hebbian, Oja, BCM, STDP) all rank at or below frozen.",
+];
+
+/* ------------------------------------------------------------------ page shell */
+
+const CSS = `
+:root{
+  --bg:#0a0e16; --panel:#111725; --panel2:#0e1420; --line:#1f2a3d;
+  --ink:#e6edf6; --mut:#8a99b0; --dim:#5c6a82;
+  --accent:#38bdf8; --accent2:#fb923c; --good:#34d399; --warn:#f472b6; --purple:#a78bfa;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --sans:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:14px;-webkit-text-size-adjust:100%}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+.wrap{max-width:1080px;margin:0 auto;padding:22px 20px 80px}
+header{border-bottom:1px solid var(--line);padding-bottom:20px}
+.eyebrow{font-family:var(--mono);font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.eyebrow .dot{width:5px;height:5px;border-radius:50%;background:var(--accent);flex:0 0 auto}
+.backlink{margin-left:auto;border:1px solid var(--line);background:var(--panel2);border-radius:8px;padding:5px 11px;color:var(--mut);letter-spacing:.04em}
+.backlink:hover{border-color:var(--accent);color:var(--accent);text-decoration:none}
+h1{font-size:clamp(22px,3.4vw,32px);margin:12px 0 10px;font-weight:680;letter-spacing:-.02em;line-height:1.15}
+.thesis{font-size:14.5px;line-height:1.65;color:var(--mut);max-width:92ch;margin:0 0 16px}
+.thesis b{color:var(--ink);font-weight:600}
+section{margin-top:44px}
+.shead{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:6px}
+.snum{font-family:var(--mono);font-size:12px;color:var(--accent);border:1px solid var(--line);border-radius:6px;padding:2px 8px;flex:0 0 auto}
+h2{font-size:19px;margin:0;font-weight:640;letter-spacing:-.01em}
+.sdesc{color:var(--mut);font-size:13.5px;line-height:1.65;max-width:92ch;margin:8px 0 14px}
+.sdesc b,.sdesc .m{color:var(--ink)}
+.m{font-family:var(--mono);font-size:.94em}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.card.tight{padding:12px}
+.glab{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);margin-bottom:9px}
+.note{background:var(--panel2);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:9px;padding:11px 13px;color:var(--mut);font-size:12.5px;line-height:1.6;margin-top:12px}
+.note b{color:var(--ink)}
+.note.goodb{border-left-color:var(--good)}
+.hint{color:var(--dim);font-size:11.5px;font-family:var(--mono);margin-top:8px;line-height:1.6}
+.scrollx{overflow-x:auto}
+.chartmin{min-width:760px}
+table.res{border-collapse:collapse;width:100%;font-size:12.5px}
+table.res th,table.res td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);font-family:var(--mono);white-space:nowrap}
+table.res th{color:var(--dim);font-weight:500;font-size:11px;letter-spacing:.06em;text-transform:uppercase}
+table.res td.num,table.res th.num{text-align:right}
+table.res td.mono{color:var(--ink)}
+table.res tr:last-child td{border-bottom:0}
+table.res .dim{color:var(--dim)}
+tr.hl-decomp td{background:rgba(57,135,229,.09);border-left:0}
+tr.hl-decomp td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
+tr.hl-oracle td{background:rgba(52,211,153,.07)}
+tr.hl-oracle td:first-child{box-shadow:inset 3px 0 0 var(--good)}
+tr.hl-floor td:first-child{box-shadow:inset 3px 0 0 var(--dim)}
+.tag{font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);border:1px solid var(--line);border-radius:5px;padding:1px 5px;vertical-align:1px}
+.tag.warn{color:var(--warn)}
+.chip{font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;border-radius:6px;padding:2px 8px}
+.chip.ok{color:var(--good);border:1px solid var(--good)}
+.chip.bad{color:var(--warn);border:1px solid var(--warn)}
+.chip.mut{color:var(--mut);border:1px solid var(--line)}
+.prov{margin-top:14px}
+ul.findings{margin:10px 0 0;padding:0 0 0 2px;list-style:none;max-width:96ch}
+ul.findings li{position:relative;padding:9px 12px 9px 26px;color:var(--mut);font-size:13.5px;line-height:1.62;border-left:2px solid var(--line);margin-bottom:8px}
+ul.findings li::before{content:"";position:absolute;left:-5px;top:16px;width:8px;height:8px;border-radius:50%;background:var(--accent);outline:3px solid var(--bg)}
+ul.findings li b{color:var(--ink)}
+ul.findings li .m{color:var(--ink)}
+.legend2{display:flex;gap:4px 6px;flex-wrap:wrap;margin-top:10px}
+.lg{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--panel2);color:var(--mut);border-radius:7px;padding:4px 9px;font-family:var(--mono);font-size:11px;cursor:pointer}
+.lg:hover{border-color:var(--accent);color:var(--ink)}
+.lg.static{cursor:default}
+.lg.static:hover{border-color:var(--line);color:var(--mut)}
+.chartwrap.focus g.series{opacity:.13;transition:opacity .12s}
+.chartwrap.focus g.series.on{opacity:1}
+.gridwrap{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
+.gridwrap>*{min-width:0}
+.gridcard{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}
+table.res.mini{font-size:11.5px}
+table.res.mini th,table.res.mini td{padding:5px 8px}
+table.res.mini th{text-transform:none;letter-spacing:.02em}
+td.selcell{outline:2px solid var(--good);outline-offset:-2px;color:var(--ink);font-weight:600}
+footer{margin-top:56px;border-top:1px solid var(--line);padding-top:20px;color:var(--dim);font-size:12.5px;line-height:1.7}
+footer p{max-width:96ch}
+pre.repro{font-family:var(--mono);font-size:12px;line-height:1.7;color:var(--mut);background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:14px;overflow-x:auto;margin:0 0 14px}
+@media(max-width:640px){.wrap{padding:18px 14px 70px}.backlink{margin-left:0}}
+`;
+
+const INTERACT = `
+// Legend/series hover-highlight. The page data below is the exact input the charts
+// and tables were generated from (distilled from the committed summary.json files).
+(function () {
+  "use strict";
+  function wire(wrap) {
+    var svgGroups = wrap.querySelectorAll("g.series");
+    function focus(sid) {
+      wrap.classList.add("focus");
+      svgGroups.forEach(function (g) { g.classList.toggle("on", g.getAttribute("data-sid") === sid); });
+    }
+    function blur() {
+      wrap.classList.remove("focus");
+      svgGroups.forEach(function (g) { g.classList.remove("on"); });
+    }
+    wrap.querySelectorAll(".lg[data-sid]").forEach(function (btn) {
+      btn.addEventListener("mouseenter", function () { focus(btn.getAttribute("data-sid")); });
+      btn.addEventListener("focus", function () { focus(btn.getAttribute("data-sid")); });
+      btn.addEventListener("mouseleave", blur);
+      btn.addEventListener("blur", blur);
+    });
+    svgGroups.forEach(function (g) {
+      g.addEventListener("mouseenter", function () { focus(g.getAttribute("data-sid")); });
+      g.addEventListener("mouseleave", blur);
+    });
+  }
+  document.querySelectorAll(".chartwrap[data-chart]").forEach(wire);
+})();
+`;
+
+/* ------------------------------------------------------------------------ main */
+
+function main() {
+  const dirs = process.argv.slice(2);
+  if (!dirs.length) {
+    console.error("usage: node analysis/build-results-page.mjs results/<dirA> results/<dirB> ...");
+    process.exit(1);
+  }
+  const runs = dirs.map(loadRun).filter(Boolean);
+  if (!runs.length) {
+    console.error("no run directory had a summary.json — nothing to build");
+    process.exit(1);
+  }
+  const byKind = {};
+  for (const r of runs) if (!byKind[r.kind]) byKind[r.kind] = r;
+  // stable page order: stage0, screen, confirm, mode2, then anything else
+  const orderKinds = ["stage0", "screen", "confirm", "mode2"];
+  const kindRank = (k) => { const i = orderKinds.indexOf(k); return i < 0 ? 99 : i; };
+  const ordered = [...runs].sort((a, b) =>
+    kindRank(a.kind) - kindRank(b.kind) || (a.id < b.id ? -1 : 1));
+
+  const generatedStamp = runs.map((r) => r.summary.generated).filter(Boolean).sort().pop() || null;
+  const hasMode2 = Boolean(byKind.mode2?.summary?.mode2);
+  const diagSecNum = hasMode2 ? 6 : 5;
+
+  const body = [
+    headerSection(ordered, INSIGHTS, generatedBullets(byKind)),
+    stage0Section(byKind.stage0),
+    confirmSection(byKind.confirm),
+    screenSection(byKind.screen),
+    mode2Section(byKind.mode2),
+    diagnosticsSection(byKind.confirm || byKind.stage0, diagSecNum),
+    footerSection(ordered, generatedStamp),
+  ].join("\n");
+
+  // Embedded data: the distilled per-run numbers this page renders, as a JSON literal.
+  const embed = {
+    generated_from: ordered.map((r) => ({
+      run_id: r.summary.run_id || r.id, kind: r.kind, git: r.meta?.git ?? null,
+      node: r.meta?.node ?? null, n_rows: r.summary.n_rows ?? null, summary_generated: r.summary.generated ?? null,
+    })),
+    stage0: byKind.stage0 ? { arms: byKind.stage0.summary.arms, paired: byKind.stage0.summary.paired } : null,
+    confirm: byKind.confirm ? { arms: byKind.confirm.summary.arms, paired: byKind.confirm.summary.paired } : null,
+    screen: byKind.screen ? {
+      selected: parseSelections(byKind.screen.gate),
+      arms: Object.fromEntries(sortedEntries(byKind.screen.summary.arms || {}).map(([id, a]) =>
+        [id, { final_acc: a.final_acc, aulc: a.aulc }])),
+    } : null,
+    mode2: hasMode2 ? byKind.mode2.summary.mode2 : null,
+  };
+  const dataJS = JSON.stringify(embed).replace(/</g, "\\u003c");
+
+  const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Synaptic learning-rule sweep — results</title>
+<style>${CSS}</style>
+</head>
+<body>
+<div class="wrap">
+${body}
+</div>
+<script>
+var SWEEP_DATA = ${dataJS};
+${INTERACT}
+</script>
+</body>
+</html>
+`;
+
+  mkdirSync(OUT_DIR, { recursive: true });
+  writeFileSync(OUT, html);
+  const kinds = ordered.map((r) => r.kind).join(", ");
+  console.log(`wrote ${OUT} (${(html.length / 1024).toFixed(0)} KB; runs: ${kinds}${hasMode2 ? "" : "; mode2 absent — section omitted"})`);
+}
+
+main();

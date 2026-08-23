@@ -83,18 +83,97 @@ export function summarize(rows, manifest, { baselines = ["hsp_first_last_project
   return { arms, paired };
 }
 
+export async function loadShardsBySuffix(runDir, suffix) {
+  const rawDir = join(runDir, "raw");
+  const rows = [];
+  for (const f of readdirSync(rawDir)) {
+    if (!f.endsWith(suffix)) continue;
+    for await (const row of readShard(join(rawDir, f))) rows.push(row);
+  }
+  return rows;
+}
+
+/* Mode II summary. Pre-registered final score per (arm, evo_seed, family) run: mean
+ * champion held-out error over the logged generations in the LAST QUARTER of the run —
+ * the per-generation champ_err is a single fresh-task 256-point measure and too noisy
+ * alone. Paired blocks pair runs at (evo_seed, family). */
+export function summarizeMode2(genRows, champRows, manifest,
+  { baselines = ["hsp_first_last_projected", "hsp_first_last"] } = {}) {
+  const seed = manifest?.experiment?.seed ?? 1;
+  const G = manifest.sweep.generations;
+  const lastQ = G * 0.75;
+  const byArm = new Map();
+  for (const r of genRows) {
+    if (!byArm.has(r.arm_id)) byArm.set(r.arm_id, []);
+    byArm.get(r.arm_id).push(r);
+  }
+  const runKey = (r) => `${r.evo_seed}/${r.family}`;
+  const arms = {};
+  const scoreByArm = new Map(); // armId -> Map(runKey -> score)
+  for (const [armId, list] of byArm) {
+    const byGen = new Map();
+    const byRun = new Map();
+    for (const r of list) {
+      if (!byGen.has(r.gen)) byGen.set(r.gen, []);
+      byGen.get(r.gen).push(r.champ_err);
+      if (r.gen >= lastQ) {
+        if (!byRun.has(runKey(r))) byRun.set(runKey(r), []);
+        byRun.get(runKey(r)).push(r.champ_err);
+      }
+    }
+    const scores = new Map();
+    for (const [k, v] of byRun) scores.set(k, mean(v));
+    scoreByArm.set(armId, scores);
+    const finals = [...scores.values()];
+    arms[armId] = {
+      rule_id: list[0]?.rule_id,
+      n_runs: byRun.size,
+      trajectory: [...byGen.entries()].sort((a, b) => a[0] - b[0])
+        .map(([gen, errs]) => ({ gen, err: mean(errs) })),
+      final_score_err: mean(finals),
+      final_acc: 1 - mean(finals),
+      mean_final_density: mean(champRows.filter((c) => c.arm_id === armId)
+        .map((c) => { let n = 0; for (const row of c.M) for (const v of row) if (v !== 0) n++;
+          return n / (c.M.length * c.M.length); })),
+    };
+  }
+  const paired = {};
+  for (const base of baselines) {
+    const baseScores = scoreByArm.get(base);
+    if (!baseScores) continue;
+    paired[base] = {};
+    for (const [armId, scores] of scoreByArm) {
+      if (armId === base) continue;
+      const a = [], b = [];
+      for (const [k, v] of scores) {
+        if (!baseScores.has(k)) continue;
+        a.push(1 - v); b.push(1 - baseScores.get(k)); // accuracy space, higher better
+      }
+      if (a.length < 2) continue;
+      const pd = pairedDelta(a, b);
+      const ci = bootstrapCI(a.map((v, i) => v - b[i]), { seed });
+      paired[base][armId] = { ...pd, ci };
+    }
+  }
+  return { mode2: { arms, paired } };
+}
+
 async function main() {
   const runDir = resolve(process.argv[2]);
   const manifest = JSON.parse(readFileSync(join(runDir, "manifest.resolved.json"), "utf8"));
-  const rows = await loadLifetimes(runDir);
-  const summary = {
-    run_id: manifest.run_id,
-    generated: new Date().toISOString(),
-    n_rows: rows.length,
-    ...summarize(rows, manifest),
-  };
+  let summary;
+  if (manifest.sweep.mode === "co_evolution") {
+    const genRows = await loadShardsBySuffix(runDir, ".generations.jsonl.gz");
+    const champRows = await loadShardsBySuffix(runDir, ".champions.jsonl.gz");
+    summary = { run_id: manifest.run_id, generated: new Date().toISOString(),
+      n_rows: genRows.length, ...summarizeMode2(genRows, champRows, manifest) };
+  } else {
+    const rows = await loadLifetimes(runDir);
+    summary = { run_id: manifest.run_id, generated: new Date().toISOString(),
+      n_rows: rows.length, ...summarize(rows, manifest) };
+  }
   writeFileSync(join(runDir, "summary.json"), JSON.stringify(summary, null, 2));
-  console.log(`wrote ${join(runDir, "summary.json")} (${rows.length} lifetimes)`);
+  console.log(`wrote ${join(runDir, "summary.json")} (${summary.n_rows} rows)`);
 }
 
 if (process.argv[1] && resolve(process.argv[1]).endsWith("aggregate.mjs")) {

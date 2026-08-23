@@ -1,0 +1,12 @@
+{
+  "run_id": "20260823_stage1_mode2_9e7e12adaf627822",
+  "git": "b53715967dabc1ec2d7f8fbb9f00aeb9966f5bc2",
+  "gitDirty": true,
+  "node": "v22.22.1",
+  "started": "2026-08-23T07:30:30.447Z",
+  "argv": [
+    "sweep/manifests/stage1_mode2.json",
+    "--workers",
+    "3"
+  ]
+}
