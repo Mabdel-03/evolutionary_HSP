@@ -250,3 +250,36 @@ search grows a hidden population.
 
 Everything except neurons, initial density and seed applies to the next generation
 without restarting, and each change leaves an orange tick on the plots.
+
+## 11. The learning-rule sweep (added 2026-08-23)
+
+Everything above described a simulator with exactly one plasticity rule. The page now
+carries a **learning rule** chooser and a **development** toggle row, backed by
+`synaptic_learning_rules_implementation_spec.md` — a sweep asking which local rules and
+developmental mechanisms actually improve within-lifetime learning. The architecture
+notes live in [README.md](README.md); the running results at
+[/mahmoud/evo-sim/results/](https://54.160.228.98/mahmoud/evo-sim/results/).
+
+Three facts to keep straight when reading either page:
+
+**The default is untouched.** `legacy` dispatches to the *verbatim* original `train()` —
+same arithmetic, same RNG consumption, certified bit-exact by a 1,080-lifetime replay
+suite against the pristine `upstream-v3` tag. Every published number on these pages still
+reproduces.
+
+**The legacy rule's "quirk" is a mechanism.** The original code never floors weights at
+zero, so learning can drive a magnitude negative — an untracked sign flip against the
+mask. On random masks that is harmless (projecting it away costs ~1.7pp, n.s.). Under
+co-evolution it is *most of the performance*: the exact-legacy rule reaches 73.7%
+champion accuracy, +13.3pp over the identical formula with a W≥0 floor, statistically
+tied with the true-gradient oracle. Within-lifetime sign flips effectively let a fixed
+mask learn its signs, and evolution builds circuits that exploit exactly that.
+
+**Learning rules and evolution are one system.** The transfer matrix (retrain every
+champion under every rule) shows legacy-evolved topologies are specialized teaching
+circuits (+5.5pp self-advantage), oracle-evolved ones are pure function approximators
+that collapse under legacy (47.5%, below frozen-evolved masks), and error-gated HSP
+evolves the most rule-general wiring. Meanwhile the developmental modules — competition,
+budgets, pruning, takeover, critical periods — are flat on fixed masks and mildly
+*negative* under co-evolution at spec defaults: the outer loop already does the
+structural search, which is §8's α-protection lesson wearing a new coat.
