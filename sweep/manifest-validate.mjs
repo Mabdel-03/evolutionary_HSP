@@ -1,0 +1,78 @@
+/* Manifest validator (spec §44 + runner-specific checks). JSON manifests only — the
+ * spec's YAML examples transcribe 1:1 and a YAML parser would be this repo's first
+ * dependency. Every rule is a named check; run.mjs refuses to start on errors. */
+import { RULES } from "../src/plasticity/rules.js";
+
+const LEGACY_IDS = ["hsp_first_last", "hsp_first_last_legacy_projected"];
+
+export function knownRuleIds() {
+  return [...Object.keys(RULES), ...LEGACY_IDS];
+}
+
+export function validate(manifest) {
+  const errors = [], warnings = [];
+  const err = (m) => errors.push(m);
+  const warn = (m) => warnings.push(m);
+
+  const ex = manifest.experiment, sim = manifest.simulation, sw = manifest.sweep;
+  if (!ex?.name) err("experiment.name missing");
+  if (!Number.isInteger(ex?.seed)) err("experiment.seed must be an integer");
+  if (!sim) err("simulation block missing");
+  if (!sw) err("sweep block missing");
+  if (errors.length) return { ok: false, errors, warnings };
+
+  if (sim.neurons < 4) err("simulation.neurons must be >= 4 (fixed roles use 0..3)");
+  if (!(sim.initial_density > 0 && sim.initial_density <= 1)) err("simulation.initial_density out of (0,1]");
+  if (sim.dales_law && !sim.signed_mask) err("dales_law requires signed_mask");
+  if (!Array.isArray(sim.task_families) || sim.task_families.length === 0)
+    err("simulation.task_families must be a non-empty array");
+  for (const f of sim.task_families ?? []) {
+    if (!["half", "wedge", "nwedge", "teacher", "xor"].includes(f)) err(`unknown task family: ${f}`);
+    if (f === "xor") warn("quadrants/xor must not be a sole first-stage ranking task (spec §52)");
+  }
+  if (!(sim.inner_steps >= 1)) err("simulation.inner_steps must be >= 1");
+  if (!(sim.heldout_examples >= 1)) err("simulation.heldout_examples must be >= 1");
+
+  if (sw.mode !== "fixed_mask") err(`sweep.mode ${sw.mode}: only fixed_mask implemented so far`);
+  if (!(sw.seeds >= 1)) err("sweep.seeds must be >= 1");
+  if (!Array.isArray(sw.arms) || sw.arms.length === 0) err("sweep.arms must be non-empty");
+
+  const ck = sw.checkpoints ?? [];
+  if (!ck.length) err("sweep.checkpoints must be non-empty");
+  for (let i = 1; i < ck.length; i++) if (ck[i] <= ck[i - 1]) err("sweep.checkpoints must be strictly ascending");
+  if (ck.length && ck[ck.length - 1] !== sim.inner_steps)
+    err(`last checkpoint (${ck[ck.length - 1]}) must equal inner_steps (${sim.inner_steps})`);
+
+  const known = new Set(knownRuleIds());
+  const seenArm = new Set();
+  const gridCounts = new Map(); // rule family -> count of grid arms
+  for (const arm of sw.arms ?? []) {
+    if (!arm.arm_id) { err("an arm is missing arm_id"); continue; }
+    if (seenArm.has(arm.arm_id)) err(`duplicate arm_id: ${arm.arm_id}`);
+    seenArm.add(arm.arm_id);
+    const rid = arm.rule?.id;
+    if (!known.has(rid)) err(`arm ${arm.arm_id}: unknown rule.id ${rid}`);
+    const dev = arm.development && Object.entries(arm.development).filter(([, v]) => v?.enabled);
+    if (dev?.length) {
+      if (LEGACY_IDS.includes(rid))
+        err(`arm ${arm.arm_id}: developmental modules cannot combine with the exact-legacy arms (spec §11.2)`);
+      err(`arm ${arm.arm_id}: developmental modules not implemented yet (Phase 5)`);
+    }
+    if (arm.grid_point) gridCounts.set(rid, (gridCounts.get(rid) ?? 0) + 1);
+    if (LEGACY_IDS.includes(rid)) {
+      for (const k of Object.keys(arm.rule)) {
+        if (!["id", "eta", "gamma"].includes(k))
+          err(`arm ${arm.arm_id}: legacy arm accepts only eta/gamma params, got ${k}`);
+      }
+    }
+  }
+  if (gridCounts.size > 1) {
+    const counts = [...gridCounts.values()];
+    if (new Set(counts).size !== 1)
+      err(`matched tuning budget violated (spec §30.3/§51): grid sizes ${JSON.stringify([...gridCounts.entries()])}`);
+  }
+
+  const est = sw.arms.length * sw.seeds * (sim.task_families?.length ?? 1);
+  if (est > 200000) warn(`${est} lifetimes: consider splitting the run`);
+  return { ok: errors.length === 0, errors, warnings };
+}

@@ -1,0 +1,36 @@
+{
+  "experiment": {
+    "name": "stage0_sanity",
+    "seed": 20260823,
+    "paired_randomness": true,
+    "notes": "Spec section 29 sanity controls. Gate 0: oracle beats frozen (sig>=3); random_norm_matched <= projected baseline (sig>=2); root-injection success measured; legacy vs legacy-projected vs pipeline-projected decomposition published."
+  },
+  "simulation": {
+    "neurons": 8,
+    "signed_mask": true,
+    "dales_law": false,
+    "initial_density": 0.5,
+    "nonlin": "relu",
+    "update_clip": 5,
+    "inner_steps": 50,
+    "heldout_examples": 48,
+    "task_families": ["wedge", "nwedge", "teacher"]
+  },
+  "sweep": {
+    "mode": "fixed_mask",
+    "seeds": 20,
+    "seed_block_size": 4,
+    "checkpoints": [1, 2, 5, 10, 25, 50],
+    "arms": [
+      { "arm_id": "frozen", "rule": { "id": "frozen", "eta": 0, "gamma": 0 } },
+      { "arm_id": "oracle_gradient", "rule": { "id": "oracle_gradient", "eta": 0.01, "gamma": 0 } },
+      { "arm_id": "hsp_first_last", "rule": { "id": "hsp_first_last", "eta": 0.05, "gamma": 0.01 } },
+      { "arm_id": "hsp_first_last_legacy_projected", "rule": { "id": "hsp_first_last_legacy_projected", "eta": 0.05, "gamma": 0.01 } },
+      { "arm_id": "hsp_first_last_projected", "rule": { "id": "hsp_first_last_projected", "eta": 0.05, "gamma": 0.01 } },
+      { "arm_id": "hsp_first_last_reserved_injection", "rule": { "id": "hsp_first_last_reserved_injection", "eta": 0.05, "gamma": 0.01 } },
+      { "arm_id": "random_norm_matched", "rule": { "id": "random_norm_matched", "eta": 0.05, "gamma": 0.01 } },
+      { "arm_id": "hebbian", "rule": { "id": "hebbian", "eta": 0.01, "gamma": 0.001 } }
+    ]
+  },
+  "logging": { "per_sample": false, "alignment": true }
+}

@@ -26,10 +26,28 @@ import { WCLIP } from "../core/constants.js";
 import { gradFromTrace } from "../core/gradient.js";
 import { initW, train } from "../core/legacy.js";
 import { trainLegacyProjected } from "../core/legacyProjected.js";
-import { predOf } from "../core/loss.js";
+import { lossf, predOf } from "../core/loss.js";
 import { mkRng, splitmix32 } from "../core/prng.js";
 import { labelOf } from "../core/tasks.js";
 import { RULES } from "./rules.js";
+
+/* Side-effect-free held-out evaluation (spec §30.2 checkpoints). Draws `count` fresh
+ * points from its OWN gaussian stream `gh`, runs the circuit, and touches nothing else:
+ * W is read-only here, no rule state exists in this scope, and the only shared mutation
+ * is the circuit scratch buffers — which every consumer refills before reading (the
+ * checkpoint-purity invariant test pins this end to end). Returns error rate and mean
+ * continuous loss (pre-threshold), both on the same points. */
+function evalHeldout(W, M, N, count, task, gh, edges) {
+  const E = edges || buildEdges(M, N);
+  let wrong = 0, loss = 0;
+  for (let s = 0; s < count; s++) {
+    const x1 = gh(), x2 = gh(), y = labelOf(task, x1, x2);
+    const r = runCircuit(W, M, N, x1, x2, y, false, E);
+    if (predOf(r.yhat) !== y) wrong++;
+    loss += lossf(r.yhat, y);
+  }
+  return { err: wrong / count, loss: loss / count };
+}
 
 /* Fallback rng for needsRng rules when the caller supplies none (interactive page use):
  * deterministic within a session, distinct across lifetimes. Scientific runs must pass
@@ -160,6 +178,12 @@ function trainWithRule(M, N, steps, eta, gam, clip, task, g, opts) {
     }
     if (rule.afterUpdate) rule.afterUpdate(ctx, r, state, cfg);
     ctx.sampleIndex++;
+    /* opts.onCheckpoint(nSeen, W): the runner's held-out evaluation hook, fired after the
+     * update for sample counts listed in opts.checkpointAt (sorted). The callback must be
+     * side-effect-free w.r.t. W, rule state, and the training streams. */
+    if (opts.onCheckpoint && opts.checkpointAt && opts.checkpointAt.includes(s + 1)) {
+      opts.onCheckpoint(s + 1, W);
+    }
   }
   return { W, curve,
     align: aN ? aS / aN : null,
@@ -184,4 +208,4 @@ function trainDispatch(ruleId, ruleParams) {
         ruleParams: ruleParams !== undefined ? ruleParams : opts && opts.ruleParams });
 }
 
-export { trainWithRule, trainDispatch };
+export { trainWithRule, trainDispatch, evalHeldout };

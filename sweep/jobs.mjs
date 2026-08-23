@@ -1,0 +1,50 @@
+/* Manifest -> job list expansion, stable job ids, and config hashing.
+ *
+ * Job granularity (the resume unit): Mode I = (arm x block of seeds). Every published
+ * row carries config_hash = sha256 of the arm's fully-resolved config + simulation
+ * block, so analysis can join rows to exact configs forever (spec §38).
+ */
+import { createHash } from "node:crypto";
+
+export function canonicalJson(v) {
+  if (Array.isArray(v)) return "[" + v.map(canonicalJson).join(",") + "]";
+  if (v && typeof v === "object") {
+    return "{" + Object.keys(v).sort().map((k) => JSON.stringify(k) + ":" + canonicalJson(v[k])).join(",") + "}";
+  }
+  return JSON.stringify(v);
+}
+
+export function configHash(obj) {
+  return createHash("sha256").update(canonicalJson(obj)).digest("hex").slice(0, 16);
+}
+
+export function runId(manifest) {
+  const d = new Date();
+  const ymd = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
+  return `${ymd}_${manifest.experiment.name}_${configHash(manifest)}`;
+}
+
+export function expandJobs(manifest) {
+  const sw = manifest.sweep;
+  const jobs = [];
+  if (sw.mode === "fixed_mask") {
+    const blockSize = sw.seed_block_size ?? 4;
+    for (const arm of sw.arms) {
+      const hash = configHash({ arm, simulation: manifest.simulation });
+      for (let lo = 0; lo < sw.seeds; lo += blockSize) {
+        const hi = Math.min(sw.seeds, lo + blockSize) - 1;
+        jobs.push({
+          mode: "fixed_mask",
+          jobId: `${arm.arm_id}__s${lo}-${hi}`,
+          armId: arm.arm_id,
+          arm,
+          configHash: hash,
+          seedLo: lo,
+          seedHi: hi,
+        });
+      }
+    }
+    return jobs;
+  }
+  throw new Error(`unknown sweep mode: ${sw.mode}`);
+}
