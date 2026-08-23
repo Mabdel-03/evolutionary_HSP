@@ -301,6 +301,16 @@
         <div class="row"><label>clip ‖ΔW‖</label><input type="range" id="cClip" min="0" max="20" step="0.5" value="5"><span class="val" id="vClip">5.0</span></div>
         <div class="btnrow" style="margin-top:2px"><button class="btn" id="btnTuned" style="font-size:12px;padding:6px 10px">reset to defaults</button></div>
       </div>
+
+      <div class="grp">
+        <div class="glab">learning rule
+          <button class="hbtn" data-help="rule" title="which plasticity rule trains the weights"
+            style="float:right;margin-top:-3px">?</button></div>
+        <div class="seg" id="segRule" style="flex-wrap:wrap">
+          <button data-v="hsp_first_last" class="on">legacy</button><button data-v="hsp_first_last_legacy_projected">legacy≥0</button><button data-v="hsp_first_last_projected">pipeline</button><button data-v="hsp_late_only">late</button><button data-v="hsp_late_minus_early">late−early</button><button data-v="eligibility_three_factor">elig</button><button data-v="hsp_error_gated">gated</button><button data-v="hebbian">hebb</button><button data-v="oja">oja</button><button data-v="bcm">bcm</button><button data-v="stdp_pair">stdp</button><button data-v="oracle_gradient">oracle</button><button data-v="frozen">frozen</button><button data-v="random_norm_matched">random</button><button data-v="hsp_first_last_reserved_injection">reserved</button>
+        </div>
+        <div class="hint" id="ruleHint" style="margin:-2px 0 0"></div>
+      </div>
       <div class="hint" id="marks" style="line-height:1.5"></div>
     </div>
 
@@ -910,13 +920,15 @@ function bindSlider(id,vid,fmt){
   s.addEventListener("input",upd); upd(); return s;
 }
 const armSigned=()=>$("segArm").querySelector("button.on").dataset.v==="B";
+const ruleKind=()=>$("segRule").querySelector("button.on").dataset.v;
 function cfgFromUI(){
   return { N:+$("cN").value, pop:+$("cPop").value, initD:+$("cDens").value,
     restarts:+$("cRes").value, steps:+$("cSteps").value, opRate:+$("cOpR").value,
     eta:+$("cEta").value, gam:+$("cGam").value, clip:+$("cClip").value,
     alpha:+$("cAlpha").value, signed:armSigned(),
     neurons:$("chkNeurons").checked, maxN:maxNval(),
-    dale:$("chkDale").checked && armSigned() };
+    dale:$("chkDale").checked && armSigned(),
+    rule:ruleKind() };
 }
 const limitOf=()=>+$("segLimit").querySelector("button.on").dataset.v;
 
@@ -1542,6 +1554,9 @@ let sweepBusy=false, sweep=null;
                 different algorithm than the control names would be worse than being slow. */
 function gpuUsable(kind){
   if(!GPU.on) return false;
+  /* the remote worker implements only the legacy two-signal rule; any other selection
+     must run locally or it would silently compute a different experiment */
+  if(ruleKind()!=="hsp_first_last") return false;
   /* The worker implements the two families that are pure float arithmetic. The noisy one
      turns on a 32-bit integer hash of the point, and reproducing Math.imul semantics in
      torch to hope the two streams agree bit for bit is exactly the kind of silent
@@ -1773,6 +1788,33 @@ $("segNL").querySelectorAll("button").forEach(btn=>btn.onclick=()=>{
      be two experiments plotted as one — the same reason the task chooser restarts */
   stop(); resetRun(); updEta();
 });
+const RULE_HINTS={
+  hsp_first_last:"the exact legacy two-signal rule — the only arm where W may go negative (untracked sign flip)",
+  hsp_first_last_legacy_projected:"legacy arithmetic + W≥0 floor: prices the projection alone",
+  hsp_first_last_projected:"same formula inside the spec pipeline (W≥0): the sweep's comparison baseline",
+  hsp_late_only:"credit only when the receiver fires twice — removes one-firing Hebbian updates",
+  hsp_late_minus_early:"credit ∝ (second − first) firing of the receiver",
+  eligibility_three_factor:"pre·post eligibility trace (λ=0.9), converted by the late signal",
+  hsp_error_gated:"updates gated to receivers whose second event follows root injection",
+  hebbian:"first·first coactivity only — no late signal enters",
+  oja:"Hebbian with Oja's normalization, on the signed effective weight",
+  bcm:"sliding-threshold LTP/LTD (θ tracks recent activity²)",
+  stdp_pair:"pair-based timing kernel on first-event ticks",
+  oracle_gradient:"true-gradient upper bound (backprop through the trace; slower — traces every sample)",
+  frozen:"no learning: measures topology + random weights alone",
+  random_norm_matched:"random direction, norm-matched to the legacy update — the credit-content control",
+  hsp_first_last_reserved_injection:"legacy formula, but error injection never blocked by root exhaustion",
+};
+function applyRule(){ $("ruleHint").textContent=RULE_HINTS[ruleKind()]||""; }
+$("segRule").querySelectorAll("button").forEach(btn=>btn.onclick=()=>{
+  if(btn.classList.contains("on")) return;
+  $("segRule").querySelectorAll("button").forEach(x=>x.classList.remove("on"));
+  btn.classList.add("on");
+  applyRule(); gpuRender();
+  /* a different learning rule is a different experiment: a champion selected under one
+     rule says nothing about another, so this restarts rather than changing live */
+  stop(); resetRun(); updEta();
+});
 $("segTask").querySelectorAll("button").forEach(btn=>btn.onclick=()=>{
   if(btn.classList.contains("on")) return;
   $("segTask").querySelectorAll("button").forEach(x=>x.classList.remove("on"));
@@ -1892,6 +1934,27 @@ function updEta(){
 
 /* ═══════════════════ help ═══════════════════ */
 const HELP={
+  rule:{t:"Which plasticity rule trains the weights",b:`
+    <p>Every lifetime still throws the weights away and relearns them from scratch — this chooser decides
+    <b>with which local rule</b>. The default, <b>legacy</b>, is the paper's two-signal rule exactly as this page
+    has always run it: <span class="m">ΔW = η·(last firing of receiver)·(first firing of sender) − γW</span>,
+    norm-clipped, with the quirk that a weight may be driven <i>negative</i> (an untracked sign flip against the
+    mask). Every published number on these pages was measured under it.</p>
+    <p>The other arms come from a sweep of alternative synaptic rules
+    (see <span class="m">synaptic_learning_rules_implementation_spec.md</span> in the repo). They all run a common
+    update pipeline that keeps magnitudes non-negative (the sign stays in the mask), differing only in the credit
+    term: <b>legacy≥0</b> prices that projection alone; <b>pipeline</b> is the same formula inside the shared
+    pipeline and is the sweep's comparison baseline; <b>late</b> and <b>late−early</b> use only the receiver's
+    second firing (the returning wave); <b>elig</b> bridges delayed teaching signals with an eligibility trace;
+    <b>gated</b> updates only where the second firing arrives after the root's error injection; <b>hebb / oja /
+    bcm / stdp</b> are the classical families adapted to this simulator; <b>oracle</b> follows the true gradient
+    through the recorded trace (an upper bound, and slower — it traces every sample); <b>frozen</b> never learns;
+    <b>random</b> applies a random update whose size matches legacy's (the control for "does the <i>content</i>
+    of the update matter, or only its energy?"); <b>reserved</b> is legacy but the error injection can never be
+    blocked by the root having spent its two firings.</p>
+    <p>Switching restarts the run — a champion evolved under one rule says nothing about another. The η, γ and
+    clip sliders apply to whichever rule is selected; each rule's other parameters stay pinned at the sweep's
+    defaults. The remote GPU only implements legacy, so any other choice runs in the browser.</p>`},
   about:{t:"How to read this page",b:`
     <p>The other two pages in this set evolve wiring and measure what comes out. This one is about the search
     itself. Its one idea: <b>give mutation a memory</b>. Every cell of the connectivity mask — present, absent, or
@@ -2369,6 +2432,7 @@ ro.observe(document.body);
 
 applyNL();
 applyTask();
+applyRule();
 alphaHint();
 sizeHint();
 daleHint();

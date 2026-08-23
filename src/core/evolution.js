@@ -1,6 +1,7 @@
 import { OUT, ROOT } from "./constants.js";
 import { train } from "./legacy.js";
 import { mkGauss, mkRng } from "./prng.js";
+import { trainDispatch } from "../plasticity/pipeline.js";
 import { density, fitness } from "./probe.js";
 import { mkTask } from "./tasks.js";
 
@@ -349,6 +350,10 @@ function mutateProt(M,A,cfg,r,An,S){
    one generation at the largest settings the sliders allow is nearly fourteen seconds of
    blocked main thread. */
 function* generationProtSteps(mem,cfg,r,g){
+  /* cfg.rule selects the plasticity rule for every lifetime this generation. Absent (or
+     "hsp_first_last") this resolves to the verbatim legacy train — same function object,
+     same arithmetic, same RNG consumption — so the default path stays bit-identical. */
+  const trainFn=(cfg.rule&&cfg.rule!=="hsp_first_last")?trainDispatch(cfg.rule,cfg.ruleParams):train;
   const tasks=[]; for(let k=0;k<cfg.restarts;k++) tasks.push(mkTask(r));
   const sc=[];
   for(const rec of mem){
@@ -356,7 +361,7 @@ function* generationProtSteps(mem,cfg,r,g){
     if(!rec.An||rec.An.length!==N) rec.An=nAgesFor(N);
     if(cfg.dale && (!rec.S||rec.S.length!==N)){ rec.S=daleSignsFrom(rec.M,N); daleProject(rec.M,rec.S); }
     for(let k=0;k<cfg.restarts;k++){
-      f+=fitness(train(M,N,cfg.steps,cfg.eta,cfg.gam,cfg.clip,tasks[k],g).W,M,N,48,tasks[k],g);
+      f+=fitness(trainFn(M,N,cfg.steps,cfg.eta,cfg.gam,cfg.clip,tasks[k],g).W,M,N,48,tasks[k],g);
       yield;                     // one member, one task: the largest indivisible unit
     }
     sc.push({rec,fit:f/cfg.restarts});
@@ -380,7 +385,7 @@ function* generationProtSteps(mem,cfg,r,g){
     next.push({M, A:ageAfter(p.M,M,A), An:An.map(v=>v<0?0:v+1), S});
   }
   const held=mkTask(r);
-  const t=train(champ.M,NC,cfg.steps,cfg.eta,cfg.gam,cfg.clip,held,g,{measure:true});
+  const t=trainFn(champ.M,NC,cfg.steps,cfg.eta,cfg.gam,cfg.clip,held,g,{measure:true});
   /* churn: how much of the champion's own wiring is younger than one generation */
   let live=0, born=0, ageSum=0;
   for(let i=0;i<NC;i++)for(let j=0;j<NC;j++) if(champ.M[i][j]!==0){
