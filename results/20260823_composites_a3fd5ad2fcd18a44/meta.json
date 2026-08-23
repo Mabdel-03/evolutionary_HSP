@@ -1,0 +1,12 @@
+{
+  "run_id": "20260823_composites_a3fd5ad2fcd18a44",
+  "git": "b84afd38947261d2439d82a79f6ba8c6ceab50a0",
+  "gitDirty": true,
+  "node": "v22.22.1",
+  "started": "2026-08-23T09:00:16.173Z",
+  "argv": [
+    "sweep/manifests/composites.json",
+    "--workers",
+    "3"
+  ]
+}
