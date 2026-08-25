@@ -1,0 +1,15 @@
+\code{C0} & \texttt{frozen} & Frozen weights & control & 0 & 0 & -- \\
+\code{C1} & \texttt{oracle\_gradient} & True-gradient oracle & control & 0.04 & 0.01 & -- \\
+\code{C2} & \texttt{hebbian} & Hebbian & canonical & 0.01 & 0 & -- \\
+\code{C3} & \texttt{oja} & Oja & canonical & 0.04 & 0.04 & -- \\
+\code{C4} & \texttt{bcm} & BCM & canonical & 0.04 & 0.001 & theta\_rate=0.001 \\
+\code{C5} & \texttt{stdp\_pair} & Pair STDP & canonical & 0.0025 & 0.001 & tau\_plus=0.5, tau\_minus=0.5 \\
+\code{C9} & \texttt{eligibility\_three\_factor} & Three-factor eligibility & proposed & 0.04 & 0.001 & lambda=0.5 \\
+\code{Rnd} & \texttt{random\_norm\_matched} & Norm-matched random & control & 0.0125 & 0 & -- \\
+\code{C6} & \texttt{hsp\_first\_last} & First-last HSP, exact legacy & source & 0.05 & 0.01 & -- \\
+\code{C6f} & \texttt{hsp\_first\_last\_legacy\_projected} & Legacy with floor & source variant & 0.05 & 0.01 & -- \\
+\code{C6p} & \texttt{hsp\_first\_last\_projected} & First-last HSP, pipeline & source variant & 0.05 & 0.01 & -- \\
+\code{C6r} & \texttt{hsp\_first\_last\_reserved\_injection} & Reserved injection & control & 0.05 & 0.01 & -- \\
+\code{C7} & \texttt{hsp\_late\_only} & Late-only HSP & proposed & 0.05 & 0.01 & -- \\
+\code{C8} & \texttt{hsp\_late\_minus\_early} & Late-minus-early HSP & proposed & 0.2 & 0 & -- \\
+\code{C10} & \texttt{hsp\_error\_gated} & Error-gated HSP & proposed & 0.05 & 0.0025 & -- \\

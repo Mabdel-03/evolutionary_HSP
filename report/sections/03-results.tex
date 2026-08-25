@@ -1,0 +1,273 @@
+\section{Results}\label{sec:results}
+
+All numbers in this section are read from the committed run summaries (\cref{tab:provenance}); accuracies are held-out percentages, differences are paired percentage points (pp) with the seeded bootstrap 95\% interval, and ``sig'' is the paired statistic $\bar d/(s_d/\sqrt{n})$ of \cref{sec:methods}. Unless stated otherwise, deltas are against the shared-pipeline baseline \code{C6p}.
+
+\subsection{Stage 0: sanity controls on random masks}\label{sec:stage0}
+
+Stage 0 ran the eight control arms (\cref{tab:stage0}, appendix) on \numStageZeroSeeds{} paired seeds and three task families (\numStageZeroLifetimes{} lifetimes; $n=\numStageZeroOracleVsFrozenN$ paired lifetimes per contrast). All gate checks passed. The true-gradient oracle beat frozen weights by \numStageZeroOracleVsFrozenMd\pp{} (sig \numStageZeroOracleVsFrozenSig, CI \numStageZeroOracleVsFrozenCi), so a learning signal exists on random masks; the root-injection success rate was \numStageZeroInjectionRateBase\%, above the 50\% threshold that would have promoted the reserved-injection control to baseline status; no lifetime diverged. The ceiling is low: the oracle reaches \numStageZeroAccCOne\% against \numStageZeroAccCZero\% for frozen weights, and every local arm lies within two percentage points of frozen weights, so random unevolved masks compress rule differences; this led us to add Mode II co-evolution to the Stage 1 screen.
+
+The three baselines decompose the legacy rule. Adding the $W\ge 0$ floor to the exact legacy update (\code{C6f} versus \code{C6}) changed accuracy by \numStageZeroFloorVsLegacyMd\pp{} (sig \numStageZeroFloorVsLegacySig, CI \numStageZeroFloorVsLegacyCi), which is not significant, and the shared pipeline (\code{C6p}) reproduced \code{C6f} trajectory for trajectory under paired streams, so its contrast with \code{C6} is the same \numStageZeroPipelineVsLegacyMd\pp. The norm-matched random control matched the legacy formula (\numStageZeroRandomVsBaseMd\pp{} versus \code{C6p}, sig \numStageZeroRandomVsBaseSig, CI \numStageZeroRandomVsBaseCi): on unevolved topology the content of the legacy credit adds nothing beyond its update energy. The reserved-injection control raised root-injection success from \numStageZeroInjectionRateBase\% to \numStageZeroInjectionRateReserved\% with no change in accuracy (\numStageZeroReservedVsBaseMd\pp, CI \numStageZeroReservedVsBaseCi), so exhaustion of the root's two firings is not a bottleneck on random masks.
+
+\subsection{Stage 1: screen and confirmation on fixed masks (Mode I)}\label{sec:stage1}
+
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}
+\begin{semilogxaxis}[width=0.95\linewidth,height=4.1cm,
+  xtick={1,2,5,10,25,50},log ticks with fixed point,
+  xlabel={training samples seen},ylabel={held-out accuracy (\%)},
+  ymin=44,ymax=60,grid=major,grid style={gray!15},
+  tick label style={font=\scriptsize},label style={font=\small},
+  legend style={at={(0.02,0.98)},anchor=north west,font=\scriptsize,legend columns=3,draw=none,fill=none},
+  cycle list/Dark2]
+\pgfplotsinvokeforeach{C0,C2,C3,C4,C5,C9,Rnd}{%
+  \addplot[gray!60,thin,forget plot] table[x=n,y=acc_#1] {generated/fig_confirm_curves.dat};}
+\pgfplotsinvokeforeach{C1,C8,C6,C10,C6p}{%
+  \addplot+[thick,mark size=1.4pt,error bars/.cd,y dir=both,y explicit]
+    table[x=n,y=acc_#1,
+      y error minus expr=\thisrow{acc_#1}-\thisrow{lo_#1},
+      y error plus expr=\thisrow{hi_#1}-\thisrow{acc_#1}] {generated/fig_confirm_curves.dat};
+  \addlegendentry{\code{#1}}}
+\addlegendimage{gray!60,thin}\addlegendentry{other arms}
+\end{semilogxaxis}
+\end{tikzpicture}
+\caption{Stage 1 confirmation learning curves (\numConfirmSeeds{} paired seeds, three families). Colored arms carry 95\% intervals; gray arms are the classical rules, the eligibility rule, frozen weights and the random control. \code{C6f} and \code{C7} coincide with \code{C6p} here and are omitted.}
+\label{fig:curves}
+\end{figure}
+
+\begin{table}[tb]
+\centering\scriptsize
+\caption{Stage 1 confirmation run: accuracy after 50 samples, AULC, paired delta against \code{C6p} with its statistic and bootstrap interval, alignment with the true negative gradient, and clip rate (\%). Rows are the 15 arms at their screen-selected configurations (\cref{tab:rules}).}
+\label{tab:confirm}
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{llrrrrlcrr}
+\toprule
+Code & Rule & Acc. & AULC & $\Delta$ vs \code{C6p} & sig & 95\% CI & CI$>$0 & Align. & Clip \\
+\midrule
+\tabbody{generated/tab_confirm.tex}
+\bottomrule
+\end{tabular}
+\end{table}
+
+The screen (\numScreenArms{} configurations, \numScreenSeeds{} paired seeds, \numScreenLifetimes{} lifetimes; \cref{tab:rules}, \cref{tab:grids}) mattered for the oracle and the HSP family but hardly for the classical rules: the spread of final accuracy across each rule's grid was \numScreenSpreadCOne\pp{} for the oracle and \numScreenSpreadCEight\pp, \numScreenSpreadCSixp\pp{} and \numScreenSpreadCOneZero\pp{} for \code{C8}, \code{C6p} and \code{C10}, against \numScreenSpreadCTwo\pp{} or less for Hebbian, Oja, BCM and pair STDP and \numScreenSpreadCNine\pp{} for the eligibility rule and the random control.
+
+The confirmation run (\numConfirmSeeds{} fresh seeds, \numConfirmLifetimes{} lifetimes, 120 paired lifetimes per contrast) is shown in \cref{fig:curves} and \cref{tab:confirm}. The oracle reached \numConfirmAccCOne\% (\numConfirmDeltaCOne\pp, sig \numConfirmSigCOne, CI \numConfirmCiCOne). No local rule cleared the pre-registered bar of a bootstrap interval above zero, so the ranking is by point estimate: late-minus-early \code{C8} at \numConfirmDeltaCEight\pp{} (CI \numConfirmCiCEight), error-gated \code{C10} at \numConfirmDeltaCOneZero\pp, late-only \code{C7} at \numConfirmDeltaCSeven\pp, then the classical rules and the eligibility rule between \numConfirmDeltaCNine\pp{} and \numConfirmDeltaCFive\pp, at or below frozen weights (\numConfirmDeltaCZero\pp). The exact legacy rule was \numConfirmDeltaCSix\pp{} above the pipeline (CI \numConfirmCiCSix), again not significant. The Stage 1 gate therefore applied its fallback, passing the two largest point estimates, \code{C8} and \code{C10}, together with the pre-registered \code{C7}, to Stage 2.
+
+The zero delta of \code{C7} is exact: late-only HSP equals the pipeline baseline bit for bit on all 120 paired lifetimes (as does \code{C6f}, for the reason given in \cref{sec:stage0}). Instrumentation shows why. At density 0.5 with ReLU latents, every neuron that transmits a nonzero first value is re-driven and fires twice; the only neurons that fire exactly once are those whose first transmission was rectified to zero, and their one-event Hebbian credit is zero in both rules. The one-firing component of the legacy rule that spec \S12.1 asks about is therefore a null set in dense circuits and can only act in sparse topologies. We recorded this as an amendment in the Stage 1 gate and treated the Mode II screen as the discriminating test for \code{C6} versus \code{C7}.
+
+Alignment with the true negative gradient (\cref{tab:confirm}) lies in $[\numConfirmAlignMin, \numConfirmAlignMax]$ for every local rule against 1 for the oracle (\cref{fig:align} plots alignment against accuracy): whatever the better HSP variants do on random masks, it is not gradient imitation. \code{C8} stands out in its update statistics rather than its alignment. Its clip rate is \numConfirmClipCEight\%, far above every other rule, its final weight mass is \numConfirmWmassCEight{} against \numConfirmWmassCSixp{} for the baseline, and its continuous held-out loss at 50 samples is \numConfirmLossFiveZeroCEight{} against \numConfirmLossFiveZeroCSixp: the rule reaches its accuracy through large, frequently clipped updates, which is relevant to its reversal under co-evolution below.
+
+\subsection{Stage 1: rule-specific co-evolution (Mode II)}\label{sec:mode2}
+
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=2 by 1,horizontal sep=1.6cm},
+  width=0.5\linewidth,height=4.4cm,
+  tick label style={font=\scriptsize},label style={font=\small},title style={font=\small}]
+\nextgroupplot[title={(a) champion error during evolution},
+  xlabel={generation},ylabel={champion held-out error (\%)},
+  ymin=15,ymax=58,cycle list/Dark2,
+  legend style={font=\scriptsize,at={(0.98,0.98)},anchor=north east,draw=none,fill=none,legend columns=2}]
+\pgfplotsinvokeforeach{C6,C1,C10,C7,C6p,C0,C2}{%
+  \addplot+[no marks,line width=0.6pt] table[x=gen,y=err_#1] {generated/fig_mode2_traj.dat};
+  \addlegendentry{\code{#1}}}
+\nextgroupplot[title={(b) final accuracy versus \code{C6p}},
+  xlabel={$\Delta$ accuracy (pp)},ymin=0.3,ymax=15.7,
+  ytick=data,yticklabels from table={generated/fig_mode2_final.dat}{label},
+  y tick label style={font=\scriptsize\sffamily},
+  xmin=-10,xmax=20]
+\addplot+[only marks,mark=*,mark size=1.5pt,black,error bars/.cd,x dir=both,x explicit,error bar style={black}]
+  table[x=delta,y=idx,
+    x error minus expr=\thisrow{delta}-\thisrow{lo},
+    x error plus expr=\thisrow{hi}-\thisrow{delta}] {generated/fig_mode2_final.dat};
+\draw[dashed,gray] (axis cs:0,0.3) -- (axis cs:0,15.7);
+\end{groupplot}
+\end{tikzpicture}
+\caption{Mode II co-evolution (\numModeTwoSeeds{} seeds $\times$ two families per arm, \numModeTwoGens{} generations). (a) Mean champion held-out error for seven arms; the others lie between \code{C6p} and \code{C2} (\code{C6f} coincides with \code{C6p}). (b) Final accuracy delta against \code{C6p} with 95\% intervals, best arm at the top.}
+\label{fig:mode2}
+\end{figure}
+
+\begin{table}[tb]
+\centering\scriptsize
+\caption{Mode II co-evolution: final champion accuracy, paired delta against \code{C6p} with its statistic and bootstrap interval, and mean final champion density (\%).}
+\label{tab:mode2}
+\begin{tabular}{llrrrrcr}
+\toprule
+Code & Rule & Acc. & $\Delta$ vs \code{C6p} & sig & 95\% CI & CI$>$0 & Dens. \\
+\midrule
+\tabbody{generated/tab_mode2.tex}
+\bottomrule
+\end{tabular}
+\end{table}
+
+Mode II evolved a separate population for each of the 15 arms at its selected configuration (\numModeTwoRunsPerArm{} runs per arm, population \numModeTwoPop{}, \numModeTwoGens{} generations, shared initial populations, task and mutation schedules); scores are last-quarter champion errors, paired over (seed, family). \cref{fig:mode2} and \cref{tab:mode2} give the outcome.
+
+The exact legacy rule finished first at \numModeTwoAccCSix\% (\numModeTwoDeltaCSix\pp, sig \numModeTwoSigCSix, CI \numModeTwoCiCSix), statistically indistinguishable from the oracle at \numModeTwoAccCOne\% (\code{C6} minus \code{C1}: \numModeTwoLegacyVsOracleMd\pp, CI \numModeTwoLegacyVsOracleCi). Because \code{C6f} differs from \code{C6} only by the $W\ge 0$ floor and coincides with \code{C6p} (\numModeTwoAccCSixf\%), the whole \numModeTwoDeltaCSix\pp{} is the cost of the floor under co-evolution. The floor forbids a within-lifetime sign flip: without it, learning can drive a magnitude through zero and reverse the sign that the mask assigns, and the result is consistent with evolution finding circuits that use this freedom. On random masks the same freedom was worth \numConfirmDeltaCSix\pp{} and not significant.
+
+Within the $W\ge 0$ pipeline two arms cleared the interval bar: error-gated \code{C10} at \numModeTwoAccCOneZero\% (\numModeTwoDeltaCOneZero\pp, CI \numModeTwoCiCOneZero) and the reserved-injection control \code{C6r} at \numModeTwoAccCSixr\% (\numModeTwoDeltaCSixr\pp, CI \numModeTwoCiCSixr). The latter shows that once evolution shapes the circuit, freeing the root's two ordinary firings from error injection does matter, unlike on random masks. Late-only \code{C7} now separates from \code{C6p} (\numModeTwoDeltaCSeven\pp, CI \numModeTwoCiCSeven, not significant): champions are sparse, with mean final densities between \numModeTwoDensityMin\% and \numModeTwoDensityMax\% across arms, so the one-firing component is no longer a null set. The classical rules and the eligibility rule cluster with frozen weights (\numModeTwoDeltaCZero\pp), and two of them are significantly below the baseline: Hebbian (\numModeTwoDeltaCTwo\pp, CI \numModeTwoCiCTwo) and the three-factor rule (\numModeTwoDeltaCNine\pp, CI \numModeTwoCiCNine). The Mode I leader \code{C8} fell to \numModeTwoDeltaCEight\pp{} (CI \numModeTwoCiCEight). The two modes' rankings disagree, which is the operational sense in which rule quality is conditional on topology.
+
+\subsection{The three-baseline decomposition across modes}\label{sec:decomposition}
+
+\cref{fig:decomposition} (appendix) places the three baselines and three controls side by side. On fixed random masks the seven arms span \numConfirmAccCZero\% to \numConfirmAccCOne\% and the three legacy variants lie within \numConfirmDeltaCSix\pp{} of one another; under co-evolution the floor opens a \numModeTwoDeltaCSix\pp{} gap between \code{C6} and \code{C6f}, reserved injection a \numModeTwoDeltaCSixr\pp{} gap between \code{C6r} and \code{C6p}, and \code{C6f} and \code{C6p} coincide in both modes, so neither gap is attributable to the update pipeline. The random control stays within noise of the baseline in both modes (\numConfirmDeltaRnd\pp{} and \numModeTwoDeltaRnd\pp).
+
+\subsection{Cross-rule transfer (Mode III)}\label{sec:transfer}
+
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.46\linewidth,height=0.46\linewidth,
+  colormap/Blues,colorbar,colorbar style={width=0.25cm,tick label style={font=\tiny}},
+  point meta min=40,point meta max=95,
+  enlargelimits=false,axis on top,
+  xtick={0,...,14},ytick={0,...,14},xticklabels/.expanded={\transferLabels},yticklabels/.expanded={\transferLabels},
+  x tick label style={rotate=90,font=\tiny\sffamily},y tick label style={font=\tiny\sffamily},
+  xlabel={trained with},ylabel={evolved under},label style={font=\small},
+  nodes near coords={\pgfmathprintnumber[fixed,precision=0]{\pgfplotspointmeta}},
+  every node near coord/.append style={font=\tiny,anchor=center}]
+\addplot[matrix plot*,point meta=explicit,mesh/cols=\transferCount] table[x=x,y=y,meta=acc] {generated/fig_transfer.dat};
+\pgfplotsinvokeforeach{0,...,14}{%
+  \draw[black,thin] (axis cs:#1-0.5,#1-0.5) rectangle (axis cs:#1+0.5,#1+0.5);}
+\end{axis}
+\end{tikzpicture}
+\caption{Mode III transfer matrix: held-out accuracy (\%) of champions evolved under the row rule when their magnitudes are reset and retrained with the column rule (\numTransferN{} lifetimes per cell). Outlined cells are the diagonal (own rule). The values are listed in \cref{tab:transferfull}.}
+\label{fig:transfer}
+\end{figure}
+
+Mode III took every Mode II champion (16 per source arm), kept its mask, reset the magnitudes and retrained it under each of the 15 selected rule configurations on two fresh paired lifetimes of the champion's own task family (\numTransferN{} lifetimes per cell, \numTransferRows{} in total). \cref{fig:transfer} shows the matrix and \cref{tab:transferspec} (appendix) the self-advantage of each source.
+
+Only two sources are served best by their own rule. Legacy-evolved masks reach \numTransferSelfCSix\% under \code{C6} against \numTransferBestOtherCSix\% under the best other rule (the oracle), a self-advantage of \numTransferAdvCSix\pp; oracle-evolved masks reach \numTransferSelfCOne\% under \code{C1} and \numTransferBestOtherCOne\% under the best local rule (\code{C8}), a self-advantage of \numTransferAdvCOne\pp. The asymmetry between these two is the informative part. Legacy champions transfer to the oracle at \numTransferLegacyUnderOracle\% (and to the floored legacy rule at \numTransferLegacyUnderFloor\%), whereas oracle champions trained with the legacy rule fall to \numTransferOracleUnderLegacy\%, below frozen-evolved masks under the same rule (\numTransferFrozenUnderLegacy\%). Oracle-evolved topologies behave as function approximators for a gradient learner and carry little structure that the local rule can use; legacy-evolved topologies are teaching circuits that also serve as substrates for the gradient. Every other source has a negative self-advantage, with the oracle or the legacy rule as its best other rule. Among the HSP-family sources, error-gated champions are the most rule-general: they reach \numTransferSelfCOneZero\% under their own rule, \numTransferGatedUnderLegacy\% under \code{C6} and \numTransferGatedUnderOracle\% under \code{C1}, but only \numTransferGatedUnderFrozen\% frozen and \numTransferGatedUnderHebbian\% under Hebbian, so what they carry is usable by the HSP family and by the gradient rather than by any rule.
+
+\subsection{Developmental arms, the factorial and the composites}\label{sec:development}
+
+\begin{table}[tb]
+\centering\scriptsize
+\caption{Developmental modules. (a) The pre-registered arms of spec \S32 on late-only HSP, paired against plain \code{C7} at the same stream contexts (Mode I: 120 paired lifetimes; Mode II: 16 paired runs). (b) Stage 2 factorial under Mode II on the wedge family: all-off accuracy (\%) and main effects (pp) with 95\% intervals for competition (D2), axon budget (D3), structural refinement (D4+D5) and critical period (D7); interactions whose interval excludes zero are listed (all in \cref{tab:interactions}). (c) The spec Part III composites under Mode II, paired against \code{C6p} and against each candidate's plain credit rule.}
+\label{tab:devfactorial}
+\setlength{\tabcolsep}{3.5pt}
+\textbf{(a) Pre-registered developmental arms}\par\smallskip
+\begin{tabular}{llrrlrrl}
+\toprule
+Arm & Modules & \multicolumn{3}{c}{Mode I (fixed masks)} & \multicolumn{3}{c}{Mode II (co-evolution)} \\
+\cmidrule(lr){3-5}\cmidrule(lr){6-8}
+ & & Acc. & $\Delta$ vs \code{C7} & 95\% CI & Acc. & $\Delta$ vs \code{C7} & 95\% CI \\
+\midrule
+\code{C7}+D2D3 & D2, D3 & \numDevModeIAccLateDTwoDThree & \numDevModeIDeltaLateDTwoDThree & \numDevModeICiLateDTwoDThree & \numDevModeIIAccLateDTwoDThree & \numDevModeIIDeltaLateDTwoDThree & \numDevModeIICiLateDTwoDThree \\
+\code{C7}+fulldev & D2 to D5, D7 & \numDevModeIAccLateFulldev & \numDevModeIDeltaLateFulldev & \numDevModeICiLateFulldev & \numDevModeIIAccLateFulldev & \numDevModeIIDeltaLateFulldev & \numDevModeIICiLateFulldev \\
+\bottomrule
+\end{tabular}
+\par\medskip
+\textbf{(b) Stage 2 factorial: main effects (pp) against all-off}\par\smallskip
+\begin{tabular}{lrrrrrl}
+\toprule
+Rule & All-off & D2 & D3 & D4+D5 & D7 & Significant interactions \\
+\midrule
+\tabbody{generated/tab_factorial.tex}
+\bottomrule
+\end{tabular}
+\par\medskip
+\textbf{(c) Composites under co-evolution}\par\smallskip
+\begin{tabular}{llrrlrl}
+\toprule
+Candidate & Credit rule and modules & Acc. & $\Delta$ vs \code{C6p} & 95\% CI & $\Delta$ vs plain rule & 95\% CI \\
+\midrule
+A & \code{C7} + D1 to D5, D7 & \numCompAccCandidateA & \numCompVsBaseCandidateA & \numCompVsBaseCiCandidateA & \numCompVsPlainCandidateA & \numCompVsPlainCiCandidateA \\
+B & \code{C9} + D1 to D5, D7 & \numCompAccCandidateB & \numCompVsBaseCandidateB & \numCompVsBaseCiCandidateB & \numCompVsPlainCandidateB & \numCompVsPlainCiCandidateB \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=3 by 1,horizontal sep=0.45cm,yticklabels at=edge left},
+  width=0.34\linewidth,height=4.1cm,
+  ytick={1,...,5},yticklabels={competition (D2),budget (D3),structural (D4+D5),critical (D7),interaction},
+  ymin=0.4,ymax=5.6,y dir=reverse,xmin=-3.6,xmax=3.6,
+  xlabel={effect (pp)},
+  tick label style={font=\scriptsize},label style={font=\small},title style={font=\small,align=center}]
+\nextgroupplot[title={\code{C10} error-gated\\{\tiny no significant interaction}}]
+\addplot+[only marks,mark=*,mark size=1.6pt,black,error bars/.cd,x dir=both,x explicit,error bar style={black},
+  /pgfplots/restrict expr to domain={\thisrow{rule}*2+\thisrow{sig}}{0.5:1.5}]
+  table[x=effect,y=y,x error minus expr=\thisrow{effect}-\thisrow{lo},x error plus expr=\thisrow{hi}-\thisrow{effect}] {generated/fig_factorial.dat};
+\addplot+[only marks,mark=o,mark size=1.6pt,black,error bars/.cd,x dir=both,x explicit,error bar style={black},
+  /pgfplots/restrict expr to domain={\thisrow{rule}*2+\thisrow{sig}}{-0.5:0.5}]
+  table[x=effect,y=y,x error minus expr=\thisrow{effect}-\thisrow{lo},x error plus expr=\thisrow{hi}-\thisrow{effect}] {generated/fig_factorial.dat};
+\draw[dashed,gray] (axis cs:0,0.4) -- (axis cs:0,5.6);
+\nextgroupplot[title={\code{C7} late-only\\{\tiny interaction: budget$\times$critical}}]
+\addplot+[only marks,mark=*,mark size=1.6pt,black,error bars/.cd,x dir=both,x explicit,error bar style={black},
+  /pgfplots/restrict expr to domain={\thisrow{rule}*2+\thisrow{sig}}{2.5:3.5}]
+  table[x=effect,y=y,x error minus expr=\thisrow{effect}-\thisrow{lo},x error plus expr=\thisrow{hi}-\thisrow{effect}] {generated/fig_factorial.dat};
+\addplot+[only marks,mark=o,mark size=1.6pt,black,error bars/.cd,x dir=both,x explicit,error bar style={black},
+  /pgfplots/restrict expr to domain={\thisrow{rule}*2+\thisrow{sig}}{1.5:2.5}]
+  table[x=effect,y=y,x error minus expr=\thisrow{effect}-\thisrow{lo},x error plus expr=\thisrow{hi}-\thisrow{effect}] {generated/fig_factorial.dat};
+\draw[dashed,gray] (axis cs:0,0.4) -- (axis cs:0,5.6);
+\nextgroupplot[title={\code{C8} late-minus-early\\{\tiny interaction: structural$\times$critical}}]
+\addplot+[only marks,mark=*,mark size=1.6pt,black,error bars/.cd,x dir=both,x explicit,error bar style={black},
+  /pgfplots/restrict expr to domain={\thisrow{rule}*2+\thisrow{sig}}{4.5:5.5}]
+  table[x=effect,y=y,x error minus expr=\thisrow{effect}-\thisrow{lo},x error plus expr=\thisrow{hi}-\thisrow{effect}] {generated/fig_factorial.dat};
+\addplot+[only marks,mark=o,mark size=1.6pt,black,error bars/.cd,x dir=both,x explicit,error bar style={black},
+  /pgfplots/restrict expr to domain={\thisrow{rule}*2+\thisrow{sig}}{3.5:4.5}]
+  table[x=effect,y=y,x error minus expr=\thisrow{effect}-\thisrow{lo},x error plus expr=\thisrow{hi}-\thisrow{effect}] {generated/fig_factorial.dat};
+\draw[dashed,gray] (axis cs:0,0.4) -- (axis cs:0,5.6);
+\end{groupplot}
+\end{tikzpicture}
+\caption{Stage 2 factorial main effects and the one significant interaction per rule (pp against all-off, 95\% intervals). Filled marks: interval excludes zero; open marks: interval includes zero.}
+\label{fig:factorial}
+\end{figure}
+
+Two pre-registered arms (spec \S32, arms 10 and 11) mount structural development on late-only HSP: the first adds relative-efficacy competition and axon budgets (D2, D3); the second adds branch-specific pruning, takeover and a critical period (D2 to D5, D7), which produces about \numDevModeIEventsPerLifetime{} structural events per lifetime with no divergence. Block (a) of \cref{tab:devfactorial} pairs both against plain \code{C7} at the same stream contexts. On fixed masks both are within noise of \code{C7} (\numDevModeIDeltaLateDTwoDThree\pp, CI \numDevModeICiLateDTwoDThree; \numDevModeIDeltaLateFulldev\pp, CI \numDevModeICiLateFulldev). Under co-evolution both trend negative (\numDevModeIIDeltaLateDTwoDThree\pp, CI \numDevModeIICiLateDTwoDThree; \numDevModeIIDeltaLateFulldev\pp, CI \numDevModeIICiLateFulldev), the full program being the worse of the two, and both sit well below the exact legacy rule.
+
+The Stage 2 factorial crossed the three Stage 1 graduates with the four binary factors of spec \S31 under co-evolution on wedge (\numFactorialArms{} cells $\times$ \numFactorialSeeds{} seeds, \numFactorialRuns{} runs; \cref{fig:factorial}; block (b) of \cref{tab:devfactorial}). The all-off accuracies (\numFactBaseCOneZero\%, \numFactBaseCSeven\% and \numFactBaseCEight\% for \code{C10}, \code{C7} and \code{C8}) are wedge-only scores and are not comparable with the wedge-plus-teacher scores of \cref{tab:mode2}.
+
+No factor improved any rule at the spec defaults. For \code{C10} two factors were significantly harmful: axon budgets, \numFactMainCOneZeroBudget\pp{} (CI \numFactMainCiCOneZeroBudget), and structural refinement, \numFactMainCOneZeroStructural\pp{} (CI \numFactMainCiCOneZeroStructural); competition and the critical period were null. For \code{C7} no main effect cleared zero, but the budget $\times$ critical interaction was negative (\numFactIntCSevenBudgetxcritical\pp, CI \numFactIntCiCSevenBudgetxcritical). For \code{C8} the one significant term was a positive structural $\times$ critical interaction (\numFactIntCEightStructuralxcritical\pp, CI \numFactIntCiCEightStructuralxcritical): pruning helps only when a critical period closes it in time, which quantifies the concern of spec \S50 that early pruning can remove the teaching pathway. The best cells against all-off were D7 alone for \code{C10} (\numFactBestCellDeltaCOneZero\pp), D2+D7 for \code{C7} (\numFactBestCellDeltaCSeven\pp, CI \numFactBestCellCiCSeven) and D2+D3 for \code{C8} (\numFactBestCellDeltaCEight\pp, CI \numFactBestCellCiCEight); none is significant. The D7-only cell is bit-identical to all-off in every rule, as expected rather than as a finding: at the spec defaults the schedule's fast-plasticity floor is 1, and its competition multipliers and structural gates act only on modules that are off in that cell.
+
+Block (c) of \cref{tab:devfactorial} reports the spec Part III composites under Mode II. Candidate A mounts the full stack D1 to D5 and D7 (the second pre-registered arm plus homeostatic scaling D1) on \code{C7}; candidate B mounts the same stack on the three-factor rule \code{C9}. Candidate A reached \numCompAccCandidateA\%, \numCompVsBaseCandidateA\pp{} above \code{C6p} (CI \numCompVsBaseCiCandidateA), the first developmental configuration to clear the interval bar, but only \numCompVsPlainCandidateA\pp{} above plain \code{C7} (CI \numCompVsPlainCiCandidateA): most of the gain belongs to the credit rule. Against plain \code{C7} the stack without D1 scored \numDevModeIIDeltaLateFulldev\pp{} and the stack with D1 scored \numCompVsPlainCandidateA\pp, so adding D1 flipped the stack's sign; both intervals include zero. Candidate B reached \numCompAccCandidateB\% (\numCompVsBaseCandidateB\pp{} versus \code{C6p}, CI \numCompVsBaseCiCandidateB; \numCompVsPlainCandidateB\pp{} versus plain \code{C9}, \numCompVsPlainCiCandidateB).
+
+\subsection{Developmental diagnostics}\label{sec:diag}
+
+\begin{figure}[tb]
+\centering
+\begin{subfigure}[t]{0.36\linewidth}\centering
+\begin{tikzpicture}
+\begin{axis}[width=\linewidth,height=4.4cm,x dir=reverse,xtick={5,4,3,2,1},
+  xlabel={checks before deletion},ylabel={mean over prune events},
+  ymin=0,ymax=0.45,cycle list/Dark2,
+  tick label style={font=\scriptsize},label style={font=\scriptsize},
+  legend style={font=\tiny,draw=none,fill=none,at={(0.02,0.98)},anchor=north west,legend columns=1}]
+\addplot+[thick,mark=*] table[x=k,y=stability] {generated/fig_diag36.dat};\addlegendentry{stability score}
+\addplot+[thick,mark=square*] table[x=k,y=magnitude] {generated/fig_diag36.dat};\addlegendentry{magnitude}
+\addplot+[thick,mark=triangle*] table[x=k,y=margin] {generated/fig_diag36.dat};\addlegendentry{winner margin}
+\end{axis}
+\end{tikzpicture}
+\caption{Weakening precedes deletion (spec \S36.2): the edge about to be pruned over its last five structural checks, mean over \numDiagPrunes{} prune events.}
+\label{fig:diag36}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.6\linewidth}\centering
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=2 by 1,horizontal sep=0.5cm,yticklabels at=edge left},
+  width=0.56\linewidth,height=4.4cm,xtick={5,10,20},xmin=3,xmax=22,
+  xlabel={edges deleted (\%)},ymin=-25,ymax=5,
+  ymajorgrids,grid style={gray!15},cycle list/Dark2,
+  tick label style={font=\scriptsize},label style={font=\scriptsize},title style={font=\scriptsize}]
+\nextgroupplot[title={random deletion},ylabel={$\Delta$ accuracy (pp)},
+  legend style={font=\tiny,draw=none,fill=none,at={(0.02,0.02)},anchor=south west,legend columns=2}]
+\pgfplotsinvokeforeach{C10,C6,C6p,C1}{%
+  \addplot+[thick] table[x=level,y=#1_rand] {generated/fig_robustness.dat};\addlegendentry{\code{#1}}}
+\draw[dashed,gray] (axis cs:3,0) -- (axis cs:22,0);
+\nextgroupplot[title={targeted deletion}]
+\pgfplotsinvokeforeach{C10,C6,C6p,C1}{%
+  \addplot+[thick] table[x=level,y=#1_targ] {generated/fig_robustness.dat};}
+\draw[dashed,gray] (axis cs:3,0) -- (axis cs:22,0);
+\end{groupplot}
+\end{tikzpicture}
+\caption{Spec \S37 robustness of wedge-family Mode II champions (eight per arm): accuracy change after deleting edges at random or at the largest trained magnitudes, then retraining under the champion's own rule (\cref{tab:robustness}).}
+\label{fig:robustness}
+\end{subfigure}
+\end{figure}
+
+The spec \S36 diagnostics were logged for the candidate A configuration over \numDiagLifetimes{} lifetimes (\numDiagPrunes{} prune events, \numDiagTakeovers{} takeover events). \cref{fig:diag36} aligns edge trajectories to the deletion check. Over the last five checks the stability score of the edge about to be pruned declines from \numDiagScoreFirst{} to \numDiagScoreLast{} (minimum \numDiagScoreMin), whereas its magnitude does not decline (\numDiagMagFirst{} to \numDiagMagLast, maximum \numDiagMagMax) and the winner's margin at the target does not fall. Deletion is driven by efficacy relative to the sibling inputs of the same target, not by absolute weight, which is what the D2 and D4 constructions intend. Pruning is branch-specific: \numDiagBranch\% of senders that lost a branch kept at least one other branch alive, so deletion operates at the level of branches rather than neurons. Takeover redistribution conserved the redistributed mass to within \numDiagConservation{} over all \numDiagTakeovers{} events.
+
+\subsection{Robustness of evolved champions}\label{sec:robustness}
+
+The spec \S37 probes took the \numRobChampions{} wedge-family Mode II champions of four arms (\code{C10}, \code{C6}, \code{C6p}, \code{C1}), deleted 5, 10 or 20\% of each champion's edges either at random or targeted at the edges with the largest trained magnitude in an undamaged reference lifetime, retrained the damaged mask from scratch under the champion's own rule on paired streams (three probes per cell), and scored it against the reference (\cref{fig:robustness}; \cref{tab:robustness}). The reference accuracy is a single 48-point wedge probe per champion, so these levels carry more sampling noise than the Mode II scores and we read only their pattern. Error-gated champions tolerate random deletion (\numRobRandCOneZeroFive\pp, \numRobRandCOneZeroOneZero\pp{} and \numRobRandCOneZeroTwoZero\pp{} at the three levels) and reach \numRobTargCOneZeroOneZero\pp{} at worst under targeted deletion. Legacy champions degrade steadily under random deletion (to \numRobRandCSixTwoZero\pp) and more under targeted deletion (\numRobTargCSixTwoZero\pp{} at 20\%), consistent with a small set of load-bearing teaching edges; the floored baseline's champions sit between (\numRobRandCSixpTwoZero\pp{} and \numRobTargCSixpTwoZero\pp{} at 20\%). Oracle champions are the most fragile, at \numRobRandCOneTwoZero\pp{} under random deletion and \numRobTargCOneFive\pp{} to \numRobTargCOneTwoZero\pp{} under targeted deletion, from the highest reference accuracy (\numRobRefCOne\%). Robustness therefore ranks the rules differently from accuracy, and the rule-general error-gated champions of \cref{sec:transfer} are also the damage-tolerant ones.

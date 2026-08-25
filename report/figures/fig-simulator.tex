@@ -1,0 +1,41 @@
+% Figure 1: the simulator. Roles, traveling wave, root injection, and the legacy update.
+\begin{tikzpicture}[>=stealth, font=\small,
+  neuron/.style={circle, draw, minimum size=8mm, inner sep=0pt, thick},
+  syn/.style={->, thick},
+  inh/.style={->, thick, dashed},
+  lab/.style={font=\footnotesize, text=black!70}]
+  % neurons
+  \node[neuron, fill=blue!10] (x1) at (0,1.2) {$x_1$};
+  \node[neuron, fill=blue!10] (x2) at (0,-1.2) {$x_2$};
+  \node[neuron, fill=gray!10] (h1) at (2.6,1.6) {$h_4$};
+  \node[neuron, fill=gray!10] (h2) at (2.6,-1.6) {$h_5$};
+  \node[neuron, fill=green!12] (out) at (5.2,0.9) {out};
+  \node[neuron, fill=red!12] (root) at (5.2,-1.3) {root};
+  \node[lab, below=1pt of x2] {inputs (0, 1)};
+  \node[lab, above=1pt of h1] {latent (4 to 7)};
+  \node[lab, above=1pt of out] {neuron 3};
+  \node[lab, below=1pt of root] {neuron 2};
+  % synapses
+  \draw[syn] (x1) -- (h1);
+  \draw[syn] (x1) -- (out);
+  \draw[inh] (x2) -- (h2);
+  \draw[syn] (x2) -- (h1);
+  \draw[syn] (h1) -- (out);
+  \draw[inh] (h2) -- (out);
+  \draw[syn] (out) -- (root);
+  \draw[syn, red!70!black] (root) to[bend left=35] node[lab, left, pos=0.55, text=red!70!black] {return path} (h1);
+  \draw[syn] (h2) to[bend right=20] (root);
+  % error injection
+  \node[draw, red!70!black, rounded corners, fill=red!5, font=\footnotesize, align=center] (err) at (8.3,-1.3)
+    {$\partial \ell/\partial \hat y$ injected\\ one tick after out fires};
+  \draw[->, thick, red!70!black] (err) -- (root);
+  % prediction
+  \node[draw, green!40!black, rounded corners, fill=green!5, font=\footnotesize, align=center] (pred) at (8.3,0.9)
+    {$\hat y$ = first firing of out\\ sign = predicted label};
+  \draw[->, thick, green!40!black] (out) -- (pred);
+  % wave legend
+  \node[lab, align=left, anchor=north west] at (-0.6,-2.4)
+    {tick $t$: $h_i(t{+}1)=\phi_i\!\big(\sum_j M_{ij}W_{ij}h_j(t)\big)$, $|h|\le 50$; each neuron fires at most twice;\\
+     solid: $M_{ij}=+1$, dashed: $M_{ij}=-1$; $W_{ij}=0.5|\mathcal N(0,1)|$ redrawn every lifetime;\\
+     legacy update on every edge: $\Delta W_{ij}=\eta\,h_i^{\mathrm{last}}h_j^{\mathrm{first}}-\gamma W_{ij}$, clipped at $\|\Delta W\|_F\le 5$.};
+\end{tikzpicture}

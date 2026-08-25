@@ -1,0 +1,65 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=0.85in]{geometry}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,multirow,threeparttable,array,enumitem}
+\usepackage{siunitx}
+\sisetup{detect-all}
+\usepackage{graphicx,caption,subcaption}
+\captionsetup{font=small,labelfont=bf}
+\usepackage{tikz}
+\usetikzlibrary{positioning,calc,arrows,shapes.geometric,fit,decorations.pathreplacing}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepgfplotslibrary{groupplots,colorbrewer}
+\usepackage{pgfplotstable}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{xurl}
+\usepackage[colorlinks=true,linkcolor=blue!40!black,citecolor=blue!40!black,urlcolor=blue!40!black]{hyperref}
+\usepackage[capitalise,noabbrev]{cleveref}
+% float placement: let pages carry more figure material before spilling text
+\setcounter{topnumber}{3}\setcounter{bottomnumber}{2}\setcounter{totalnumber}{4}
+\renewcommand{\topfraction}{0.92}\renewcommand{\bottomfraction}{0.6}
+\renewcommand{\textfraction}{0.05}\renewcommand{\floatpagefraction}{0.85}
+\setlength{\floatsep}{6pt plus 2pt}\setlength{\textfloatsep}{8pt plus 2pt}\setlength{\intextsep}{6pt plus 2pt}
+\setlength{\abovecaptionskip}{4pt}\setlength{\belowcaptionskip}{2pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.38\baselineskip plus 2pt minus 1pt}
+\input{generated/numbers.tex}
+\input{generated/fig_transfer_labels.tex}
+% Table bodies are read with the TeX input primitive: LaTeX's \input appends file-hook
+% tokens after the file, which start a new tabular cell before \bottomrule.
+\makeatletter
+\newcommand{\tabbody}[1]{\@@input #1 }
+\makeatother
+\newcommand{\inputrows}[1]{\tabbody{#1}}
+
+% Rule codes used throughout (see Table 1)
+\newcommand{\code}[1]{\textsf{#1}}
+\newcommand{\pp}{\,pp}
+
+\title{Local plasticity rules and developmental modules in an evolved recurrent circuit: a pre-registered sweep}
+\author{Mahmoud Abdelmoneum \and Liu Ziyin\\[2pt]
+  \normalsize Massachusetts Institute of Technology\\
+  \normalsize (department line to be completed)}
+\date{2026-08-25}
+
+\begin{document}
+\maketitle
+
+\input{sections/00-abstract.tex}
+\input{sections/01-introduction.tex}
+\input{sections/02-methods.tex}
+\input{sections/03-results.tex}
+\input{sections/04-conclusion.tex}
+
+\typeout{MAINTEXTPAGES=\thepage}
+\bibliographystyle{unsrtnat}
+\bibliography{refs}
+
+\appendix
+\input{sections/A1-appendix.tex}
+\end{document}

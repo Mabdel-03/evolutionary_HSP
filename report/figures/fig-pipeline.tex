@@ -1,0 +1,35 @@
+% Figure 2: (a) the per-sample update pipeline shared by every rule; (b) the staged design.
+\begin{tikzpicture}[>=stealth, font=\footnotesize, node distance=3mm,
+  box/.style={draw, rounded corners=2pt, align=center, minimum height=7mm, inner sep=3pt, fill=gray!6},
+  dev/.style={box, fill=orange!10},
+  gate/.style={draw, diamond, aspect=2.2, inner sep=1pt, fill=blue!8, align=center},
+  arr/.style={->, thick}]
+  % (a) pipeline
+  \node[box] (a1) {run circuit\\record trace};
+  \node[box, right=of a1] (a2) {observe:\\EMAs, $\theta$, $e_{ij}$};
+  \node[box, right=of a2] (a3) {credit + decay\\(rule C$k$)};
+  \node[dev, right=of a3] (a4) {D1, D2, D3\\additive deltas};
+  \node[box, right=of a4] (a5) {sum, zero\\absent edges};
+  \node[box, right=of a5] (a6) {one clip\\$\|\Delta W\|_F\le c$};
+  \node[box, right=of a6] (a7) {$W\leftarrow\mathrm{clamp}$\\$(W{+}\Delta W,0,W_{\max})$};
+  \node[dev, below=6mm of a7] (a8) {D3 hard budget\\projection};
+  \node[dev, left=of a8] (a9) {structural step every 5 samples:\\D4 prune, D5 takeover, D6 grow, D8 cap};
+  \node[box, left=of a9] (a10) {rebuild edges,\\remap state};
+  \node[box, left=of a10] (a11) {held-out\\checkpoint};
+  \foreach \i/\j in {a1/a2,a2/a3,a3/a4,a4/a5,a5/a6,a6/a7} \draw[arr] (\i) -- (\j);
+  \draw[arr] (a7) -- (a8); \draw[arr] (a8) -- (a9); \draw[arr] (a9) -- (a10); \draw[arr] (a10) -- (a11);
+  \draw[arr] (a11.west) -| ++(-3mm,0) |- ($(a1.west)+(-3mm,0)$) -- (a1.west);
+  \node[anchor=south west, font=\small\bfseries] at ($(a1.north west)+(0,2mm)$) {(a) per-sample pipeline (D7 scales $\eta$ and gates structure)};
+  % (b) staged design
+  \coordinate (b0) at ($(a11.south west)+(0,-14mm)$);
+  \node[box, anchor=west] (s0) at (b0) {Stage 0\\8 arms, 20 seeds};
+  \node[gate, right=of s0] (g0) {Gate 0};
+  \node[box, right=of g0] (s1) {Stage 1 screen\\136 configs};
+  \node[gate, right=of s1] (g1) {select};
+  \node[box, right=of g1] (s2) {confirm\\40 seeds};
+  \node[gate, right=of s2] (g2) {rank};
+  \node[box, right=of g2] (s3) {Mode II\\co-evolution};
+  \node[box, right=of s3, fill=blue!6, align=left] (s4) {Mode III transfer\\Stage 2 factorial\\composites, diagnostics};
+  \foreach \i/\j in {s0/g0,g0/s1,s1/g1,g1/s2,s2/g2,g2/s3,s3/s4} \draw[arr] (\i) -- (\j);
+  \node[anchor=south west, font=\small\bfseries] at ($(s0.north west)+(0,2mm)$) {(b) staged design with pre-registered gates};
+\end{tikzpicture}

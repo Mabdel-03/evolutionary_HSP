@@ -5,3 +5,13 @@ results/*/state/
 results/*/done/
 results/*/jobs.ledger.jsonl
 *.part
+report/*.aux
+report/*.log
+report/*.bbl
+report/*.blg
+report/*.out
+report/*.fls
+report/*.fdb_latexmk
+report/*.toc
+report/*.synctex.gz
+report/pages/

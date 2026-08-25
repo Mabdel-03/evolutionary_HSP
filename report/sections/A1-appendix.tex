@@ -1,0 +1,222 @@
+\clearpage
+\section{Supplementary tables and figures}\label{sec:appendix}
+
+% Appendix tables are set in place (not floated) so that they follow their text in
+% source order; each caption and table share an unbreakable minipage.
+\newenvironment{apptable}{\par\nopagebreak\medskip\noindent\begin{minipage}{\linewidth}\centering}{\end{minipage}\par\medskip}
+
+\subsection{Developmental modules as run}\label{sec:appmodules}
+
+\begin{apptable}\scriptsize
+\captionof{table}{Developmental modules, as-run parameters (code defaults unless stated) and the experiments that exercised each.}
+\label{tab:modules}
+\setlength\tabcolsep{3pt}
+\begin{tabular}{@{}llp{3.4cm}p{4.0cm}p{2.9cm}@{}}
+\toprule
+Code & Key & Mechanism & Parameters as run & Exercised in \\
+\midrule
+\code{D1} & \texttt{homeostatic\_scaling} & multiplicative scaling of a receiver's inputs toward a target activity & $\eta_s=0.001$, $\rho_a=0.01$, $a^\star=1$, $a_i=|y_i|$ & composites only \\
+\code{D2} & \texttt{relative\_target\_competition} & inputs to one target compete by relative efficacy share & $\beta=0.005$, $\rho_u=0.05$, uniform-share centering, $\epsilon=10^{-8}$ & dev arms, factorial, composites \\
+\code{D3} & \texttt{axon\_resource\_budget} & branches of one sender share an outgoing budget & \texttt{soft\_and\_hard}, $\kappa=0.002$, $B_j=1.0\,Q_j(0)$ & dev arms, factorial, composites \\
+\code{D4} & \texttt{pruning\_with\_patience} & persistently low-scoring branches are deleted & check every 5 samples, bottom quartile within target, patience 3, $\rho=0.05$, weights $0.5/0.3/0.2/0.2$, no guards & dev arms, factorial, composites, diagnostics \\
+\code{D5} & \texttt{synaptic\_takeover} & survivors inherit vacated capacity & $\rho_{\mathrm{take}}=0.5$, $T=0.25$, all survivors & with \code{D4} throughout \\
+\code{D6} & \texttt{exuberant\_growth} & early overconnectivity, activity-biased growth & $p_{\mathrm{extra}}=0.3$, ongoing growth off, $b_0=0.01$, $T_g=0.5$, birth scale $0.1$ & none (implemented, unit-tested) \\
+\code{D7} & \texttt{critical\_period} & piecewise schedule gating growth, competition and pruning & growth end $0.25$, close $0.75$, early competition $0.1$, early pruning off, $\eta$ floor $1$ & dev arms, factorial, composites, diagnostics \\
+\code{D8} & \texttt{target\_winner\_cap} & hard top-$K$ inputs per target through \code{D4} patience & $K=\texttt{null}$ (no-op), active after $p\ge0.25$ & none (implemented, unit-tested) \\
+\bottomrule
+\end{tabular}
+\end{apptable}
+
+\subsection{Stage 0 league table}\label{sec:appstage0}
+
+\begin{apptable}\scriptsize
+\captionof{table}{Stage 0 control arms on fixed random masks (\numStageZeroSeeds{} paired seeds, three task families). Accuracy after 50 samples; AULC is the normalized area under the learning curve; Align.\ is the mean cosine alignment of the update with the true negative gradient; Inj.\ is the root-injection success rate; Clip is the fraction of updates that hit the Frobenius clip. The exact-legacy arms are uninstrumented and marked with a dash.}
+\label{tab:stage0}
+\begin{tabular}{llrrrrr}
+\toprule
+Code & Rule & Acc.\ (\%) & AULC (\%) & Align. & Inj.\ (\%) & Clip (\%) \\
+\midrule
+\tabbody{generated/tab_stage0.tex}
+\bottomrule
+\end{tabular}
+\end{apptable}
+
+\subsection{Baseline decomposition across modes}\label{sec:appdecomp}
+
+\cref{fig:decomposition} juxtaposes the three baselines and three controls of \cref{sec:decomposition} in both modes.
+
+\begin{apptable}
+\begin{tikzpicture}
+\begin{axis}[ybar,bar width=7pt,width=0.8\linewidth,height=4.6cm,
+  symbolic x coords={C0,Rnd,C6,C6f,C6p,C6r,C1},xtick=data,
+  x tick label style={font=\small\sffamily},tick label style={font=\scriptsize},label style={font=\small},
+  ymin=40,ymax=80,ylabel={held-out accuracy (\%)},enlarge x limits=0.1,
+  ymajorgrids,grid style={gray!15},
+  legend style={font=\scriptsize,at={(0.5,1.02)},anchor=south,legend columns=2,draw=none,fill=none}]
+\addplot[fill=Dark2-A,draw=Dark2-A!60!black] table[x=arm,y=modeI] {generated/fig_decomposition.dat};
+\addplot[fill=Dark2-B,draw=Dark2-B!60!black] table[x=arm,y=modeII] {generated/fig_decomposition.dat};
+\legend{{Mode I (fixed masks, 50 samples)},{Mode II (co-evolution)}}
+\end{axis}
+\end{tikzpicture}
+\captionof{figure}{The three baselines and three controls in both modes. \code{C6f} and \code{C6p} coincide in both; the gap between \code{C6} and \code{C6f} is the effect of the $W\ge 0$ floor alone, the gap between \code{C6r} and \code{C6p} the effect of reserved error injection alone.}
+\label{fig:decomposition}
+\end{apptable}
+
+\subsection{Transfer specialization}\label{sec:appspec}
+
+\cref{tab:transferspec} lists, for every source arm of \cref{fig:transfer}, the own-rule accuracy, the best accuracy under any other rule, and their difference.
+
+\begin{apptable}\small
+\captionof{table}{Specialization in the transfer matrix: own-rule accuracy of each source's champions, the best accuracy under any other rule, the rule that achieves it, and the self-advantage (own minus best other). Sorted by self-advantage.}
+\label{tab:transferspec}
+\begin{tabular}{lrrlr}
+\toprule
+Evolved under & Self (\%) & Best other (\%) & Best-other rule & Advantage (pp) \\
+\midrule
+\tabbody{generated/tab_transfer_spec.tex}
+\bottomrule
+\end{tabular}
+\end{apptable}
+
+\subsection{Tuning grids}\label{sec:appgrids}
+
+\cref{tab:grids} lists the Stage 1 screen grid of every tuned rule (\numScreenSeeds{} paired seeds, three task families, held-out accuracy after 50 samples). Columns multiply the reference learning rate; rows multiply the reference decay or, for \code{C4}, \code{C5} and \code{C9}, set the rule's own parameter at fixed decay. The selected configuration (best final accuracy, ties broken by AULC) is in bold.
+
+\begin{apptable}\footnotesize
+\captionof{table}{Stage 1 screen grids: mean held-out accuracy (\%) after 50 samples for every configuration of the tuned rules. Each block names its row parameter; columns are the $\eta$ multiplier. Bold marks the selected configuration.}
+\label{tab:grids}
+\renewcommand{\arraystretch}{0.9}
+\begin{tabular}{lrrr}
+\toprule
+param & $\eta\times0.25$ & $\eta\times1$ & $\eta\times4$ \\
+\midrule
+\tabbody{generated/tab_grids.tex}
+\bottomrule
+\end{tabular}
+\end{apptable}
+
+\subsection{Full transfer matrix}\label{sec:apptransfer}
+
+\cref{tab:transferfull} lists every cell of the Mode III matrix drawn in \cref{fig:transfer}: the champions evolved under the row rule, magnitudes reset and retrained with the column rule on paired lifetimes of their own task family.
+
+\begin{apptable}\tiny
+\setlength{\tabcolsep}{2.5pt}
+\captionof{table}{Full Mode III transfer matrix: held-out accuracy (\%) of champions evolved under the row rule when retrained with the column rule (\numTransferN{} lifetimes per cell, \numTransferRows{} in total). Diagonal entries are own-rule accuracies.}
+\label{tab:transferfull}
+\begin{tabular}{l*{15}{r}}
+\toprule
+ & \multicolumn{15}{c}{trained with} \\
+\cmidrule(lr){2-16}
+evolved under & \tabbody{generated/tab_transfer_head.tex} \\
+\midrule
+\tabbody{generated/tab_transfer_full.tex}
+\bottomrule
+\end{tabular}
+\end{apptable}
+
+\subsection{Robustness probes}\label{sec:approbustness}
+
+\cref{tab:robustness} gives the values plotted in \cref{fig:robustness}. The reference accuracy is a single 48-point wedge probe of the undamaged champion, so the levels carry more sampling noise than the Mode II scores.
+
+\begin{apptable}\small
+\captionof{table}{Spec \S37 robustness: change in accuracy (pp) after deleting the given fraction of a champion's adult edges at random or targeted at the largest trained magnitudes, then retraining under the champion's own rule; means over the eight wedge champions of each arm (\numRobChampions{} in total, three probes per cell).}
+\label{tab:robustness}
+\begin{tabular}{llrrr}
+\toprule
+Code & Deletion & Random $\Delta$ & Targeted $\Delta$ & Reference acc. \\
+\midrule
+\tabbody{generated/tab_robustness.tex}
+\bottomrule
+\end{tabular}
+\end{apptable}
+
+\subsection{Per-arm update diagnostics}\label{sec:appdiag}
+
+\cref{tab:diag} reports the update diagnostics of the Stage 1 confirmation run for all 15 arms (the alignment column is in \cref{tab:confirm}).
+
+\begin{apptable}\small
+\captionof{table}{Per-arm diagnostics of the Stage 1 confirmation run: rule family (spec \S0.1 status or control), root-injection success rate (\% of samples on which the root emitted the error), clip rate (\% of updates rescaled by the Frobenius clip), sign agreement (among active edges on which both the pre-clip credit and the negative gradient are nonzero, the fraction whose signs agree, averaged over measured samples) and final weight mass ($\sum_{ij}|W_{ij}|$ after 50 samples). The exact-legacy arms \code{C6} and \code{C6f} are uninstrumented and frozen weights have no update (--).}
+\label{tab:diag}
+\begin{tabular}{llrrrr}
+\toprule
+Code & Family & Injection (\%) & Clip (\%) & Sign agreement & Weight mass \\
+\midrule
+\tabbody{generated/tab_diag.tex}
+\bottomrule
+\end{tabular}
+\end{apptable}
+
+\subsection{Provenance}\label{sec:appprovenance}
+
+Every number in this report is read from the committed summaries of the runs in \cref{tab:provenance}, each stored under \texttt{results/} with its manifest, summary, gate report and diagnostics and published at the results page \citep{evosim2026site}.
+
+\begin{apptable}\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\captionof{table}{Provenance of the runs cited in this report: stage, analysis mode, run identifier under \texttt{results/}, short git hash of the tree that produced it (an asterisk marks a working tree with uncommitted changes at run time), number of aggregated lifetime rows, and the gate outcome. PASS is the scripted pass/fail verdict of Gate 0; ``report'' marks a gate that ranks or tabulates without a pass/fail criterion; -- marks runs without a gate.}
+\label{tab:provenance}
+\begin{tabular}{llllrl}
+\toprule
+Stage & Mode & Run id & Git & Rows & Gate \\
+\midrule
+\tabbody{generated/tab_provenance.tex}
+\bottomrule
+\end{tabular}
+\end{apptable}
+
+\subsection{All factorial interactions}\label{sec:appinteractions}
+
+\cref{tab:interactions} lists every two-factor interaction of the Stage 2 factorial; the two whose intervals exclude zero are the ones reported in \cref{sec:development}.
+
+\begin{apptable}\small
+\captionof{table}{All two-factor interactions of the Stage 2 factorial (pp, half the difference of differences within each run key, with bootstrap 95\% intervals over run keys). Factors: competition (\code{D2}), budget (\code{D3}), structural refinement (\code{D4}+\code{D5}), critical period (\code{D7}).}
+\label{tab:interactions}
+\begin{tabular}{llrl}
+\toprule
+Rule & Interaction & Effect & 95\% CI \\
+\midrule
+\tabbody{generated/tab_interactions.tex}
+\bottomrule
+\end{tabular}
+\end{apptable}
+
+\subsection{Alignment against accuracy}\label{sec:appalign}
+
+\begin{apptable}
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=2 by 1,horizontal sep=0.5cm,yticklabels at=edge left},
+  height=5.6cm,ymin=45,ymax=58,
+  tick label style={font=\scriptsize},label style={font=\small},
+  every node near coord/.append style={font=\tiny\sffamily}]
+\nextgroupplot[width=0.62\linewidth,xmin=-0.04,xmax=0.012,
+  xlabel={alignment with the negative gradient},ylabel={held-out accuracy (\%)},
+  xtick={-0.03,-0.02,-0.01,0,0.01},scaled x ticks=false,
+  xticklabel style={/pgf/number format/fixed,/pgf/number format/precision=2},
+  ymajorgrids,grid style={gray!15},
+  restrict x to domain=-0.1:0.1]
+% all local rules as marks
+\addplot[only marks,mark=*,mark size=1.6pt,Dark2-A] table[x=align,y=acc] {generated/fig_align.dat};
+% labels above the point: C5, C6, C8, C10 (rows 4, 7, 12, 13)
+\addplot[only marks,mark=none,nodes near coords,point meta=explicit symbolic,
+  every node near coord/.append style={anchor=south,yshift=1pt},
+  x filter/.code={\ifcase\coordindex \def\pgfmathresult{nan}\or\def\pgfmathresult{nan}\or\def\pgfmathresult{nan}\or\def\pgfmathresult{nan}\or\or\def\pgfmathresult{nan}\or\def\pgfmathresult{nan}\or\or\def\pgfmathresult{nan}\or\def\pgfmathresult{nan}\or\def\pgfmathresult{nan}\or\def\pgfmathresult{nan}\fi}]
+  table[x=align,y=acc,meta=label] {generated/fig_align.dat};
+% labels below the point: C2, C3, C4, C9 (rows 1, 2, 3, 5)
+\addplot[only marks,mark=none,nodes near coords,point meta=explicit symbolic,
+  every node near coord/.append style={anchor=north,yshift=-1pt},
+  x filter/.code={\ifcase\coordindex \def\pgfmathresult{nan}\or\or\or\or\def\pgfmathresult{nan}\or\or\def\pgfmathresult{nan}\or\def\pgfmathresult{nan}\or\def\pgfmathresult{nan}\or\def\pgfmathresult{nan}\or\def\pgfmathresult{nan}\or\def\pgfmathresult{nan}\or\def\pgfmathresult{nan}\or\def\pgfmathresult{nan}\fi}]
+  table[x=align,y=acc,meta=label] {generated/fig_align.dat};
+% the coincident triple, its neighbour and the random control, placed by hand
+\node[font=\tiny\sffamily,anchor=west,xshift=2pt] at (axis cs:-0.0013,46.823) {Rnd};
+\node[font=\tiny\sffamily,anchor=west,xshift=2pt] at (axis cs:-0.0048,47.691) {C6f, C6p, C7};
+\node[font=\tiny\sffamily,anchor=east,xshift=-2pt] at (axis cs:-0.0054,47.795) {C6r};
+\nextgroupplot[width=0.24\linewidth,xmin=0.97,xmax=1.03,xtick={1},scaled x ticks=false,
+  xticklabel style={/pgf/number format/fixed},ymajorgrids,grid style={gray!15},
+  restrict x to domain=0.9:1.1]
+\addplot[only marks,mark=*,mark size=1.6pt,Dark2-B,nodes near coords,point meta=explicit symbolic,
+  every node near coord/.append style={anchor=west,xshift=3pt}]
+  table[x=align,y=acc,meta=label] {generated/fig_align.dat};
+\end{groupplot}
+\end{tikzpicture}
+\captionof{figure}{Alignment against accuracy in the Stage 1 confirmation run (\numConfirmSeeds{} paired seeds, three task families). Alignment is the mean cosine between the rule's pre-clip credit and the true negative gradient over samples 3 to 50; it is diagnostic only and never enters fitness. Left: the local rules, all within $[\numConfirmAlignMin,\numConfirmAlignMax]$; right: the oracle at alignment 1. \code{C6f}, \code{C6p} and \code{C7} coincide (bit-identical trajectories in this run); the legacy arms report the alignment of the plasticity term $l_ix_j$.}
+\label{fig:align}
+\end{apptable}

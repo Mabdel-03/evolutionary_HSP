@@ -1,0 +1,325 @@
+\newcommand{\numStageZeroArms}{8}
+\newcommand{\numStageZeroSeeds}{20}
+\newcommand{\numStageZeroLifetimes}{480}
+\newcommand{\numStageZeroOracleVsFrozenMd}{+4.93}
+\newcommand{\numStageZeroOracleVsFrozenSig}{3.32}
+\newcommand{\numStageZeroOracleVsFrozenCi}{[2.33, 8.09]}
+\newcommand{\numStageZeroOracleVsFrozenN}{60}
+\newcommand{\numStageZeroRandomVsBaseMd}{+0.17}
+\newcommand{\numStageZeroRandomVsBaseSig}{0.11}
+\newcommand{\numStageZeroRandomVsBaseCi}{[-3.16, 3.19]}
+\newcommand{\numStageZeroFloorVsLegacyMd}{+1.67}
+\newcommand{\numStageZeroFloorVsLegacySig}{1.05}
+\newcommand{\numStageZeroFloorVsLegacyCi}{[-1.22, 5.03]}
+\newcommand{\numStageZeroPipelineVsLegacyMd}{+1.67}
+\newcommand{\numStageZeroReservedVsBaseMd}{-0.07}
+\newcommand{\numStageZeroReservedVsBaseCi}{[-0.56, 0.38]}
+\newcommand{\numStageZeroInjectionRateBase}{77.3}
+\newcommand{\numStageZeroInjectionRateReserved}{93.6}
+\newcommand{\numStageZeroAccCZero}{43.1}
+\newcommand{\numStageZeroAccCTwo}{43.0}
+\newcommand{\numStageZeroAccCSix}{41.9}
+\newcommand{\numStageZeroAccCSixf}{43.6}
+\newcommand{\numStageZeroAccCSixp}{43.6}
+\newcommand{\numStageZeroAccCSixr}{43.5}
+\newcommand{\numStageZeroAccCOne}{48.0}
+\newcommand{\numStageZeroAccRnd}{43.8}
+\newcommand{\numScreenArms}{136}
+\newcommand{\numScreenSeeds}{16}
+\newcommand{\numScreenLifetimes}{6528}
+\newcommand{\numScreenSpreadCOne}{8.9}
+\newcommand{\numScreenSpreadCTwo}{1.0}
+\newcommand{\numScreenSpreadCThree}{0.2}
+\newcommand{\numScreenSpreadCFour}{1.0}
+\newcommand{\numScreenSpreadCFive}{0.8}
+\newcommand{\numScreenSpreadCNine}{1.5}
+\newcommand{\numScreenSpreadRnd}{1.5}
+\newcommand{\numScreenSpreadCSixp}{5.1}
+\newcommand{\numScreenSpreadCSeven}{5.1}
+\newcommand{\numScreenSpreadCEight}{5.7}
+\newcommand{\numScreenSpreadCOneZero}{4.1}
+\newcommand{\numConfirmSeeds}{40}
+\newcommand{\numConfirmLifetimes}{1800}
+\newcommand{\numConfirmAccCZero}{46.7}
+\newcommand{\numConfirmDeltaCZero}{-1.01}
+\newcommand{\numConfirmSigCZero}{-0.97}
+\newcommand{\numConfirmCiCZero}{[-3.14, 0.89]}
+\newcommand{\numConfirmAccCOne}{56.1}
+\newcommand{\numConfirmDeltaCOne}{+8.42}
+\newcommand{\numConfirmSigCOne}{5.05}
+\newcommand{\numConfirmCiCOne}{[5.24, 11.74]}
+\newcommand{\numConfirmAccCTwo}{46.5}
+\newcommand{\numConfirmDeltaCTwo}{-1.20}
+\newcommand{\numConfirmSigCTwo}{-1.07}
+\newcommand{\numConfirmCiCTwo}{[-3.51, 0.90]}
+\newcommand{\numConfirmAccCThree}{46.4}
+\newcommand{\numConfirmDeltaCThree}{-1.32}
+\newcommand{\numConfirmSigCThree}{-1.26}
+\newcommand{\numConfirmCiCThree}{[-3.47, 0.62]}
+\newcommand{\numConfirmAccCFour}{46.4}
+\newcommand{\numConfirmDeltaCFour}{-1.28}
+\newcommand{\numConfirmSigCFour}{-1.20}
+\newcommand{\numConfirmCiCFour}{[-3.52, 0.69]}
+\newcommand{\numConfirmAccCFive}{46.6}
+\newcommand{\numConfirmDeltaCFive}{-1.04}
+\newcommand{\numConfirmSigCFive}{-1.00}
+\newcommand{\numConfirmCiCFive}{[-3.19, 0.87]}
+\newcommand{\numConfirmAccCNine}{46.3}
+\newcommand{\numConfirmDeltaCNine}{-1.37}
+\newcommand{\numConfirmSigCNine}{-1.22}
+\newcommand{\numConfirmCiCNine}{[-3.66, 0.75]}
+\newcommand{\numConfirmAccRnd}{46.8}
+\newcommand{\numConfirmDeltaRnd}{-0.87}
+\newcommand{\numConfirmSigRnd}{-0.79}
+\newcommand{\numConfirmCiRnd}{[-3.09, 1.13]}
+\newcommand{\numConfirmAccCSix}{49.1}
+\newcommand{\numConfirmDeltaCSix}{+1.46}
+\newcommand{\numConfirmSigCSix}{1.20}
+\newcommand{\numConfirmCiCSix}{[-0.85, 3.91]}
+\newcommand{\numConfirmAccCSixf}{47.7}
+\newcommand{\numConfirmDeltaCSixf}{+0.00}
+\newcommand{\numConfirmSigCSixf}{0.00}
+\newcommand{\numConfirmCiCSixf}{[0.00, 0.00]}
+\newcommand{\numConfirmAccCSixp}{47.7}
+\newcommand{\numConfirmAccCSixr}{47.8}
+\newcommand{\numConfirmDeltaCSixr}{+0.10}
+\newcommand{\numConfirmSigCSixr}{0.13}
+\newcommand{\numConfirmCiCSixr}{[-1.51, 1.56]}
+\newcommand{\numConfirmAccCSeven}{47.7}
+\newcommand{\numConfirmDeltaCSeven}{+0.00}
+\newcommand{\numConfirmSigCSeven}{0.00}
+\newcommand{\numConfirmCiCSeven}{[0.00, 0.00]}
+\newcommand{\numConfirmAccCEight}{49.3}
+\newcommand{\numConfirmDeltaCEight}{+1.58}
+\newcommand{\numConfirmSigCEight}{1.01}
+\newcommand{\numConfirmCiCEight}{[-1.37, 4.65]}
+\newcommand{\numConfirmAccCOneZero}{47.8}
+\newcommand{\numConfirmDeltaCOneZero}{+0.12}
+\newcommand{\numConfirmSigCOneZero}{0.12}
+\newcommand{\numConfirmCiCOneZero}{[-1.84, 1.98]}
+\newcommand{\numConfirmAlignMin}{-0.034}
+\newcommand{\numConfirmAlignMax}{0.006}
+\newcommand{\numConfirmClipCEight}{49.1}
+\newcommand{\numConfirmWmassCEight}{138}
+\newcommand{\numConfirmWmassCSixp}{25.7}
+\newcommand{\numConfirmLossFiveZeroCEight}{59.6}
+\newcommand{\numConfirmLossFiveZeroCSixp}{3.92}
+\newcommand{\numModeTwoSeeds}{8}
+\newcommand{\numModeTwoGens}{200}
+\newcommand{\numModeTwoRunsPerArm}{16}
+\newcommand{\numModeTwoPop}{20}
+\newcommand{\numModeTwoAccCSix}{73.7}
+\newcommand{\numModeTwoDensCSix}{30}
+\newcommand{\numModeTwoDeltaCSix}{+13.34}
+\newcommand{\numModeTwoSigCSix}{4.84}
+\newcommand{\numModeTwoCiCSix}{[7.79, 18.22]}
+\newcommand{\numModeTwoAccCOne}{73.3}
+\newcommand{\numModeTwoDensCOne}{39}
+\newcommand{\numModeTwoDeltaCOne}{+13.00}
+\newcommand{\numModeTwoSigCOne}{6.73}
+\newcommand{\numModeTwoCiCOne}{[9.25, 16.55]}
+\newcommand{\numModeTwoAccCOneZero}{64.8}
+\newcommand{\numModeTwoDensCOneZero}{25}
+\newcommand{\numModeTwoDeltaCOneZero}{+4.47}
+\newcommand{\numModeTwoSigCOneZero}{2.51}
+\newcommand{\numModeTwoCiCOneZero}{[1.09, 7.81]}
+\newcommand{\numModeTwoAccCSixr}{64.6}
+\newcommand{\numModeTwoDensCSixr}{27}
+\newcommand{\numModeTwoDeltaCSixr}{+4.25}
+\newcommand{\numModeTwoSigCSixr}{2.89}
+\newcommand{\numModeTwoCiCSixr}{[1.56, 7.08]}
+\newcommand{\numModeTwoAccCSeven}{62.4}
+\newcommand{\numModeTwoDensCSeven}{20}
+\newcommand{\numModeTwoDeltaCSeven}{+2.09}
+\newcommand{\numModeTwoSigCSeven}{1.33}
+\newcommand{\numModeTwoCiCSeven}{[-0.71, 5.25]}
+\newcommand{\numModeTwoAccCSixf}{60.3}
+\newcommand{\numModeTwoDensCSixf}{18}
+\newcommand{\numModeTwoDeltaCSixf}{+0.00}
+\newcommand{\numModeTwoSigCSixf}{0.00}
+\newcommand{\numModeTwoCiCSixf}{[0.00, 0.00]}
+\newcommand{\numModeTwoAccCSixp}{60.3}
+\newcommand{\numModeTwoDensCSixp}{18}
+\newcommand{\numModeTwoAccRnd}{58.8}
+\newcommand{\numModeTwoDensRnd}{13}
+\newcommand{\numModeTwoDeltaRnd}{-1.51}
+\newcommand{\numModeTwoSigRnd}{-0.81}
+\newcommand{\numModeTwoCiRnd}{[-5.00, 2.24]}
+\newcommand{\numModeTwoAccCFive}{58.3}
+\newcommand{\numModeTwoDensCFive}{19}
+\newcommand{\numModeTwoDeltaCFive}{-1.99}
+\newcommand{\numModeTwoSigCFive}{-1.22}
+\newcommand{\numModeTwoCiCFive}{[-5.14, 1.13]}
+\newcommand{\numModeTwoAccCEight}{58.3}
+\newcommand{\numModeTwoDensCEight}{21}
+\newcommand{\numModeTwoDeltaCEight}{-2.04}
+\newcommand{\numModeTwoSigCEight}{-1.04}
+\newcommand{\numModeTwoCiCEight}{[-6.04, 1.50]}
+\newcommand{\numModeTwoAccCFour}{58.2}
+\newcommand{\numModeTwoDensCFour}{16}
+\newcommand{\numModeTwoDeltaCFour}{-2.18}
+\newcommand{\numModeTwoSigCFour}{-1.28}
+\newcommand{\numModeTwoCiCFour}{[-5.52, 1.05]}
+\newcommand{\numModeTwoAccCZero}{57.8}
+\newcommand{\numModeTwoDensCZero}{14}
+\newcommand{\numModeTwoDeltaCZero}{-2.55}
+\newcommand{\numModeTwoSigCZero}{-1.49}
+\newcommand{\numModeTwoCiCZero}{[-5.82, 0.70]}
+\newcommand{\numModeTwoAccCThree}{57.7}
+\newcommand{\numModeTwoDensCThree}{17}
+\newcommand{\numModeTwoDeltaCThree}{-2.63}
+\newcommand{\numModeTwoSigCThree}{-1.69}
+\newcommand{\numModeTwoCiCThree}{[-5.58, 0.35]}
+\newcommand{\numModeTwoAccCNine}{56.8}
+\newcommand{\numModeTwoDensCNine}{13}
+\newcommand{\numModeTwoDeltaCNine}{-3.53}
+\newcommand{\numModeTwoSigCNine}{-2.04}
+\newcommand{\numModeTwoCiCNine}{[-7.00, -0.43]}
+\newcommand{\numModeTwoAccCTwo}{56.3}
+\newcommand{\numModeTwoDensCTwo}{18}
+\newcommand{\numModeTwoDeltaCTwo}{-4.00}
+\newcommand{\numModeTwoSigCTwo}{-2.09}
+\newcommand{\numModeTwoCiCTwo}{[-7.80, -0.51]}
+\newcommand{\numModeTwoLegacyVsOracleMd}{-0.34}
+\newcommand{\numModeTwoLegacyVsOracleCi}{[-6.1, 5.9]}
+\newcommand{\numModeTwoDensityMin}{13}
+\newcommand{\numModeTwoDensityMax}{39}
+\newcommand{\numDevModeIAccLateDTwoDThree}{48.2}
+\newcommand{\numDevModeIDeltaLateDTwoDThree}{+0.50}
+\newcommand{\numDevModeICiLateDTwoDThree}{[-0.40, 1.46]}
+\newcommand{\numDevModeISigLateDTwoDThree}{1.08}
+\newcommand{\numDevModeIIAccLateDTwoDThree}{61.7}
+\newcommand{\numDevModeIIDeltaLateDTwoDThree}{-0.71}
+\newcommand{\numDevModeIICiLateDTwoDThree}{[-4.4, 2.9]}
+\newcommand{\numDevModeIIDensLateDTwoDThree}{20}
+\newcommand{\numDevModeIAccLateFulldev}{49.0}
+\newcommand{\numDevModeIDeltaLateFulldev}{+1.28}
+\newcommand{\numDevModeICiLateFulldev}{[-0.43, 3.09]}
+\newcommand{\numDevModeISigLateFulldev}{1.43}
+\newcommand{\numDevModeIIAccLateFulldev}{59.8}
+\newcommand{\numDevModeIIDeltaLateFulldev}{-2.60}
+\newcommand{\numDevModeIICiLateFulldev}{[-5.7, 0.5]}
+\newcommand{\numDevModeIIDensLateFulldev}{21}
+\newcommand{\numCompAccCandidateA}{63.7}
+\newcommand{\numCompVsBaseCandidateA}{+3.41}
+\newcommand{\numCompVsBaseCiCandidateA}{[0.6, 6.6]}
+\newcommand{\numCompVsPlainCandidateA}{+1.32}
+\newcommand{\numCompVsPlainCiCandidateA}{[-1.4, 4.3]}
+\newcommand{\numCompDensCandidateA}{18}
+\newcommand{\numCompAccCandidateB}{57.3}
+\newcommand{\numCompVsBaseCandidateB}{-2.99}
+\newcommand{\numCompVsBaseCiCandidateB}{[-6.3, 0.2]}
+\newcommand{\numCompVsPlainCandidateB}{+0.54}
+\newcommand{\numCompVsPlainCiCandidateB}{[-2.0, 3.0]}
+\newcommand{\numCompDensCandidateB}{17}
+\newcommand{\numDevModeIEventsPerLifetime}{20.5}
+\newcommand{\numTransferN}{32}
+\newcommand{\numTransferRows}{7200}
+\newcommand{\numTransferSelfCSix}{76.2}
+\newcommand{\numTransferBestOtherCSix}{70.8}
+\newcommand{\numTransferBestOtherArmCSix}{C1}
+\newcommand{\numTransferAdvCSix}{+5.5}
+\newcommand{\numTransferSelfCOne}{77.0}
+\newcommand{\numTransferBestOtherCOne}{55.4}
+\newcommand{\numTransferBestOtherArmCOne}{C8}
+\newcommand{\numTransferAdvCOne}{+21.6}
+\newcommand{\numTransferSelfCOneZero}{61.4}
+\newcommand{\numTransferBestOtherCOneZero}{62.5}
+\newcommand{\numTransferBestOtherArmCOneZero}{C6}
+\newcommand{\numTransferAdvCOneZero}{-1.1}
+\newcommand{\numTransferSelfCZero}{52.9}
+\newcommand{\numTransferBestOtherCZero}{57.5}
+\newcommand{\numTransferBestOtherArmCZero}{C1}
+\newcommand{\numTransferAdvCZero}{-4.6}
+\newcommand{\numTransferOracleUnderLegacy}{47.5}
+\newcommand{\numTransferFrozenUnderLegacy}{53.0}
+\newcommand{\numTransferLegacyUnderOracle}{70.8}
+\newcommand{\numTransferLegacyUnderFloor}{62.6}
+\newcommand{\numTransferGatedUnderLegacy}{62.5}
+\newcommand{\numTransferGatedUnderOracle}{62.4}
+\newcommand{\numTransferGatedUnderFrozen}{50.7}
+\newcommand{\numTransferGatedUnderHebbian}{50.1}
+\newcommand{\numFactorialArms}{45}
+\newcommand{\numFactorialSeeds}{8}
+\newcommand{\numFactorialRuns}{360}
+\newcommand{\numFactBaseCOneZero}{70.9}
+\newcommand{\numFactMainCOneZeroCompetition}{-0.15}
+\newcommand{\numFactMainCiCOneZeroCompetition}{[-1.20, 0.82]}
+\newcommand{\numFactMainCOneZeroBudget}{-1.79}
+\newcommand{\numFactMainCiCOneZeroBudget}{[-2.84, -0.60]}
+\newcommand{\numFactMainCOneZeroStructural}{-1.99}
+\newcommand{\numFactMainCiCOneZeroStructural}{[-3.20, -0.55]}
+\newcommand{\numFactMainCOneZeroCritical}{+0.35}
+\newcommand{\numFactMainCiCOneZeroCritical}{[-0.71, 1.39]}
+\newcommand{\numFactBestCellCOneZero}{D7}
+\newcommand{\numFactBestCellDeltaCOneZero}{+0.00}
+\newcommand{\numFactBestCellCiCOneZero}{[0.00, 0.00]}
+\newcommand{\numFactBaseCSeven}{67.5}
+\newcommand{\numFactMainCSevenCompetition}{-0.80}
+\newcommand{\numFactMainCiCSevenCompetition}{[-2.83, 0.68]}
+\newcommand{\numFactMainCSevenBudget}{+0.11}
+\newcommand{\numFactMainCiCSevenBudget}{[-0.70, 1.42]}
+\newcommand{\numFactMainCSevenStructural}{-0.26}
+\newcommand{\numFactMainCiCSevenStructural}{[-0.98, 0.47]}
+\newcommand{\numFactMainCSevenCritical}{+0.59}
+\newcommand{\numFactMainCiCSevenCritical}{[-0.46, 1.64]}
+\newcommand{\numFactIntCSevenBudgetxcritical}{-1.23}
+\newcommand{\numFactIntCiCSevenBudgetxcritical}{[-2.00, -0.60]}
+\newcommand{\numFactBestCellCSeven}{D2+D7}
+\newcommand{\numFactBestCellDeltaCSeven}{+1.00}
+\newcommand{\numFactBestCellCiCSeven}{[-0.55, 2.53]}
+\newcommand{\numFactBaseCEight}{66.2}
+\newcommand{\numFactMainCEightCompetition}{-0.44}
+\newcommand{\numFactMainCiCEightCompetition}{[-1.45, 0.44]}
+\newcommand{\numFactMainCEightBudget}{+0.47}
+\newcommand{\numFactMainCiCEightBudget}{[-1.11, 2.31]}
+\newcommand{\numFactMainCEightStructural}{+0.57}
+\newcommand{\numFactMainCiCEightStructural}{[-0.18, 1.26]}
+\newcommand{\numFactMainCEightCritical}{-0.52}
+\newcommand{\numFactMainCiCEightCritical}{[-1.50, 0.41]}
+\newcommand{\numFactIntCEightStructuralxcritical}{+0.66}
+\newcommand{\numFactIntCiCEightStructuralxcritical}{[0.11, 1.15]}
+\newcommand{\numFactBestCellCEight}{D2+D3}
+\newcommand{\numFactBestCellDeltaCEight}{+1.37}
+\newcommand{\numFactBestCellCiCEight}{[-0.01, 3.01]}
+\newcommand{\numDiagLifetimes}{24}
+\newcommand{\numDiagPrunes}{252}
+\newcommand{\numDiagTakeovers}{241}
+\newcommand{\numDiagBranch}{82}
+\newcommand{\numDiagConservation}{$5.55\times10^{-17}$}
+\newcommand{\numDiagScoreFirst}{0.127}
+\newcommand{\numDiagScoreLast}{0.068}
+\newcommand{\numDiagScoreMin}{0.062}
+\newcommand{\numDiagMagFirst}{0.209}
+\newcommand{\numDiagMagLast}{0.244}
+\newcommand{\numDiagMagMax}{0.265}
+\newcommand{\numRobRandCOneZeroFive}{+0.4}
+\newcommand{\numRobTargCOneZeroFive}{-5.6}
+\newcommand{\numRobRandCOneZeroOneZero}{+1.1}
+\newcommand{\numRobTargCOneZeroOneZero}{-10.2}
+\newcommand{\numRobRandCOneZeroTwoZero}{-1.5}
+\newcommand{\numRobTargCOneZeroTwoZero}{-5.2}
+\newcommand{\numRobRefCOneZero}{73.2}
+\newcommand{\numRobRandCSixFive}{-2.4}
+\newcommand{\numRobTargCSixFive}{-2.4}
+\newcommand{\numRobRandCSixOneZero}{-5.4}
+\newcommand{\numRobTargCSixOneZero}{-9.2}
+\newcommand{\numRobRandCSixTwoZero}{-7.4}
+\newcommand{\numRobTargCSixTwoZero}{-14.8}
+\newcommand{\numRobRefCSix}{79.2}
+\newcommand{\numRobRandCSixpFive}{-4.9}
+\newcommand{\numRobTargCSixpFive}{-6.3}
+\newcommand{\numRobRandCSixpOneZero}{-2.1}
+\newcommand{\numRobTargCSixpOneZero}{-6.1}
+\newcommand{\numRobRandCSixpTwoZero}{-6.3}
+\newcommand{\numRobTargCSixpTwoZero}{-7.1}
+\newcommand{\numRobRefCSixp}{73.2}
+\newcommand{\numRobRandCOneFive}{-6.4}
+\newcommand{\numRobTargCOneFive}{-20.9}
+\newcommand{\numRobRandCOneOneZero}{-10.0}
+\newcommand{\numRobTargCOneOneZero}{-19.1}
+\newcommand{\numRobRandCOneTwoZero}{-13.5}
+\newcommand{\numRobTargCOneTwoZero}{-22.1}
+\newcommand{\numRobRefCOne}{83.3}
+\newcommand{\numRobChampions}{32}
+\newcommand{\numDesignModeILifetimes}{9048}

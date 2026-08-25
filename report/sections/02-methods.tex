@@ -1,0 +1,132 @@
+\section{Methods}\label{sec:methods}
+\subsection{Simulator contract}\label{sec:simulator}
+
+The simulator is the evolutionary circuit model of \citet{ziyin2025heterosynaptic} as deployed at the public site \citep{evosim2026site}. Every experiment runs on a verbatim copy of its core, certified bit-exact against the pristine \texttt{upstream-v3} tag by a replay suite of 1,080 stored lifetimes plus complete evolution generations at zero tolerance. A circuit has $N=8$ neurons with fixed roles (\cref{fig:simulator}): neurons 0 and 1 hold the input $(x_1,x_2)$, neuron 2 is the root (the only entry point for the label), neuron 3 is the output, neurons 4 to 7 are latent. The genome is a signed mask $M\in\{-1,0,+1\}^{N\times N}$, $M_{ij}\ne0$ denoting a synapse $j\to i$ of that sign, at initial density $0.5$ with Dale's law off. Magnitudes are not inherited: every lifetime starts from $W_{ij}=0.5\,|\mathcal N(0,1)|$ on the active cells, and the effective coefficient is $A_{ij}=M_{ij}W_{ij}$.
+
+\begin{figure}[tb]\centering
+\resizebox{0.9\linewidth}{!}{\input{figures/fig-simulator.tex}}
+\caption{The simulator. Two inputs, four ReLU latents, an output whose first firing is the prediction, and a root that emits the loss derivative one tick after the output fires. Solid and dashed arrows are excitatory and inhibitory mask entries. The legacy update reads two locally visible values per synapse: the receiver's last firing and the sender's first.}
+\label{fig:simulator}
+\end{figure}
+
+A sample is a travelling wave on discrete ticks, $h_i(t{+}1)=\phi_i\big(\sum_j M_{ij}W_{ij}h_j(t)\big)$, with $\phi_i$ the identity on neurons 0 to 3 and ReLU on the latents, transmitted values limited to $|h|\le50$, and each neuron firing at most twice per sample. The output's first nonzero firing $\hat y$ is the prediction, $\operatorname{sign}(\hat y)$, a silent output counting as $-1$. With the squared hinge $\ell=\tfrac12\max(0,1-y\hat y)^2$, the root is force-fed $\partial\ell/\partial\hat y=(\hat y-y)\mathbf 1[y\hat y<1]$ one tick after the output first fires, provided the derivative is nonzero and the root has a firing left; the injected value propagates like any other firing, so whether it reaches a synapse as a second event, and with what sign, depends on the evolved wiring. Tasks label Gaussian points in the plane: \emph{wedge} ($+1$ inside a cone of half-width $\pi/3$ about a random direction), \emph{noisy wedge} (15\% of labels flipped by a deterministic hash), and \emph{teacher} (the sign of a random four-layer, width-six ReLU network selected for many boundary crossings). A lifetime is 50 samples; held-out accuracy uses 48 fresh points. The original rule, applied to every active synapse after every sample, is
+\begin{equation}
+\Delta W_{ij}=\eta\,h^{\mathrm{last}}_i h^{\mathrm{first}}_j-\gamma W_{ij},\qquad \eta=0.05,\ \gamma=0.01,
+\label{eq:legacy}
+\end{equation}
+rescaled so that $\|\Delta W\|_F\le5$, after which $W$ is clipped to $[-10^4,10^4]$: the original code never floors $W$ at zero. The outer loop evolves $M$ only: population 20, three fresh tasks per generation shared by all members, fitness the mean 48-point held-out error, elitism, parents uniform over the top three, and zero to four structural edits per child (add, delete, flip the sign of, or move one endpoint of a synapse; geometric count at rate $0.7$).
+
+\subsection{Trace notation}\label{sec:notation}
+
+Every rule reads a per-sample trace (spec \S2 of \citealp{sweepspec2026}). For a synapse $j\to i$: $x_j$ is the sender's first firing value; $y_i$ and $z_i$ are the receiver's first and second firing values ($z_i=0$ if absent); $l_i$ is the receiver's last value, $z_i$ if the firing count $n_i=2$ and $y_i$ otherwise; $t^1_j$, $t^1_i$ and $t^2_i$ are the corresponding ticks ($-1$ if none) and $t_{\mathrm{root}}$ the tick of a successful root injection; $e_{ij}$ is the eligibility trace of \code{C9}; $\bar a_i$ and $u_{ij}$ are the activity and edge-efficacy EMAs of \code{D1} and \code{D2}; $Q_j$ and $B_j$ are the outgoing burden and budget of sender $j$ (\code{D3}); and $g^W_{ij}=\partial\ell/\partial W_{ij}$ is the gradient through the recorded trace. Missing firings carry the value zero but stay distinguishable through the tick fields; a latent neuron that is driven but rectified to zero has spent a firing without transmitting.
+
+\subsection{Common pipeline and the three baselines}\label{sec:pipeline}
+
+All arms except the two exact-legacy ones run through one pipeline (\cref{fig:pipeline}a; \path{src/plasticity/pipeline.js}). Per sample: run the circuit; update observational state (EMAs, BCM thresholds, eligibility); let the rule fill two per-edge buffers, credit and decay; add the additive developmental deltas (\code{D1}, \code{D2}, soft \code{D3}); apply one Frobenius clip to the sum with the legacy arithmetic, $\Delta W\leftarrow\Delta W\min(1,c/\|\Delta W\|_F)$ at $c=5$ (scale 0 on a non-finite norm); then
+\begin{equation}
+W_{ij}\leftarrow\operatorname{clamp}\big(W_{ij}+\Delta W_{ij},\,0,\,10^4\big),\qquad\text{non-finite}\to0 .
+\label{eq:project}
+\end{equation}
+Absent edges are never written. The hard \code{D3} projection follows if enabled, and every fifth sample, while the \code{D7} schedule is open, a structural step runs in the fixed order \code{D4} scores and streaks, \code{D4} prune, \code{D5} takeover, \code{D6} grow, \code{D8} cap, \code{D3} re-projection, then an edge-list rebuild that remaps persistent per-edge state by $(i,j)$. Checkpoints after $1,2,5,10,25,50$ samples evaluate 48 held-out points from their own stream and touch no training state.
+
+\begin{figure}[tb]\centering
+\resizebox{\linewidth}{!}{\input{figures/fig-pipeline.tex}}
+\caption{(a) The per-sample pipeline shared by every rule and module: one combined Frobenius clip, one projection to $[0,10^4]$, structural steps every five samples. (b) The staged design; every transition was scripted in \texttt{analysis/gate.mjs} before the data existed.}
+\label{fig:pipeline}
+\end{figure}
+
+The formula \eqref{eq:legacy} runs as three arms that separate the sources of any difference between the original simulator and the pipeline. \code{C6} (\texttt{hsp\_first\_last}) is the verbatim legacy \texttt{train()} with its symmetric clip at $\pm10^4$: a magnitude may cross zero, an untracked sign flip against the mask. \code{C6f} (\texttt{hsp\_first\_last\_legacy\_projected}) is a deliberate near-duplicate of that code whose only change is the final clamp at $W\ge0$; its trajectory is bit-identical to \code{C6} up to the first update that would drive a weight negative, so \code{C6f}$-$\code{C6} isolates the projection. \code{C6p} (\texttt{hsp\_first\_last\_projected}) is the same formula as a registry rule inside the shared pipeline on named streams, so \code{C6p}$-$\code{C6f} isolates the pipeline machinery; \code{C6p} is the comparison baseline of every paired statistic. Two controls reuse the formula: \code{C6r} runs it in a circuit whose root emits the error even when its two ordinary firings are spent (spec \S29, \S49), and \code{Rnd} replaces the update direction by an isotropic Gaussian scaled to the Frobenius norm the \code{C6} formula would have applied on that sample, keeping the update's energy but not its content.
+
+\subsection{Fast rules \code{C0} to \code{C10}}\label{sec:rules}
+
+All rules write magnitude-space deltas; the sign lives in $M$. The forms below are those implemented in \path{src/plasticity/rules.js}; \cref{tab:rules} gives registry keys, the provenance status of spec \S0.1 (source, canonical, proposed, control) and the configuration selected by the Stage 1 screen and used in every later stage. \code{C0} freezes the weights with no decay; \code{C1} is the true-gradient oracle,
+\begin{equation}
+\code{C0}:\ \Delta W_{ij}=0,\qquad\qquad \code{C1}:\ \Delta W_{ij}=-\eta\,g^W_{ij}-\gamma W_{ij},
+\end{equation}
+where $g^W$ is backpropagation through the recorded firing pattern up to the output's first firing (pattern held fixed; zero and logged as undefined when the output never fires). The canonical adaptations are the Hebbian rule on first events \citep{hebb1949}, not multiplied by $M$, so that strengthening an inhibitory synapse makes its coefficient more negative; Oja's rule \citep{oja1982} applied in effective-weight space, $\Delta A_{ij}=\eta y_i(x_j-y_iA_{ij})$, and converted to magnitudes; BCM \citep{bienenstock1982} with $r_i=|y_i|$ and a sliding threshold read from the previous sample and updated after it; and the pair-based timing rule \citep{bipoo1998} on the first-event lag $\Delta t=t^1_i-t^1_j$ with analog amplitude $x_jy_i$:
+\begin{align}
+\code{C2}:\ &\Delta W_{ij}=\eta\,y_ix_j-\gamma W_{ij},\\
+\code{C3}:\ &\Delta W_{ij}=\eta\,M_{ij}y_ix_j-\eta\,y_i^2W_{ij}-\gamma W_{ij},\\
+\code{C4}:\ &\Delta W_{ij}=\eta\,M_{ij}x_jy_i(r_i-\theta_i)-\gamma W_{ij},\qquad \theta_i\leftarrow(1-\rho_\theta)\theta_i+\rho_\theta r_i^2,\ \theta_i(0)=1,\\
+\code{C5}:\ &\Delta W_{ij}=\eta\,x_jy_i\,K(\Delta t)-\gamma W_{ij},\qquad K(\Delta t)=A_+e^{-\Delta t/\tau_+}\,[\Delta t>0]-A_-e^{\Delta t/\tau_-}\,[\Delta t<0],
+\end{align}
+with $A_\pm=1$, $\tau_\pm=0.5$ tick, and decay only when a first event is missing; with two to four ticks per sample, \code{C5} tests a compressed event-order signal (spec \S48). The HSP family comprises the pipeline baseline, the late-only variant that removes the one-firing Hebbian component of \eqref{eq:legacy} while keeping decay on every edge, and the late-minus-early variant that credits only the change the returning wave induced in the receiver:
+\begin{align}
+\code{C6p}:\ &\Delta W_{ij}=\eta\,l_ix_j-\gamma W_{ij},\\
+\code{C7}:\ &\Delta W_{ij}=\eta\,\mathbf 1[n_i=2]\,z_ix_j-\gamma W_{ij},\\
+\code{C8}:\ &\Delta W_{ij}=\eta\,\mathbf 1[n_i=2]\,(z_i-y_i)\,x_j-\gamma W_{ij}.
+\end{align}
+The three-factor rule \citep{fremaux2016} accumulates a pre-post eligibility from the current sample's first events before the modulator is read; the trace persists across the lifetime and is remapped by $(i,j)$ across structural rebuilds. The error-gated rule applies credit and decay only on samples in which the receiver's second event came at or after a successful root injection (gate \texttt{local\_after\_root}, signal \texttt{second}, decay \texttt{when\_gated}):
+\begin{align}
+\code{C9}:\ & e_{ij}\leftarrow\lambda e_{ij}+x_jy_i,\qquad \Delta W_{ij}=\eta\,\mathbf 1[n_i=2]\,z_i\,e_{ij}-\gamma W_{ij},\\
+\code{C10}:\ & g_i=\mathbf 1[n_i=2]\,\mathbf 1[\text{root injected}]\,\mathbf 1[t^2_i\ge t_{\mathrm{root}}],\qquad \Delta W_{ij}=\eta\,g_iz_ix_j-\gamma\,g_iW_{ij}.
+\end{align}
+One documented deviation from the literal spec \S15.3: a one-firing receiver's signal is zeroed rather than evaluated through the $z_i=0$ convention; the difference is observable only under the \texttt{global\_root} gate, which was not run.
+
+\begin{table}[tb]\centering\scriptsize
+\caption{Fast rules and controls. Status follows spec \S0.1; $\eta$, $\gamma$ and the extra parameters are the screen-selected configuration used in the confirmation set, Mode II, Mode III and Stage 2 (\code{C0}, \code{C6}, \code{C6f}, \code{C6r} were not tuned).}
+\label{tab:rules}
+\setlength\tabcolsep{2.5pt}
+\begin{tabular}{ll>{\raggedright\arraybackslash}p{2.6cm}lrrl}
+\toprule
+Code & Key & Name & Status & $\eta$ & $\gamma$ & Other \\
+\midrule
+\inputrows{generated/tab_rules.tex}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Developmental modules \code{D1} to \code{D8}}\label{sec:modules}
+
+The modules operationalize developmental principles motivated by the neuromuscular-junction literature (relative efficacy, branch-specific competition, whole-axon burden, weakening before withdrawal, takeover, ordered activity; \citealp{buffelli2003,kasthuri2003,walsh2003,bishop2004,tapia2012,meirovitch2026}); the equations are engineering formalizations, not equations claimed by that literature (spec \S58). \Cref{tab:modules} (appendix) lists the as-run parameters and the experiments that exercised each module; EMAs follow $\bar v\leftarrow(1-\rho)\bar v+\rho v$ and are maintained once per sample by a shared observer. The additive modules are homeostatic scaling \citep{turrigiano1998} of a receiver's inputs toward a target activity; relative-efficacy competition within a target using the share $r_{ij}=(u_{ij}+\epsilon)/\sum_{k\in\mathrm{In}(i)}(u_{ik}+\epsilon)$ of the EMA of $q_{ij}=|A_{ij}x_j|+\mathbf 1[n_i=2]|z_ix_j|$, zero for a single-input receiver and scaled by the \code{D7} competition multiplier $m_\beta$; and the axon budget $B_j=Q_j(0)$ on the outgoing burden $Q_j=\sum_iW_{ij}$, a soft penalty before the clip plus a hard column projection after \eqref{eq:project} and after takeover:
+\begin{align}
+\code{D1}:\ &\Delta W_{ij}=\eta_s(a^\star-\bar a_i)\,W_{ij},\qquad a_i=|y_i|,\ \eta_s=0.001,\ \rho_a=0.01,\ a^\star=1,\\
+\code{D2}:\ &\Delta W_{ij}=\beta\,m_\beta\,W_{ij}\,(r_{ij}-1/d_i),\qquad \beta=0.005,\ \rho_u=0.05,\\
+\code{D3}:\ &\Delta W_{ij}=-\kappa\,W_{ij}\max(0,Q_j/B_j-1),\quad W_{\cdot j}\leftarrow W_{\cdot j}\min(1,B_j/Q_j),\qquad \kappa=0.002 .
+\end{align}
+Structural refinement scores every active edge at each check (every 5 samples) from the share, the normalized EMA $h^N=\tilde h/(\tilde h+1)$ of the late support $\mathbf 1[n_i=2]|z_ix_j|$, the EMA $\bar c$ of $\operatorname{sign}(x_jy_i)$ mapped to $c^N=(\operatorname{clip}(\bar c,-1,1)+1)/2$, and the sender burden $b^N_j=\operatorname{clip}(Q_j/B_j,0,2)/2$ (weight 0 in every cell without \code{D3}); an edge whose score has sat in the bottom quartile of its receiver's inputs for 3 consecutive checks is deleted, in ascending $(i,j)$ order without reachability guards, with all per-edge state reset and the last ten snapshots of magnitude, share, score, support, burden and winner margin logged (spec \S20.8). Takeover then redistributes half the lost magnitude over the receiver's survivors by a softmax of their pre-deletion scores:
+\begin{align}
+\code{D4}:\ & s_{ij}=0.5\,r_{ij}+0.3\,h^N_{ij}+0.2\,c^N_{ij}-0.2\,b^N_j,\\
+\code{D5}:\ & W_{ik}\leftarrow W_{ik}+\rho_{\mathrm{take}}\,w_{\mathrm{lost}}\,e^{s_{ik}/T}\Big/\textstyle\sum_{\ell\in\mathrm{In}(i)}e^{s_{i\ell}/T},\qquad \rho_{\mathrm{take}}=0.5,\ T=0.25 .
+\end{align}
+Scores, streaks and deletions are gated on the \code{D7} pruning window, so patience accumulates only while pruning is allowed. Exuberant growth adds each absent cell before weight initialization with probability $p_{\mathrm{extra}}$ (random sign, half-normal birth magnitude) and can grow activity-scored candidates during the growth window; the winner cap marks all but the top-$K$ inputs of a receiver as pruning candidates; the critical-period schedule sets the competition multiplier and the growth and pruning permissions piecewise in lifetime progress $p=s/(\mathrm{steps}-1)$:
+\begin{align}
+\code{D6}:\ & g_{ij}=\operatorname{EMA}|x_jy_i|+\operatorname{EMA}\big|\mathbf 1[n_i=2]\,z_ix_j\big|+b_0,\qquad \Pr(\text{grow }j\to i)\propto e^{g_{ij}/T_g},\\
+\code{D7}:\ & (m_\beta,\text{grow},\text{prune})=(0.1,\text{on},\text{off}),\,(1,\text{off},\text{on}),\,(1,\text{off},\text{off})\ \text{on } p\in[0,0.25),\,[0.25,0.75),\,[0.75,1],\\
+\code{D8}:\ & \operatorname{rank}_{k\in\mathrm{In}(i)}(s_{ik})>K\ \Rightarrow\ \text{pruning candidate},\qquad K=\texttt{null}\ (\text{no-op}) .
+\end{align}
+\code{D6} and \code{D8} are implemented and unit-tested but appear in no sweep manifest. The \code{D7} fast-plasticity floor was left at the code default of 1, so \code{D7} rescales nothing and acts purely as a structural gate; without a structural module it is an identity.
+
+\emph{Composites.} Candidate A (spec \S25) is \code{C7} with \code{D1} to \code{D5} and \code{D7} at the parameters of \cref{tab:modules}; its additive update is $\eta\mathbf 1[n_i=2]z_ix_j+\beta W_{ij}(r_{ij}-1/d_i)+\eta_s(a^\star-\bar a_i)W_{ij}-\kappa W_{ij}\max(0,Q_j/B_j-1)-\gamma W_{ij}$, followed by clipping, projection, budget projection, delayed pruning, takeover and closure. Candidate B (spec \S26) replaces the credit term by the \code{C9} form at the spec's own configuration ($\eta=0.01$, $\gamma=0.001$, $\lambda=0.9$, pre-post basis, second-event modulator), not the screen-selected one, with the same modules.
+
+\subsection{Paired randomness and statistics}\label{sec:stats}
+
+Every random draw comes from a counter-based named stream (\path{src/core/prng.js}) addressed by the run seed, a stream name and a tuple of context integers; equal contexts give bit-identical sequences across arms, and a rule that does not use a stream cannot advance it. Mode I addresses a lifetime by (mask, seed, task) and draws masks, initial magnitudes, training samples, held-out points and rule-private randomness from streams keyed by that address, so every arm sees identical inputs. Mode II keys the initial population, the task schedule, per-lifetime magnitudes and samples, and the mutation draws by (evolutionary seed, family, generation, member) so that arms share initial populations, task schedules and mutation schedules and diverge only through selection (spec \S28.3); Mode III keys by (champion, transfer seed). The exact-legacy arms consume one interleaved Gaussian generator; an adapter serves them the first $\operatorname{nnz}(M)$ draws from the weights stream and the rest from the samples stream, and their checkpoints come from chunked \texttt{train()} calls asserted bit-identical to an uninterrupted replicate.
+
+Comparisons are paired per lifetime key (Mode I), per (evolutionary seed, family) run (Mode II) or per champion (robustness). For paired differences $d$ (treatment minus baseline) we report the mean $\mathrm{md}$, the statistic $\mathrm{sig}=\mathrm{md}/(\mathrm{sd}_d/\sqrt n)$ used by the simulator page, without $p$-values, and a seeded percentile bootstrap 95\% CI with $B=10\,000$. AULC is the trapezoid integral of held-out accuracy over the checkpoints divided by the span of 49 samples. The Mode II score of a run is the mean champion held-out error over the logged generations (every fifth plus the last) with generation $\ge150$ of \numModeTwoGens{}, each champion re-trained on a fresh task and evaluated on 256 points; final accuracy is one minus the score. Factorial main effects are the per-run mean of the eight cells with a factor on minus the eight with it off, interactions half the difference of differences, with CIs bootstrapped over runs. Alignment is the cosine between the rule's pre-clip credit and $-\nabla_W\ell$ from the recorded trace, averaged over samples 3 to 50 on which both norms exceed $10^{-18}$; it is diagnostic only and never enters fitness.
+
+\subsection{Staged design and pre-registered gates}\label{sec:stages}
+
+The stages of \cref{fig:pipeline}b were separated by gates scripted in \path{analysis/gate.mjs} before the corresponding data existed; \cref{tab:design} gives their sizes. Every arm runs at $N=8$, density $0.5$, ReLU latents, clip 5, 50 samples and 48 held-out points; Mode I uses the three task families and Mode II wedge and teacher unless stated. Gate 0 passes only if \code{C1} beats \code{C0} in the direct paired comparison with $\mathrm{sig}\ge3$ and a CI excluding zero, \code{Rnd} does not beat \code{C6p} (not both $\mathrm{md}>0$ and $\mathrm{sig}\ge2$), the root-injection success rate of \code{C6p} exceeds 50\% (failing which the reserved-injection control would have been promoted), and no lifetime diverged; the baseline decomposition is published but not judged. The screen tunes the 11 tuned rules on matched 12-point grids: the common grid multiplies the reference $\eta$ by $\{0.25,1,4\}$ and $\gamma$ by $\{0,0.25,1,4\}$, while \code{C4}, \code{C5} and \code{C9} cross the three $\eta$ values with $\rho_\theta\in\{0.001,0.01,0.05,0.1\}$, $\tau_\pm\in\{0.5,1,2,4\}$ and $\lambda\in\{0,0.5,0.9,0.99\}$ at fixed $\gamma$ (\cref{tab:grids}); the grid point with the best mean accuracy at 50 samples is selected, ties broken by AULC. The confirmation ranking takes the paired delta versus \code{C6p} over the eight non-control rules: the top three are the largest deltas whose CI excludes zero, falling back to the two largest point estimates when fewer than two qualify, and \code{C7} graduates regardless because spec \S32 requires it. Mode II follows the simulator's evolutionary loop (\cref{sec:simulator}) with the last-quarter champion score as the ranking statistic; \code{C6} enters through the composite adapter. The developmental arms of spec \S32 (\code{C7} with \code{D2}$+$\code{D3}, and with \code{D2} to \code{D5} and \code{D7}) run at the confirmation and screen seeds so that they pair bit-exactly with existing baseline rows. Mode III retrains every Mode II champion, magnitudes reset, under each of the 15 selected configurations on two paired lifetimes of its own family. Stage 2 crosses the graduating rules with competition (\code{D2}), budget (\code{D3}), structural refinement (\code{D4}$+$\code{D5}) and critical period (\code{D7}) on wedge only, the all-off cell of each rule being its Mode II screen run at the same streams, with the \code{D4} burden weight 0 without \code{D3}. The composites run in Mode II at the screen's seed; the diagnostics log every structural event of Candidate A in Mode I on wedge; the robustness probes take the wedge champions of \code{C10}, \code{C6}, \code{C6p} and \code{C1}, fix a reference accuracy and an edge ranking by trained $|W|$ from one undamaged lifetime, delete 5\%, 10\% or 20\% of the adult edges at random or in descending $|W|$, retrain three times under the champion's own rule on paired streams, and compare the mean 48-point accuracy with the reference, paired per champion.
+
+\begin{table}[tb]\centering\scriptsize
+\caption{The staged design. Lifetimes are counted per arm-independent run; seeds are paired across arms within a stage.}
+\label{tab:design}
+\setlength\tabcolsep{4pt}
+\begin{tabular}{llllr}
+\toprule
+Stage & Mode & Arms & Seeds $\times$ families (generations) & Lifetimes or runs \\
+\midrule
+Stage 0 sanity (spec \S29) & I & \numStageZeroArms{} controls & \numStageZeroSeeds{} $\times$ 3 & \numStageZeroLifetimes{} lifetimes \\
+Stage 1 screen (spec \S30) & I & \numScreenArms{} configurations & \numScreenSeeds{} $\times$ 3 & \numScreenLifetimes{} lifetimes \\
+Stage 1 confirmation & I & 15 selected & \numConfirmSeeds{} $\times$ 3 & \numConfirmLifetimes{} lifetimes \\
+Stage 1 co-evolution (spec \S46) & II & 15 selected & \numModeTwoSeeds{} $\times$ 2 (\numModeTwoGens) & \numModeTwoRunsPerArm{} runs per arm \\
+Developmental arms (spec \S32) & I, II & 2 & as confirmation / co-evolution & 240 lifetimes; 32 runs \\
+Cross-rule transfer (spec \S47) & III & 15 targets & 240 champions $\times$ 2 & \numTransferRows{} lifetimes \\
+Stage 2 factorial (spec \S31) & II & \numFactorialArms{} cells & \numFactorialSeeds{} $\times$ 1 (\numModeTwoGens) & \numFactorialRuns{} runs \\
+Composites (spec \S25, \S26) & II & 2 & \numModeTwoSeeds{} $\times$ 2 (\numModeTwoGens) & 32 runs \\
+Diagnostics (spec \S36) & I & 1 & \numDiagLifetimes{} $\times$ 1 & \numDiagLifetimes{} lifetimes \\
+Robustness (spec \S37) & probe & 4 & \numRobChampions{} champions $\times$ 6 conditions & 3 probes each \\
+\bottomrule
+\end{tabular}
+\end{table}
