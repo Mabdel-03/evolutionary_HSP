@@ -11,7 +11,7 @@
   every node near coord/.append style={font=\tiny,anchor=center},
   y dir=reverse]
 \nextgroupplot[title={(a) accuracy above the majority answer (pp), last quarter},
-  width=8.2cm,height=6.6cm,
+  width=8.2cm,height=6.2cm,
   colormap={div}{color=(colC10!75!white) color=(white) color=(colC6!85!black)},
   point meta min=-30,point meta max=30,
   xtick={0,...,8},ytick={0,...,7},xticklabels/.expanded={\matrixTasks},yticklabels/.expanded={\matrixArms},
@@ -19,7 +19,7 @@
 \addplot[matrix plot*,point meta=explicit,mesh/cols=\matrixTaskCount] table[x=x,y=y,meta=v] {generated/matrix.dat};
 \matrixSigCells
 \nextgroupplot[title={(b) transfer: evolved under row, trained with column (\%)},
-  width=6.6cm,height=6.6cm,colormap={seq}{color=(white) color=(colC6p!90!black)},point meta min=40,point meta max=95,
+  width=6.2cm,height=6.2cm,colormap={seq}{color=(white) color=(colC6p!90!black)},point meta min=40,point meta max=95,
   xtick={0,...,7},ytick={0,...,7},xticklabels/.expanded={\transferLabels},yticklabels/.expanded={\transferLabels},
   x tick label style={rotate=90,font=\tiny\sffamily},y tick label style={font=\tiny\sffamily}]
 \addplot[matrix plot*,point meta=explicit,mesh/cols=\transferCount] table[x=x,y=y,meta=acc] {generated/transfer.dat};

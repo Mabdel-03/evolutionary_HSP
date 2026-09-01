@@ -206,7 +206,7 @@ export function measuredLifetime(arm, sim, M, N, task, S, S2, ctx) {
 }
 
 export function runEvolutionE1({ runSeed, sim, evo, arm, evoSeedIdx, taskIdx, spec, generations,
-  onGeneration }) {
+  onGeneration, onChampion }) {
   setNONLIN(sim.nonlin ?? "relu");
   spec = normalizeSpec(spec);
   assertE1Rule(arm.rule.id);
@@ -254,6 +254,10 @@ export function runEvolutionE1({ runSeed, sim, evo, arm, evoSeedIdx, taskIdx, sp
       mass_zero: meas.mass_zero, mass_one: meas.mass_one, mass_two: meas.mass_two,
       mass_share: meas.mass_share, mass_n: meas.mass_n };
     if (onGeneration) onGeneration(champRec);
+    /* Read-only hook on the generation's champion mask, for replay-based re-measurement
+     * (sweep/e1/remeasure.mjs). It must not mutate M and must not draw from S or S2:
+     * every stream it needs comes from its own independent instances. */
+    if (onChampion) onChampion(gen, champ.M);
 
     const next = [{ M: cloneM(champ.M), A: ageAfter(champ.M, champ.M, champ.A),
       An: champ.An.map((v) => v + 1) }];

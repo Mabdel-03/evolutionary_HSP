@@ -1,0 +1,41 @@
+% Figure 3: learning across generations, quantified, on the five geometries with any
+% headroom. Top: per-rule gain in learnability (last quarter minus generations 1 to 10,
+% paired over the eight seeds; filled markers: 95% bootstrap interval excludes zero).
+% Bottom: the population-mean selection accuracy (1 - mean_fit; 2880 points per
+% generation), evolution's own objective, which starts at chance for every rule.
+\begin{tikzpicture}
+\def\gainpanel#1#2#3{%
+  \nextgroupplot[title={#2},xmin=-14,xmax=45,ymin=-0.7,ymax=7.7,
+    ytick/.expanded={\gainRuleTicks},yticklabels={},
+    y tick label style={font=\tiny\sffamily},#3]
+  \addplot[black!50,thin,forget plot] coordinates {(0,-0.7) (0,7.7)};
+  \addplot[black,only marks,mark=*,mark size=1.2pt,restrict expr to domain={\thisrow{excl}}{1:1},
+    error bars/.cd,x dir=both,x explicit,error bar style={line width=0.6pt}]
+    table[x=md,y=y,x error minus=eml,x error plus=epl] {generated/gain_#1.dat};
+  \addplot[black,only marks,mark=o,mark size=1.2pt,restrict expr to domain={\thisrow{excl}}{0:0},
+    error bars/.cd,x dir=both,x explicit,error bar style={line width=0.6pt}]
+    table[x=md,y=y,x error minus=eml,x error plus=epl] {generated/gain_#1.dat};}
+\def\poppanel#1#2{%
+  \nextgroupplot[ymin=38,ymax=100,xmin=0,xmax=199,xtick={0,100,199},xticklabels={0,100,200},
+    xlabel={generation},#2]
+  \addplot[black!50,thin,forget plot] coordinates {(0,50) (199,50)};
+  \pgfplotsinvokeforeach{C7,C8,C2}{%
+    \addplot[black!40,line width=0.5pt] table[x=gen,y=##1p] {generated/trajS_#1.dat};}
+  \pgfplotsinvokeforeach{C6,C6p,C10,C1,C0}{%
+    \addplot[s##1,line width=0.7pt] table[x=gen,y=##1p] {generated/trajS_#1.dat};}}
+\begin{groupplot}[group style={group size=5 by 2,horizontal sep=0.4cm,vertical sep=0.95cm,
+    yticklabels at=edge left},
+  width=4.3cm,height=3.45cm,tick label style={font=\scriptsize},label style={font=\scriptsize},
+  title style={font=\scriptsize,yshift=-3pt},axis line style={black!60}]
+\gainpanel{w60}{wedge $60^\circ$}{yticklabels/.expanded={\gainRuleLabels}}
+\gainpanel{w75}{wedge $75^\circ$}{}
+\gainpanel{half}{half-plane}{xlabel={gain in learnability, gens 1--10 $\to$ 150--199 (pp)}}
+\gainpanel{teacher}{teacher}{}
+\gainpanel{nw60}{wedge $60^\circ$, noisy}{}
+\poppanel{w60}{ylabel={population mean (\%)}}
+\poppanel{w75}{}
+\poppanel{half}{}
+\poppanel{teacher}{}
+\poppanel{nw60}{}
+\end{groupplot}
+\end{tikzpicture}

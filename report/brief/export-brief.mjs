@@ -125,7 +125,8 @@ defNumber("seeds", S.seeds);
 defNumber("generations", S.generations);
 defNumber("runs", ORDER.length * TORDER.length * S.seeds);
 defNumber("rows", S.n_rows);
-defNumber("lastQuarterFrom", S.last_quarter_from + 1);
+defNumber("lastQuarterFrom", S.last_quarter_from);
+defNumber("genLast", S.generations - 1);
 defNumber("pop", MAN.sweep.evo.pop);
 defNumber("restarts", MAN.sweep.evo.restarts);
 defNumber("innerSteps", MAN.simulation.inner_steps);
@@ -188,6 +189,88 @@ for (const t of TORDER) {
   writeDat(`traj_${t}.dat`, header, rows);
   writeDat(`band_${t}.dat`, bheader, bring);
 }
+/* smoothed learnability + population mean + majority band rings (figure 2 redesign) */
+const GAIN_TASKS = ["w60", "w75", "half", "teacher", "nw60"];
+for (const t of TORDER) {
+  const gens = at(ORDER[0], t).smoothed.map((p) => p.gen);
+  const g = S.tasks[t].geometry;
+  const header = ["gen", "majority", "line"], rows = gens.map((x) => [x, P(g.majority), P(g.line_ceiling)]);
+  const bheader = ["gen", "maj"], bring = [...gens, ...gens.slice().reverse()].map((x, i) => [x, i < gens.length ? P(g.majority) - 2 : P(g.majority) + 2]);
+  for (const a of ORDER) {
+    const sm = at(a, t).smoothed, pm = at(a, t).popmean;
+    header.push(`${CODE[a]}s`, `${CODE[a]}p`);
+    gens.forEach((x, i) => rows[i].push(P(sm[i].acc), P(pm[i].acc)));
+    bheader.push(`${CODE[a]}s`);
+    const lo = sm.map((q) => P(q.acc - (q.acc_se ?? 0)));
+    const hi = sm.map((q) => P(q.acc + (q.acc_se ?? 0)));
+    [...lo, ...hi.slice().reverse()].forEach((v, i) => bring[i].push(v));
+  }
+  writeDat(`trajS_${t}.dat`, header, rows);
+  writeDat(`bandS_${t}.dat`, bheader, bring);
+  /* replay checkpoints: a conditional include per task so partial data never breaks TeX */
+  const rl = at("hsp_first_last", t).relearn;
+  const full = rl && rl.n_seeds === S.seeds;
+  if (!PARTIAL) assert(full, `relearn missing or partial for ${t}`);
+  if (rl && rl.n_seeds >= 2) {
+    writeDat(`ckpt_${t}.dat`, ["gen", "a", "e"],
+      rl.gens.map((x, i) => [x, P(rl.acc[i]), P(rl.se[i] ?? 0)]));
+    writeTex(`ckpt_${t}.tex`, [
+      `\\addplot[colC6,only marks,mark=*,mark size=1.05pt,forget plot,error bars/.cd,y dir=both,y explicit,error bar style={colC6,line width=0.5pt}] table[x=gen,y=a,y error=e] {generated/ckpt_${t}.dat};`,
+    ]);
+  } else {
+    writeTex(`ckpt_${t}.tex`, ["% no replay checkpoints available for this task"]);
+  }
+}
+/* gain forest + timing macros (figure 3) */
+for (const t of GAIN_TASKS) {
+  writeDat(`gain_${t}.dat`, ["y", "md", "eml", "epl", "excl"],
+    ORDER.map((a, i) => {
+      const L = at(a, t).learning, gci = L.gain.ci;
+      const excl = gci && (gci.lo > 0 || gci.hi < 0) ? 1 : 0;
+      return [ORDER.length - 1 - i, P(L.gain.md),
+        gci ? P(L.gain.md - gci.lo) : null, gci ? P(gci.hi - L.gain.md) : null, excl];
+    }));
+}
+writeTex("gain_labels.tex", [
+  `\\newcommand{\\gainRuleTicks}{${ORDER.map((a, i) => ORDER.length - 1 - i).join(",")}}`,
+  `\\newcommand{\\gainRuleLabels}{${ORDER.map((a) => CODE[a]).join(",")}}`,
+]);
+for (const a of ORDER) {
+  const c = CODE[a];
+  for (const t of TORDER) {
+    const L = at(a, t).learning;
+    defNumber(`gainL.${c}.${t}`, pp1(L.gain.md));
+    defNumber(`gainLci.${c}.${t}`, ci1(L.gain.ci));
+    defNumber(`gainLup.${c}.${t}`, `${L.gain.seeds_up}/${L.gain.n}`);
+    if (L.gain.vs_frozen) defNumber(`gainVsFrozen.${c}.${t}`, pp1(L.gain.vs_frozen.md));
+    defNumber(`tFifty.${c}.${t}`, L.t50 ?? NA);
+    defNumber(`tNinety.${c}.${t}`, L.t90 ?? NA);
+    defNumber(`roomUsed.${c}.${t}`, isNum(L.room_used) ? pct0(L.room_used) : NA);
+  }
+}
+{
+  const rl = S.relearn;
+  defNumber("relearn.draws", rl ? rl.draws : NA);
+  defNumber("relearn.checkpoints", rl ? rl.checkpoints.length : NA);
+  defNumber("relearn.runs", rl ? rl.runs : NA);
+  const c6 = at("hsp_first_last", "half");
+  if (c6.relearn && c6.relearn.n_seeds >= 2) {
+    defNumber("relearn.C6.half.start", pct1(c6.relearn.acc[0]));
+    defNumber("relearn.C6.half.end", pct1(c6.relearn.acc[c6.relearn.acc.length - 1]));
+  }
+  defNumber("maWindow", S.learning_def.ma_window);
+  /* population mean for the text: single logged points jitter (for frozen on the
+   * half-plane the three shared tasks swing one generation's mean by several points),
+   * so start/end average the first and last three logged points */
+  for (const a of ["hsp_first_last", "frozen", "hsp_first_last_projected"]) {
+    for (const t of ["half", "teacher", "w15", "w60"]) {
+      const pm = at(a, t).popmean;
+      defNumber(`pop.${CODE[a]}.${t}.start`, pct1(mean(pm.slice(0, 3).map((q) => q.acc))));
+      defNumber(`pop.${CODE[a]}.${t}.end`, pct1(mean(pm.slice(-3).map((q) => q.acc))));
+    }
+  }
+}
+
 /* task-averaged trajectories (mean of the nine task means at each generation) */
 {
   const header = ["gen"], rows = GENS.map((g) => [g]);

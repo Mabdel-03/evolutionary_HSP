@@ -5,7 +5,8 @@
 \newcommand{\numGenerations}{200}
 \newcommand{\numRuns}{576}
 \newcommand{\numRows}{115200}
-\newcommand{\numLastQuarterFrom}{151}
+\newcommand{\numLastQuarterFrom}{150}
+\newcommand{\numGenLast}{199}
 \newcommand{\numPop}{20}
 \newcommand{\numRestarts}{3}
 \newcommand{\numInnerSteps}{50}
@@ -62,6 +63,531 @@
 \newcommand{\numGeomXorAngle}{98.7}
 \newcommand{\numGeomXorShare}{0.500}
 \newcommand{\numGeomXorCrossings}{4.0}
+\newcommand{\numGainLCSixWOneFive}{+5.4}
+\newcommand{\numGainLciCSixWOneFive}{[1.5, 9.9]}
+\newcommand{\numGainLupCSixWOneFive}{6/8}
+\newcommand{\numGainVsFrozenCSixWOneFive}{+1.2}
+\newcommand{\numTFiftyCSixWOneFive}{11}
+\newcommand{\numTNinetyCSixWOneFive}{16}
+\newcommand{\numRoomUsedCSixWOneFive}{--}
+\newcommand{\numGainLCSixWThreeZero}{+2.0}
+\newcommand{\numGainLciCSixWThreeZero}{[0.2, 4.3]}
+\newcommand{\numGainLupCSixWThreeZero}{6/8}
+\newcommand{\numGainVsFrozenCSixWThreeZero}{+0.9}
+\newcommand{\numTFiftyCSixWThreeZero}{--}
+\newcommand{\numTNinetyCSixWThreeZero}{--}
+\newcommand{\numRoomUsedCSixWThreeZero}{--}
+\newcommand{\numGainLCSixWFourFive}{+7.7}
+\newcommand{\numGainLciCSixWFourFive}{[1.7, 15.4]}
+\newcommand{\numGainLupCSixWFourFive}{7/8}
+\newcommand{\numGainVsFrozenCSixWFourFive}{+0.9}
+\newcommand{\numTFiftyCSixWFourFive}{15}
+\newcommand{\numTNinetyCSixWFourFive}{97}
+\newcommand{\numRoomUsedCSixWFourFive}{--}
+\newcommand{\numGainLCSixWSixZero}{+12.8}
+\newcommand{\numGainLciCSixWSixZero}{[4.4, 20.8]}
+\newcommand{\numGainLupCSixWSixZero}{6/8}
+\newcommand{\numGainVsFrozenCSixWSixZero}{+7.3}
+\newcommand{\numTFiftyCSixWSixZero}{38}
+\newcommand{\numTNinetyCSixWSixZero}{125}
+\newcommand{\numRoomUsedCSixWSixZero}{55}
+\newcommand{\numGainLCSixWSevenFive}{+20.8}
+\newcommand{\numGainLciCSixWSevenFive}{[12.3, 29.8]}
+\newcommand{\numGainLupCSixWSevenFive}{8/8}
+\newcommand{\numGainVsFrozenCSixWSevenFive}{+18.4}
+\newcommand{\numTFiftyCSixWSevenFive}{64}
+\newcommand{\numTNinetyCSixWSevenFive}{100}
+\newcommand{\numRoomUsedCSixWSevenFive}{82}
+\newcommand{\numGainLCSixHalf}{+31.5}
+\newcommand{\numGainLciCSixHalf}{[23.7, 41.8]}
+\newcommand{\numGainLupCSixHalf}{8/8}
+\newcommand{\numGainVsFrozenCSixHalf}{+31.3}
+\newcommand{\numTFiftyCSixHalf}{49}
+\newcommand{\numTNinetyCSixHalf}{146}
+\newcommand{\numRoomUsedCSixHalf}{79}
+\newcommand{\numGainLCSixNwSixZero}{+5.5}
+\newcommand{\numGainLciCSixNwSixZero}{[1.1, 10.0]}
+\newcommand{\numGainLupCSixNwSixZero}{5/8}
+\newcommand{\numGainVsFrozenCSixNwSixZero}{-0.6}
+\newcommand{\numTFiftyCSixNwSixZero}{26}
+\newcommand{\numTNinetyCSixNwSixZero}{111}
+\newcommand{\numRoomUsedCSixNwSixZero}{10}
+\newcommand{\numGainLCSixTeacher}{+13.6}
+\newcommand{\numGainLciCSixTeacher}{[7.9, 19.7]}
+\newcommand{\numGainLupCSixTeacher}{8/8}
+\newcommand{\numGainVsFrozenCSixTeacher}{+9.9}
+\newcommand{\numTFiftyCSixTeacher}{54}
+\newcommand{\numTNinetyCSixTeacher}{140}
+\newcommand{\numRoomUsedCSixTeacher}{56}
+\newcommand{\numGainLCSixXor}{+3.2}
+\newcommand{\numGainLciCSixXor}{[0.8, 6.0]}
+\newcommand{\numGainLupCSixXor}{6/8}
+\newcommand{\numGainVsFrozenCSixXor}{+3.3}
+\newcommand{\numTFiftyCSixXor}{40}
+\newcommand{\numTNinetyCSixXor}{108}
+\newcommand{\numRoomUsedCSixXor}{--}
+\newcommand{\numGainLCSixpWOneFive}{+2.1}
+\newcommand{\numGainLciCSixpWOneFive}{[0.7, 3.6]}
+\newcommand{\numGainLupCSixpWOneFive}{7/8}
+\newcommand{\numGainVsFrozenCSixpWOneFive}{-2.1}
+\newcommand{\numTFiftyCSixpWOneFive}{--}
+\newcommand{\numTNinetyCSixpWOneFive}{--}
+\newcommand{\numRoomUsedCSixpWOneFive}{--}
+\newcommand{\numGainLCSixpWThreeZero}{+1.4}
+\newcommand{\numGainLciCSixpWThreeZero}{[0.2, 3.4]}
+\newcommand{\numGainLupCSixpWThreeZero}{6/8}
+\newcommand{\numGainVsFrozenCSixpWThreeZero}{+0.3}
+\newcommand{\numTFiftyCSixpWThreeZero}{--}
+\newcommand{\numTNinetyCSixpWThreeZero}{--}
+\newcommand{\numRoomUsedCSixpWThreeZero}{--}
+\newcommand{\numGainLCSixpWFourFive}{+2.8}
+\newcommand{\numGainLciCSixpWFourFive}{[0.2, 6.8]}
+\newcommand{\numGainLupCSixpWFourFive}{6/8}
+\newcommand{\numGainVsFrozenCSixpWFourFive}{-3.9}
+\newcommand{\numTFiftyCSixpWFourFive}{--}
+\newcommand{\numTNinetyCSixpWFourFive}{--}
+\newcommand{\numRoomUsedCSixpWFourFive}{--}
+\newcommand{\numGainLCSixpWSixZero}{+8.9}
+\newcommand{\numGainLciCSixpWSixZero}{[5.0, 12.6]}
+\newcommand{\numGainLupCSixpWSixZero}{8/8}
+\newcommand{\numGainVsFrozenCSixpWSixZero}{+3.4}
+\newcommand{\numTFiftyCSixpWSixZero}{18}
+\newcommand{\numTNinetyCSixpWSixZero}{33}
+\newcommand{\numRoomUsedCSixpWSixZero}{-4}
+\newcommand{\numGainLCSixpWSevenFive}{+7.1}
+\newcommand{\numGainLciCSixpWSevenFive}{[-1.2, 15.6]}
+\newcommand{\numGainLupCSixpWSevenFive}{5/8}
+\newcommand{\numGainVsFrozenCSixpWSevenFive}{+4.7}
+\newcommand{\numTFiftyCSixpWSevenFive}{--}
+\newcommand{\numTNinetyCSixpWSevenFive}{--}
+\newcommand{\numRoomUsedCSixpWSevenFive}{20}
+\newcommand{\numGainLCSixpHalf}{+7.9}
+\newcommand{\numGainLciCSixpHalf}{[2.1, 13.7]}
+\newcommand{\numGainLupCSixpHalf}{6/8}
+\newcommand{\numGainVsFrozenCSixpHalf}{+7.7}
+\newcommand{\numTFiftyCSixpHalf}{36}
+\newcommand{\numTNinetyCSixpHalf}{107}
+\newcommand{\numRoomUsedCSixpHalf}{26}
+\newcommand{\numGainLCSixpNwSixZero}{+6.5}
+\newcommand{\numGainLciCSixpNwSixZero}{[2.7, 10.1]}
+\newcommand{\numGainLupCSixpNwSixZero}{6/8}
+\newcommand{\numGainVsFrozenCSixpNwSixZero}{+0.3}
+\newcommand{\numTFiftyCSixpNwSixZero}{15}
+\newcommand{\numTNinetyCSixpNwSixZero}{78}
+\newcommand{\numRoomUsedCSixpNwSixZero}{0}
+\newcommand{\numGainLCSixpTeacher}{-0.9}
+\newcommand{\numGainLciCSixpTeacher}{[-5.3, 3.9]}
+\newcommand{\numGainLupCSixpTeacher}{3/8}
+\newcommand{\numGainVsFrozenCSixpTeacher}{-4.6}
+\newcommand{\numTFiftyCSixpTeacher}{--}
+\newcommand{\numTNinetyCSixpTeacher}{--}
+\newcommand{\numRoomUsedCSixpTeacher}{-9}
+\newcommand{\numGainLCSixpXor}{-0.4}
+\newcommand{\numGainLciCSixpXor}{[-1.6, 0.7]}
+\newcommand{\numGainLupCSixpXor}{4/8}
+\newcommand{\numGainVsFrozenCSixpXor}{-0.3}
+\newcommand{\numTFiftyCSixpXor}{--}
+\newcommand{\numTNinetyCSixpXor}{--}
+\newcommand{\numRoomUsedCSixpXor}{--}
+\newcommand{\numGainLCSevenWOneFive}{+2.1}
+\newcommand{\numGainLciCSevenWOneFive}{[0.7, 3.6]}
+\newcommand{\numGainLupCSevenWOneFive}{7/8}
+\newcommand{\numGainVsFrozenCSevenWOneFive}{-2.1}
+\newcommand{\numTFiftyCSevenWOneFive}{--}
+\newcommand{\numTNinetyCSevenWOneFive}{--}
+\newcommand{\numRoomUsedCSevenWOneFive}{--}
+\newcommand{\numGainLCSevenWThreeZero}{+1.4}
+\newcommand{\numGainLciCSevenWThreeZero}{[0.2, 3.4]}
+\newcommand{\numGainLupCSevenWThreeZero}{6/8}
+\newcommand{\numGainVsFrozenCSevenWThreeZero}{+0.3}
+\newcommand{\numTFiftyCSevenWThreeZero}{--}
+\newcommand{\numTNinetyCSevenWThreeZero}{--}
+\newcommand{\numRoomUsedCSevenWThreeZero}{--}
+\newcommand{\numGainLCSevenWFourFive}{+2.8}
+\newcommand{\numGainLciCSevenWFourFive}{[0.2, 6.8]}
+\newcommand{\numGainLupCSevenWFourFive}{6/8}
+\newcommand{\numGainVsFrozenCSevenWFourFive}{-3.9}
+\newcommand{\numTFiftyCSevenWFourFive}{--}
+\newcommand{\numTNinetyCSevenWFourFive}{--}
+\newcommand{\numRoomUsedCSevenWFourFive}{--}
+\newcommand{\numGainLCSevenWSixZero}{+7.9}
+\newcommand{\numGainLciCSevenWSixZero}{[3.3, 12.8]}
+\newcommand{\numGainLupCSevenWSixZero}{7/8}
+\newcommand{\numGainVsFrozenCSevenWSixZero}{+2.4}
+\newcommand{\numTFiftyCSevenWSixZero}{17}
+\newcommand{\numTNinetyCSevenWSixZero}{31}
+\newcommand{\numRoomUsedCSevenWSixZero}{3}
+\newcommand{\numGainLCSevenWSevenFive}{+11.4}
+\newcommand{\numGainLciCSevenWSevenFive}{[2.0, 21.3]}
+\newcommand{\numGainLupCSevenWSevenFive}{5/8}
+\newcommand{\numGainVsFrozenCSevenWSevenFive}{+8.9}
+\newcommand{\numTFiftyCSevenWSevenFive}{17}
+\newcommand{\numTNinetyCSevenWSevenFive}{125}
+\newcommand{\numRoomUsedCSevenWSevenFive}{31}
+\newcommand{\numGainLCSevenHalf}{+7.1}
+\newcommand{\numGainLciCSevenHalf}{[0.1, 14.8]}
+\newcommand{\numGainLupCSevenHalf}{5/8}
+\newcommand{\numGainVsFrozenCSevenHalf}{+6.9}
+\newcommand{\numTFiftyCSevenHalf}{43}
+\newcommand{\numTNinetyCSevenHalf}{56}
+\newcommand{\numRoomUsedCSevenHalf}{24}
+\newcommand{\numGainLCSevenNwSixZero}{+6.8}
+\newcommand{\numGainLciCSevenNwSixZero}{[3.1, 10.4]}
+\newcommand{\numGainLupCSevenNwSixZero}{6/8}
+\newcommand{\numGainVsFrozenCSevenNwSixZero}{+0.7}
+\newcommand{\numTFiftyCSevenNwSixZero}{41}
+\newcommand{\numTNinetyCSevenNwSixZero}{77}
+\newcommand{\numRoomUsedCSevenNwSixZero}{2}
+\newcommand{\numGainLCSevenTeacher}{+3.7}
+\newcommand{\numGainLciCSevenTeacher}{[0.8, 7.0]}
+\newcommand{\numGainLupCSevenTeacher}{6/8}
+\newcommand{\numGainVsFrozenCSevenTeacher}{-0.0}
+\newcommand{\numTFiftyCSevenTeacher}{142}
+\newcommand{\numTNinetyCSevenTeacher}{146}
+\newcommand{\numRoomUsedCSevenTeacher}{6}
+\newcommand{\numGainLCSevenXor}{+0.3}
+\newcommand{\numGainLciCSevenXor}{[-0.4, 1.2]}
+\newcommand{\numGainLupCSevenXor}{3/8}
+\newcommand{\numGainVsFrozenCSevenXor}{+0.4}
+\newcommand{\numTFiftyCSevenXor}{--}
+\newcommand{\numTNinetyCSevenXor}{--}
+\newcommand{\numRoomUsedCSevenXor}{--}
+\newcommand{\numGainLCEightWOneFive}{+1.2}
+\newcommand{\numGainLciCEightWOneFive}{[-0.9, 4.1]}
+\newcommand{\numGainLupCEightWOneFive}{5/8}
+\newcommand{\numGainVsFrozenCEightWOneFive}{-3.0}
+\newcommand{\numTFiftyCEightWOneFive}{--}
+\newcommand{\numTNinetyCEightWOneFive}{--}
+\newcommand{\numRoomUsedCEightWOneFive}{--}
+\newcommand{\numGainLCEightWThreeZero}{+3.3}
+\newcommand{\numGainLciCEightWThreeZero}{[0.4, 8.4]}
+\newcommand{\numGainLupCEightWThreeZero}{6/8}
+\newcommand{\numGainVsFrozenCEightWThreeZero}{+2.1}
+\newcommand{\numTFiftyCEightWThreeZero}{21}
+\newcommand{\numTNinetyCEightWThreeZero}{30}
+\newcommand{\numRoomUsedCEightWThreeZero}{--}
+\newcommand{\numGainLCEightWFourFive}{+3.9}
+\newcommand{\numGainLciCEightWFourFive}{[2.4, 5.4]}
+\newcommand{\numGainLupCEightWFourFive}{8/8}
+\newcommand{\numGainVsFrozenCEightWFourFive}{-2.8}
+\newcommand{\numTFiftyCEightWFourFive}{11}
+\newcommand{\numTNinetyCEightWFourFive}{16}
+\newcommand{\numRoomUsedCEightWFourFive}{--}
+\newcommand{\numGainLCEightWSixZero}{+3.9}
+\newcommand{\numGainLciCEightWSixZero}{[0.4, 7.7]}
+\newcommand{\numGainLupCEightWSixZero}{5/8}
+\newcommand{\numGainVsFrozenCEightWSixZero}{-1.6}
+\newcommand{\numTFiftyCEightWSixZero}{10}
+\newcommand{\numTNinetyCEightWSixZero}{16}
+\newcommand{\numRoomUsedCEightWSixZero}{-8}
+\newcommand{\numGainLCEightWSevenFive}{+4.7}
+\newcommand{\numGainLciCEightWSevenFive}{[-3.0, 12.3]}
+\newcommand{\numGainLupCEightWSevenFive}{4/8}
+\newcommand{\numGainVsFrozenCEightWSevenFive}{+2.3}
+\newcommand{\numTFiftyCEightWSevenFive}{--}
+\newcommand{\numTNinetyCEightWSevenFive}{--}
+\newcommand{\numRoomUsedCEightWSevenFive}{1}
+\newcommand{\numGainLCEightHalf}{+1.2}
+\newcommand{\numGainLciCEightHalf}{[-4.4, 6.7]}
+\newcommand{\numGainLupCEightHalf}{5/8}
+\newcommand{\numGainVsFrozenCEightHalf}{+1.0}
+\newcommand{\numTFiftyCEightHalf}{--}
+\newcommand{\numTNinetyCEightHalf}{--}
+\newcommand{\numRoomUsedCEightHalf}{6}
+\newcommand{\numGainLCEightNwSixZero}{+4.7}
+\newcommand{\numGainLciCEightNwSixZero}{[0.2, 9.9]}
+\newcommand{\numGainLupCEightNwSixZero}{5/8}
+\newcommand{\numGainVsFrozenCEightNwSixZero}{-1.4}
+\newcommand{\numTFiftyCEightNwSixZero}{20}
+\newcommand{\numTNinetyCEightNwSixZero}{77}
+\newcommand{\numRoomUsedCEightNwSixZero}{-3}
+\newcommand{\numGainLCEightTeacher}{-0.9}
+\newcommand{\numGainLciCEightTeacher}{[-5.0, 3.5]}
+\newcommand{\numGainLupCEightTeacher}{3/8}
+\newcommand{\numGainVsFrozenCEightTeacher}{-4.5}
+\newcommand{\numTFiftyCEightTeacher}{--}
+\newcommand{\numTNinetyCEightTeacher}{--}
+\newcommand{\numRoomUsedCEightTeacher}{-17}
+\newcommand{\numGainLCEightXor}{+0.3}
+\newcommand{\numGainLciCEightXor}{[-0.7, 1.4]}
+\newcommand{\numGainLupCEightXor}{4/8}
+\newcommand{\numGainVsFrozenCEightXor}{+0.4}
+\newcommand{\numTFiftyCEightXor}{--}
+\newcommand{\numTNinetyCEightXor}{--}
+\newcommand{\numRoomUsedCEightXor}{--}
+\newcommand{\numGainLCOneZeroWOneFive}{+6.1}
+\newcommand{\numGainLciCOneZeroWOneFive}{[1.3, 12.7]}
+\newcommand{\numGainLupCOneZeroWOneFive}{6/8}
+\newcommand{\numGainVsFrozenCOneZeroWOneFive}{+1.9}
+\newcommand{\numTFiftyCOneZeroWOneFive}{11}
+\newcommand{\numTNinetyCOneZeroWOneFive}{18}
+\newcommand{\numRoomUsedCOneZeroWOneFive}{--}
+\newcommand{\numGainLCOneZeroWThreeZero}{+1.5}
+\newcommand{\numGainLciCOneZeroWThreeZero}{[0.5, 2.6]}
+\newcommand{\numGainLupCOneZeroWThreeZero}{6/8}
+\newcommand{\numGainVsFrozenCOneZeroWThreeZero}{+0.4}
+\newcommand{\numTFiftyCOneZeroWThreeZero}{--}
+\newcommand{\numTNinetyCOneZeroWThreeZero}{--}
+\newcommand{\numRoomUsedCOneZeroWThreeZero}{--}
+\newcommand{\numGainLCOneZeroWFourFive}{+6.9}
+\newcommand{\numGainLciCOneZeroWFourFive}{[1.6, 13.7]}
+\newcommand{\numGainLupCOneZeroWFourFive}{7/8}
+\newcommand{\numGainVsFrozenCOneZeroWFourFive}{+0.2}
+\newcommand{\numTFiftyCOneZeroWFourFive}{15}
+\newcommand{\numTNinetyCOneZeroWFourFive}{41}
+\newcommand{\numRoomUsedCOneZeroWFourFive}{--}
+\newcommand{\numGainLCOneZeroWSixZero}{+9.5}
+\newcommand{\numGainLciCOneZeroWSixZero}{[3.0, 15.8]}
+\newcommand{\numGainLupCOneZeroWSixZero}{7/8}
+\newcommand{\numGainVsFrozenCOneZeroWSixZero}{+4.0}
+\newcommand{\numTFiftyCOneZeroWSixZero}{47}
+\newcommand{\numTNinetyCOneZeroWSixZero}{151}
+\newcommand{\numRoomUsedCOneZeroWSixZero}{17}
+\newcommand{\numGainLCOneZeroWSevenFive}{+9.5}
+\newcommand{\numGainLciCOneZeroWSevenFive}{[2.8, 16.4]}
+\newcommand{\numGainLupCOneZeroWSevenFive}{6/8}
+\newcommand{\numGainVsFrozenCOneZeroWSevenFive}{+7.1}
+\newcommand{\numTFiftyCOneZeroWSevenFive}{57}
+\newcommand{\numTNinetyCOneZeroWSevenFive}{133}
+\newcommand{\numRoomUsedCOneZeroWSevenFive}{19}
+\newcommand{\numGainLCOneZeroHalf}{+12.3}
+\newcommand{\numGainLciCOneZeroHalf}{[6.5, 17.4]}
+\newcommand{\numGainLupCOneZeroHalf}{7/8}
+\newcommand{\numGainVsFrozenCOneZeroHalf}{+12.1}
+\newcommand{\numTFiftyCOneZeroHalf}{30}
+\newcommand{\numTNinetyCOneZeroHalf}{61}
+\newcommand{\numRoomUsedCOneZeroHalf}{38}
+\newcommand{\numGainLCOneZeroNwSixZero}{+4.2}
+\newcommand{\numGainLciCOneZeroNwSixZero}{[0.3, 8.8]}
+\newcommand{\numGainLupCOneZeroNwSixZero}{6/8}
+\newcommand{\numGainVsFrozenCOneZeroNwSixZero}{-1.9}
+\newcommand{\numTFiftyCOneZeroNwSixZero}{16}
+\newcommand{\numTNinetyCOneZeroNwSixZero}{44}
+\newcommand{\numRoomUsedCOneZeroNwSixZero}{-1}
+\newcommand{\numGainLCOneZeroTeacher}{+5.2}
+\newcommand{\numGainLciCOneZeroTeacher}{[-0.6, 9.2]}
+\newcommand{\numGainLupCOneZeroTeacher}{7/8}
+\newcommand{\numGainVsFrozenCOneZeroTeacher}{+1.5}
+\newcommand{\numTFiftyCOneZeroTeacher}{--}
+\newcommand{\numTNinetyCOneZeroTeacher}{--}
+\newcommand{\numRoomUsedCOneZeroTeacher}{13}
+\newcommand{\numGainLCOneZeroXor}{+0.8}
+\newcommand{\numGainLciCOneZeroXor}{[-0.7, 2.4]}
+\newcommand{\numGainLupCOneZeroXor}{5/8}
+\newcommand{\numGainVsFrozenCOneZeroXor}{+0.9}
+\newcommand{\numTFiftyCOneZeroXor}{--}
+\newcommand{\numTNinetyCOneZeroXor}{--}
+\newcommand{\numRoomUsedCOneZeroXor}{--}
+\newcommand{\numGainLCOneWOneFive}{+2.3}
+\newcommand{\numGainLciCOneWOneFive}{[0.5, 4.2]}
+\newcommand{\numGainLupCOneWOneFive}{6/8}
+\newcommand{\numGainVsFrozenCOneWOneFive}{-1.9}
+\newcommand{\numTFiftyCOneWOneFive}{--}
+\newcommand{\numTNinetyCOneWOneFive}{--}
+\newcommand{\numRoomUsedCOneWOneFive}{--}
+\newcommand{\numGainLCOneWThreeZero}{+2.2}
+\newcommand{\numGainLciCOneWThreeZero}{[0.8, 3.6]}
+\newcommand{\numGainLupCOneWThreeZero}{6/8}
+\newcommand{\numGainVsFrozenCOneWThreeZero}{+1.1}
+\newcommand{\numTFiftyCOneWThreeZero}{--}
+\newcommand{\numTNinetyCOneWThreeZero}{--}
+\newcommand{\numRoomUsedCOneWThreeZero}{--}
+\newcommand{\numGainLCOneWFourFive}{+6.5}
+\newcommand{\numGainLciCOneWFourFive}{[1.4, 12.4]}
+\newcommand{\numGainLupCOneWFourFive}{6/8}
+\newcommand{\numGainVsFrozenCOneWFourFive}{-0.2}
+\newcommand{\numTFiftyCOneWFourFive}{13}
+\newcommand{\numTNinetyCOneWFourFive}{22}
+\newcommand{\numRoomUsedCOneWFourFive}{--}
+\newcommand{\numGainLCOneWSixZero}{+1.5}
+\newcommand{\numGainLciCOneWSixZero}{[-1.3, 4.3]}
+\newcommand{\numGainLupCOneWSixZero}{5/8}
+\newcommand{\numGainVsFrozenCOneWSixZero}{-4.0}
+\newcommand{\numTFiftyCOneWSixZero}{--}
+\newcommand{\numTNinetyCOneWSixZero}{--}
+\newcommand{\numRoomUsedCOneWSixZero}{66}
+\newcommand{\numGainLCOneWSevenFive}{+7.1}
+\newcommand{\numGainLciCOneWSevenFive}{[1.6, 11.9]}
+\newcommand{\numGainLupCOneWSevenFive}{7/8}
+\newcommand{\numGainVsFrozenCOneWSevenFive}{+4.7}
+\newcommand{\numTFiftyCOneWSevenFive}{20}
+\newcommand{\numTNinetyCOneWSevenFive}{82}
+\newcommand{\numRoomUsedCOneWSevenFive}{68}
+\newcommand{\numGainLCOneHalf}{+4.5}
+\newcommand{\numGainLciCOneHalf}{[-0.6, 9.0]}
+\newcommand{\numGainLupCOneHalf}{7/8}
+\newcommand{\numGainVsFrozenCOneHalf}{+4.3}
+\newcommand{\numTFiftyCOneHalf}{--}
+\newcommand{\numTNinetyCOneHalf}{--}
+\newcommand{\numRoomUsedCOneHalf}{62}
+\newcommand{\numGainLCOneNwSixZero}{-1.1}
+\newcommand{\numGainLciCOneNwSixZero}{[-3.3, 1.1]}
+\newcommand{\numGainLupCOneNwSixZero}{4/8}
+\newcommand{\numGainVsFrozenCOneNwSixZero}{-7.2}
+\newcommand{\numTFiftyCOneNwSixZero}{--}
+\newcommand{\numTNinetyCOneNwSixZero}{--}
+\newcommand{\numRoomUsedCOneNwSixZero}{18}
+\newcommand{\numGainLCOneTeacher}{+2.1}
+\newcommand{\numGainLciCOneTeacher}{[-0.5, 4.3]}
+\newcommand{\numGainLupCOneTeacher}{6/8}
+\newcommand{\numGainVsFrozenCOneTeacher}{-1.5}
+\newcommand{\numTFiftyCOneTeacher}{--}
+\newcommand{\numTNinetyCOneTeacher}{--}
+\newcommand{\numRoomUsedCOneTeacher}{43}
+\newcommand{\numGainLCOneXor}{+3.4}
+\newcommand{\numGainLciCOneXor}{[-0.8, 7.4]}
+\newcommand{\numGainLupCOneXor}{6/8}
+\newcommand{\numGainVsFrozenCOneXor}{+3.4}
+\newcommand{\numTFiftyCOneXor}{--}
+\newcommand{\numTNinetyCOneXor}{--}
+\newcommand{\numRoomUsedCOneXor}{--}
+\newcommand{\numGainLCTwoWOneFive}{+3.1}
+\newcommand{\numGainLciCTwoWOneFive}{[0.3, 7.1]}
+\newcommand{\numGainLupCTwoWOneFive}{6/8}
+\newcommand{\numGainVsFrozenCTwoWOneFive}{-1.1}
+\newcommand{\numTFiftyCTwoWOneFive}{11}
+\newcommand{\numTNinetyCTwoWOneFive}{14}
+\newcommand{\numRoomUsedCTwoWOneFive}{--}
+\newcommand{\numGainLCTwoWThreeZero}{+1.0}
+\newcommand{\numGainLciCTwoWThreeZero}{[0.2, 2.1]}
+\newcommand{\numGainLupCTwoWThreeZero}{6/8}
+\newcommand{\numGainVsFrozenCTwoWThreeZero}{-0.1}
+\newcommand{\numTFiftyCTwoWThreeZero}{--}
+\newcommand{\numTNinetyCTwoWThreeZero}{--}
+\newcommand{\numRoomUsedCTwoWThreeZero}{--}
+\newcommand{\numGainLCTwoWFourFive}{+5.3}
+\newcommand{\numGainLciCTwoWFourFive}{[2.1, 8.9]}
+\newcommand{\numGainLupCTwoWFourFive}{7/8}
+\newcommand{\numGainVsFrozenCTwoWFourFive}{-1.5}
+\newcommand{\numTFiftyCTwoWFourFive}{12}
+\newcommand{\numTNinetyCTwoWFourFive}{40}
+\newcommand{\numRoomUsedCTwoWFourFive}{--}
+\newcommand{\numGainLCTwoWSixZero}{+7.1}
+\newcommand{\numGainLciCTwoWSixZero}{[3.2, 11.3]}
+\newcommand{\numGainLupCTwoWSixZero}{7/8}
+\newcommand{\numGainVsFrozenCTwoWSixZero}{+1.6}
+\newcommand{\numTFiftyCTwoWSixZero}{16}
+\newcommand{\numTNinetyCTwoWSixZero}{49}
+\newcommand{\numRoomUsedCTwoWSixZero}{-3}
+\newcommand{\numGainLCTwoWSevenFive}{+4.1}
+\newcommand{\numGainLciCTwoWSevenFive}{[-0.6, 8.5]}
+\newcommand{\numGainLupCTwoWSevenFive}{5/8}
+\newcommand{\numGainVsFrozenCTwoWSevenFive}{+1.6}
+\newcommand{\numTFiftyCTwoWSevenFive}{--}
+\newcommand{\numTNinetyCTwoWSevenFive}{--}
+\newcommand{\numRoomUsedCTwoWSevenFive}{-5}
+\newcommand{\numGainLCTwoHalf}{-4.0}
+\newcommand{\numGainLciCTwoHalf}{[-6.7, -1.5]}
+\newcommand{\numGainLupCTwoHalf}{1/8}
+\newcommand{\numGainVsFrozenCTwoHalf}{-4.2}
+\newcommand{\numTFiftyCTwoHalf}{--}
+\newcommand{\numTNinetyCTwoHalf}{--}
+\newcommand{\numRoomUsedCTwoHalf}{-6}
+\newcommand{\numGainLCTwoNwSixZero}{+4.5}
+\newcommand{\numGainLciCTwoNwSixZero}{[-0.4, 10.3]}
+\newcommand{\numGainLupCTwoNwSixZero}{5/8}
+\newcommand{\numGainVsFrozenCTwoNwSixZero}{-1.7}
+\newcommand{\numTFiftyCTwoNwSixZero}{--}
+\newcommand{\numTNinetyCTwoNwSixZero}{--}
+\newcommand{\numRoomUsedCTwoNwSixZero}{-2}
+\newcommand{\numGainLCTwoTeacher}{+0.9}
+\newcommand{\numGainLciCTwoTeacher}{[-3.7, 6.0]}
+\newcommand{\numGainLupCTwoTeacher}{4/8}
+\newcommand{\numGainVsFrozenCTwoTeacher}{-2.8}
+\newcommand{\numTFiftyCTwoTeacher}{--}
+\newcommand{\numTNinetyCTwoTeacher}{--}
+\newcommand{\numRoomUsedCTwoTeacher}{-22}
+\newcommand{\numGainLCTwoXor}{-0.4}
+\newcommand{\numGainLciCTwoXor}{[-2.8, 2.0]}
+\newcommand{\numGainLupCTwoXor}{4/8}
+\newcommand{\numGainVsFrozenCTwoXor}{-0.3}
+\newcommand{\numTFiftyCTwoXor}{--}
+\newcommand{\numTNinetyCTwoXor}{--}
+\newcommand{\numRoomUsedCTwoXor}{--}
+\newcommand{\numGainLCZeroWOneFive}{+4.2}
+\newcommand{\numGainLciCZeroWOneFive}{[0.5, 9.7]}
+\newcommand{\numGainLupCZeroWOneFive}{6/8}
+\newcommand{\numTFiftyCZeroWOneFive}{11}
+\newcommand{\numTNinetyCZeroWOneFive}{16}
+\newcommand{\numRoomUsedCZeroWOneFive}{--}
+\newcommand{\numGainLCZeroWThreeZero}{+1.1}
+\newcommand{\numGainLciCZeroWThreeZero}{[0.2, 2.2]}
+\newcommand{\numGainLupCZeroWThreeZero}{6/8}
+\newcommand{\numTFiftyCZeroWThreeZero}{--}
+\newcommand{\numTNinetyCZeroWThreeZero}{--}
+\newcommand{\numRoomUsedCZeroWThreeZero}{--}
+\newcommand{\numGainLCZeroWFourFive}{+6.7}
+\newcommand{\numGainLciCZeroWFourFive}{[1.6, 13.1]}
+\newcommand{\numGainLupCZeroWFourFive}{7/8}
+\newcommand{\numTFiftyCZeroWFourFive}{16}
+\newcommand{\numTNinetyCZeroWFourFive}{36}
+\newcommand{\numRoomUsedCZeroWFourFive}{--}
+\newcommand{\numGainLCZeroWSixZero}{+5.5}
+\newcommand{\numGainLciCZeroWSixZero}{[1.3, 9.8]}
+\newcommand{\numGainLupCZeroWSixZero}{6/8}
+\newcommand{\numTFiftyCZeroWSixZero}{17}
+\newcommand{\numTNinetyCZeroWSixZero}{159}
+\newcommand{\numRoomUsedCZeroWSixZero}{-5}
+\newcommand{\numGainLCZeroWSevenFive}{+2.4}
+\newcommand{\numGainLciCZeroWSevenFive}{[-3.1, 6.8]}
+\newcommand{\numGainLupCZeroWSevenFive}{6/8}
+\newcommand{\numTFiftyCZeroWSevenFive}{--}
+\newcommand{\numTNinetyCZeroWSevenFive}{--}
+\newcommand{\numRoomUsedCZeroWSevenFive}{-8}
+\newcommand{\numGainLCZeroHalf}{+0.2}
+\newcommand{\numGainLciCZeroHalf}{[-2.8, 3.3]}
+\newcommand{\numGainLupCZeroHalf}{3/8}
+\newcommand{\numTFiftyCZeroHalf}{--}
+\newcommand{\numTNinetyCZeroHalf}{--}
+\newcommand{\numRoomUsedCZeroHalf}{-2}
+\newcommand{\numGainLCZeroNwSixZero}{+6.1}
+\newcommand{\numGainLciCZeroNwSixZero}{[0.9, 12.0]}
+\newcommand{\numGainLupCZeroNwSixZero}{5/8}
+\newcommand{\numTFiftyCZeroNwSixZero}{21}
+\newcommand{\numTNinetyCZeroNwSixZero}{29}
+\newcommand{\numRoomUsedCZeroNwSixZero}{-2}
+\newcommand{\numGainLCZeroTeacher}{+3.7}
+\newcommand{\numGainLciCZeroTeacher}{[-1.3, 8.7]}
+\newcommand{\numGainLupCZeroTeacher}{6/8}
+\newcommand{\numTFiftyCZeroTeacher}{--}
+\newcommand{\numTNinetyCZeroTeacher}{--}
+\newcommand{\numRoomUsedCZeroTeacher}{-21}
+\newcommand{\numGainLCZeroXor}{-0.1}
+\newcommand{\numGainLciCZeroXor}{[-1.6, 1.3]}
+\newcommand{\numGainLupCZeroXor}{4/8}
+\newcommand{\numTFiftyCZeroXor}{--}
+\newcommand{\numTNinetyCZeroXor}{--}
+\newcommand{\numRoomUsedCZeroXor}{--}
+\newcommand{\numRelearnDraws}{16}
+\newcommand{\numRelearnCheckpoints}{23}
+\newcommand{\numRelearnRuns}{576}
+\newcommand{\numRelearnCSixHalfStart}{56.2}
+\newcommand{\numRelearnCSixHalfEnd}{92.6}
+\newcommand{\numMaWindow}{21}
+\newcommand{\numPopCSixHalfStart}{54.3}
+\newcommand{\numPopCSixHalfEnd}{80.1}
+\newcommand{\numPopCSixTeacherStart}{53.5}
+\newcommand{\numPopCSixTeacherEnd}{69.6}
+\newcommand{\numPopCSixWOneFiveStart}{74.8}
+\newcommand{\numPopCSixWOneFiveEnd}{91.0}
+\newcommand{\numPopCSixWSixZeroStart}{57.6}
+\newcommand{\numPopCSixWSixZeroEnd}{71.6}
+\newcommand{\numPopCZeroHalfStart}{46.8}
+\newcommand{\numPopCZeroHalfEnd}{47.6}
+\newcommand{\numPopCZeroTeacherStart}{50.9}
+\newcommand{\numPopCZeroTeacherEnd}{49.6}
+\newcommand{\numPopCZeroWOneFiveStart}{73.8}
+\newcommand{\numPopCZeroWOneFiveEnd}{90.9}
+\newcommand{\numPopCZeroWSixZeroStart}{55.3}
+\newcommand{\numPopCZeroWSixZeroEnd}{64.6}
+\newcommand{\numPopCSixpHalfStart}{51.5}
+\newcommand{\numPopCSixpHalfEnd}{61.6}
+\newcommand{\numPopCSixpTeacherStart}{51.2}
+\newcommand{\numPopCSixpTeacherEnd}{50.4}
+\newcommand{\numPopCSixpWOneFiveStart}{75.4}
+\newcommand{\numPopCSixpWOneFiveEnd}{90.8}
+\newcommand{\numPopCSixpWSixZeroStart}{56.4}
+\newcommand{\numPopCSixpWSixZeroEnd}{65.7}
 \newcommand{\numMatrixSigCells}{29}
 \newcommand{\numTransferN}{32}
 \newcommand{\numTransferLegacySelf}{76.2}

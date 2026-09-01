@@ -16,6 +16,33 @@ import { readShard } from "../logging.mjs";
 import { pairedDelta, bootstrapCI } from "../../analysis/stats.mjs";
 import { normalizeSpec, taskGeometry, wedgeDeg } from "./tasks.mjs";
 
+/* Learning-across-generations quantification (added with the figure redesign):
+ * the estimand is learnability L(g), the expected fresh-task fresh-lifetime held-out
+ * accuracy of the generation-g champion. Estimators: a centered 21-generation moving
+ * average of the per-generation single draws (per seed, then averaged, with the
+ * between-seed SE of the smoothed values as the uncertainty); the replay-based
+ * re-measurement (relearn.json, sweep/e1/remeasure.mjs: 16 fresh lifetimes at 23
+ * checkpoint generations, paired across rules); and the population-mean selection
+ * accuracy (1 - mean_fit) as evolution's own objective. Scalars per (arm, task):
+ * gain = mean(gens 150..199) - mean(gens 1..10) per seed (never anchored on the
+ * single gen-0 draw), with seed-bootstrap CI and a frozen-referenced twin; timing
+ * t50/t90 = first generation at which the smoothed seed-mean covers 50%/90% of the
+ * gain; room_used = (end - majority) / (best_line - majority) where the denominator
+ * is positive. */
+const MA_WINDOW = 21;
+const GAIN_BASE = [1, 10];      // generations averaged for the start level
+const GAIN_MIN = 0.03;          // below 3 pp, timing is not meaningful
+
+function movingAverage(series, window) {
+  const h = Math.floor(window / 2), n = series.length, out = new Array(n);
+  for (let i = 0; i < n; i++) {
+    let s = 0, c = 0;
+    for (let j = Math.max(0, i - h); j <= Math.min(n - 1, i + h); j++) { s += series[j]; c++; }
+    out[i] = s / c;
+  }
+  return out;
+}
+
 const TRAJ_STRIDE = 5;
 const BASES = ["hsp_first_last_projected", "frozen"];
 const BOOT_SEED = 20260901;
@@ -175,6 +202,10 @@ async function main() {
           gen0[q].push(rr.length && rr[0].gen === 0 ? f(rr[0]) : null);
         }
       }
+      /* full per-seed accuracy series (stride 1) for the smoothed estimator */
+      const series = seeds.map((seed) => bySeed.get(seed).map((r) => 1 - r.champ_err));
+      const smoothSeeds = series.map((a) => movingAverage(a, MA_WINDOW));
+      const popSeries = seeds.map((seed) => bySeed.get(seed).map((r) => 1 - r.mean_fit));
       const gens = [...new Set(rows.filter((r) => r.arm_id === armId && r.task === s.label).map((r) => r.gen))]
         .sort((a, b) => a - b).filter((g) => g % TRAJ_STRIDE === 0 || g === G - 1);
       const trajectory = gens.map((g) => {
@@ -191,8 +222,85 @@ async function main() {
         final[q] = { ...stat(perSeed[q]), per_seed: perSeed[q] };
         g0[q] = stat(gen0[q]);
       }
-      by_arm[armId].by_task[s.label] = { n_runs: seeds.length, seeds, trajectory, final, gen0: g0 };
+      /* smoothed learnability and population-mean trajectories at the plotting stride */
+      const smoothed = gens.map((g) => {
+        const at = smoothSeeds.map((a) => a[g]).filter(isNum);
+        const st = stat(at);
+        return { gen: g, acc: st.mean, acc_se: st.se };
+      });
+      const popmean = gens.map((g) => {
+        const st = stat(popSeries.map((a) => a[g]));
+        return { gen: g, acc: st.mean, acc_se: st.se };
+      });
+      /* gain, timing, room */
+      const win = (a, lo, hi) => { const v = a.slice(lo, hi + 1).filter(isNum); return v.length ? v.reduce((x, y) => x + y, 0) / v.length : null; };
+      const gains = series.map((a) => win(a, G - Math.floor(G / 4), G - 1) - win(a, GAIN_BASE[0], GAIN_BASE[1]));
+      const gstat = stat(gains);
+      const gain = { md: gstat.mean, se: gstat.se, n: gstat.n,
+        sig: gstat.se ? gstat.mean / gstat.se : null,
+        ci: gains.length > 1 ? bootstrapCI(gains, { seed: BOOT_SEED }) : null,
+        seeds_up: gains.filter((v) => v > 0).length, per_seed: gains };
+      const meanSeries = series[0].map((_, g) => stat(series.map((a) => a[g])).mean);
+      const meanSmooth = movingAverage(meanSeries, MA_WINDOW);
+      const start = win(meanSeries, GAIN_BASE[0], GAIN_BASE[1]);
+      const end = win(meanSeries, G - Math.floor(G / 4), G - 1);
+      let t50 = null, t90 = null;
+      if (end - start >= GAIN_MIN && gain.ci && gain.ci.lo > 0) {
+        for (let g = 0; g < G; g++) {
+          if (t50 === null && meanSmooth[g] >= start + 0.5 * (end - start)) t50 = g;
+          if (t90 === null && meanSmooth[g] >= start + 0.9 * (end - start)) { t90 = g; break; }
+        }
+      }
+      const geo = tasks[s.label].geometry;
+      const room = geo.line_ceiling - geo.majority;
+      const room_used = room > 0.02 && end !== null ? (end - geo.majority) / room : null;
+      by_arm[armId].by_task[s.label] = { n_runs: seeds.length, seeds, trajectory, final, gen0: g0,
+        smoothed, popmean,
+        learning: { gain, start, end, t50, t90, room_used } };
       finals[armId][s.label] = { seeds, acc: perSeed.acc };
+    }
+  }
+
+  /* frozen-referenced gains: the same per-seed gain minus frozen's, paired by seed */
+  if (armIds.includes("frozen")) {
+    for (const armId of armIds) {
+      if (armId === "frozen") continue;
+      for (const s of specs) {
+        const a = by_arm[armId].by_task[s.label].learning.gain;
+        const f = by_arm.frozen.by_task[s.label].learning.gain;
+        const d = a.per_seed.map((v, i) => (isNum(v) && isNum(f.per_seed[i])) ? v - f.per_seed[i] : null).filter(isNum);
+        if (d.length > 1) {
+          const st = stat(d);
+          a.vs_frozen = { md: st.mean, se: st.se, n: st.n, ci: bootstrapCI(d, { seed: BOOT_SEED }) };
+        }
+      }
+    }
+  }
+
+  /* replay-based re-measurement (sweep/e1/remeasure.mjs), when present */
+  let relearn_meta = null;
+  {
+    const p = join(runDir, "relearn.json");
+    if (existsSync(p)) {
+      const RL = JSON.parse(readFileSync(p, "utf8"));
+      relearn_meta = { draws: RL.draws, seed_offset: RL.seed_offset, checkpoints: RL.checkpoints, runs: 0 };
+      for (const armId of armIds) {
+        for (const s of specs) {
+          const bySeedRL = RL.by_arm?.[armId]?.[s.label];
+          if (!bySeedRL) continue;
+          const seedsRL = Object.keys(bySeedRL).map(Number).sort((a, b) => a - b);
+          relearn_meta.runs += seedsRL.length;
+          const gensRL = RL.checkpoints;
+          const acc = [], se = [], sd_within = [];
+          gensRL.forEach((g, i) => {
+            const at = seedsRL.map((sd2) => bySeedRL[sd2][i]).filter((c) => c && c.gen === g);
+            const st = stat(at.map((c) => c.acc));
+            acc.push(st.mean); se.push(st.se);
+            sd_within.push(stat(at.map((c) => c.sd)).mean);
+          });
+          by_arm[armId].by_task[s.label].relearn = { gens: gensRL, n_seeds: seedsRL.length, acc, se, sd_within };
+        }
+      }
     }
   }
 
@@ -233,7 +341,8 @@ async function main() {
     generations: G, seeds: sw.seeds, log_stride: sw.generation_log_stride ?? 1,
     last_quarter_from: lastFrom, traj_stride: TRAJ_STRIDE, quantities: QKEYS,
     arms: armIds, task_order: specs.map((s) => s.label), tasks, by_arm, paired, paired_pooled,
-    reproduction };
+    reproduction, relearn: relearn_meta,
+    learning_def: { ma_window: MA_WINDOW, gain_base_gens: GAIN_BASE, last_quarter_from: lastFrom } };
   writeFileSync(join(runDir, "summary.json"), JSON.stringify(summary, null, 1));
   const done = armIds.reduce((c, a) => c + specs.reduce((d, s) => d + by_arm[a].by_task[s.label].n_runs, 0), 0);
   console.log(`rows ${rows.length}; runs ${done}/${armIds.length * specs.length * sw.seeds}; ` +

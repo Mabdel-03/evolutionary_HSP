@@ -25,3 +25,4 @@ report/brief/*.fdb_latexmk
 report/brief/*.toc
 report/brief/*.synctex.gz
 report/brief/generated/macros.md
+results/*/relearn/

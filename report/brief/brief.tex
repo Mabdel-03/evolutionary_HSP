@@ -31,6 +31,7 @@
 \input{generated/numbers.tex}
 \input{generated/matrix_labels.tex}
 \input{generated/transfer_labels.tex}
+\input{generated/gain_labels.tex}
 % Table bodies are read with the TeX input primitive: LaTeX's \input appends file-hook
 % tokens after the file, which start a new tabular cell before \bottomrule.
 \makeatletter
@@ -51,9 +52,9 @@
 \pgfplotsset{
   sC6/.style={colC6,thick}, sC6p/.style={colC6p,thick}, sC7/.style={colC7,thick},
   sC8/.style={colC8,thick}, sC10/.style={colC10,thick}, sC1/.style={colC1,thick,densely dashed},
-  sC2/.style={colC2,thick}, sC0/.style={colC0,thick,dotted},
+  sC2/.style={colC2,thick}, sC0/.style={colC0,thick,dashdotted},
   band/.style={draw=none,fill opacity=0.16,forget plot},
-  panel/.style={width=5.2cm,height=3.55cm,tick label style={font=\scriptsize},
+  panel/.style={width=5.2cm,height=3.35cm,tick label style={font=\scriptsize},
     label style={font=\scriptsize},title style={font=\scriptsize,yshift=-3pt},
     xmin=0,xmax=199,grid=none,axis line style={black!60},every axis plot/.append style={line width=0.8pt}},
 }
