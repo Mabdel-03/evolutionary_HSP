@@ -1,0 +1,28 @@
+% Figure 2: heterosynaptic share over generations. Solid: per-neuron share (all rules,
+% mean +/- SE bands); dashed: magnitude-weighted share for the rules where it is not 1
+% by construction (C6, C6p, C1, C2).
+\begin{tikzpicture}
+\def\sharepanel#1#2#3{%
+  \nextgroupplot[title={#2},#3]
+  \pgfplotsinvokeforeach{C6,C6p,C7,C8,C10,C1,C2,C0}{%
+    \addplot[band,fill=col##1] table[x=gen,y=##1hfn] {generated/band_#1.dat};}
+  \pgfplotsinvokeforeach{C6,C6p,C7,C8,C10,C1,C2,C0}{%
+    \addplot[s##1] table[x=gen,y=##1hfn] {generated/traj_#1.dat};}
+  \pgfplotsinvokeforeach{C6,C6p,C1,C2}{%
+    \addplot[s##1,densely dashed,line width=0.6pt] table[x=gen,y=##1hfm] {generated/traj_#1.dat};}}
+\begin{groupplot}[group style={group size=3 by 3,horizontal sep=0.45cm,vertical sep=0.65cm,
+    xlabels at=edge bottom,ylabels at=edge left,xticklabels at=edge bottom,yticklabels at=edge left},
+  panel,ymin=0,ymax=100,ytick={0,25,50,75,100},xtick={0,50,100,150,199},xticklabels={0,50,100,150,200},
+  xlabel={generation},ylabel={hetero.\ share (\%)},]
+\sharepanel{w15}{wedge $15^\circ$}{legend to name=legShare,legend columns=6,legend style={font=\scriptsize,draw=none,/tikz/every even column/.append style={column sep=0.25cm}},legend entries={\code{C6},\code{C6p},\code{C7},\code{C8},\code{C10},\code{C1},\code{C2},\code{C0},\code{C6} by magnitude,\code{C6p} by magnitude,\code{C1} by magnitude,\code{C2} by magnitude}}
+\sharepanel{w30}{wedge $30^\circ$}{}
+\sharepanel{w45}{wedge $45^\circ$}{}
+\sharepanel{w60}{wedge $60^\circ$}{}
+\sharepanel{w75}{wedge $75^\circ$}{}
+\sharepanel{half}{half-plane}{}
+\sharepanel{nw60}{wedge $60^\circ$, noisy}{}
+\sharepanel{teacher}{teacher}{}
+\sharepanel{xor}{xor}{}
+\end{groupplot}
+\path (group c1r3.south west) -- (group c3r3.south east) node[midway,below=0.7cm] {\pgfplotslegendfromname{legShare}};
+\end{tikzpicture}

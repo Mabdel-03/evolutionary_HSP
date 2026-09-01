@@ -1,0 +1,162 @@
+{
+  "experiment": {
+    "name": "e1_geometry",
+    "seed": 20260825,
+    "paired_randomness": true,
+    "notes": "E1: rule x task-geometry co-evolution with a measured champion (sweep/e1). Same run seed, simulation and evo block as stage1_mode2; task specs 0 (w60) and 1 (teacher) are that run's families at their defaults and replay it bit-exactly. Arms are the eight key rules at their Stage 1 selected configs. Every generation logs the champion's per-neuron Hebbian/heterosynaptic readout, the event-count split, alignment, and the pre-clip credit mass by receiver event count."
+  },
+  "simulation": {
+    "neurons": 8,
+    "signed_mask": true,
+    "dales_law": false,
+    "initial_density": 0.5,
+    "nonlin": "relu",
+    "update_clip": 5,
+    "inner_steps": 50,
+    "heldout_examples": 48
+  },
+  "sweep": {
+    "mode": "e1_geometry",
+    "seeds": 8,
+    "generations": 200,
+    "generation_log_stride": 1,
+    "evo": {
+      "pop": 20,
+      "restarts": 3,
+      "op_rate": 0.7,
+      "alpha": 0
+    },
+    "tasks": [
+      {
+        "label": "w60",
+        "family": "wedge",
+        "wedge": [
+          1,
+          3
+        ]
+      },
+      {
+        "label": "teacher",
+        "family": "teacher"
+      },
+      {
+        "label": "half",
+        "family": "half"
+      },
+      {
+        "label": "w15",
+        "family": "wedge",
+        "wedge": [
+          1,
+          12
+        ]
+      },
+      {
+        "label": "w30",
+        "family": "wedge",
+        "wedge": [
+          1,
+          6
+        ]
+      },
+      {
+        "label": "w45",
+        "family": "wedge",
+        "wedge": [
+          1,
+          4
+        ]
+      },
+      {
+        "label": "w75",
+        "family": "wedge",
+        "wedge": [
+          5,
+          12
+        ]
+      },
+      {
+        "label": "nw60",
+        "family": "nwedge",
+        "wedge": [
+          1,
+          3
+        ],
+        "noise": 0.15
+      },
+      {
+        "label": "xor",
+        "family": "xor"
+      }
+    ],
+    "arms": [
+      {
+        "arm_id": "hsp_first_last",
+        "rule": {
+          "id": "hsp_first_last",
+          "eta": 0.05,
+          "gamma": 0.01
+        }
+      },
+      {
+        "arm_id": "hsp_first_last_projected",
+        "rule": {
+          "id": "hsp_first_last_projected",
+          "eta": 0.05,
+          "gamma": 0.01
+        }
+      },
+      {
+        "arm_id": "hsp_late_only",
+        "rule": {
+          "id": "hsp_late_only",
+          "eta": 0.05,
+          "gamma": 0.01
+        }
+      },
+      {
+        "arm_id": "hsp_late_minus_early",
+        "rule": {
+          "id": "hsp_late_minus_early",
+          "eta": 0.2,
+          "gamma": 0
+        }
+      },
+      {
+        "arm_id": "hsp_error_gated",
+        "rule": {
+          "id": "hsp_error_gated",
+          "eta": 0.05,
+          "gamma": 0.0025
+        }
+      },
+      {
+        "arm_id": "oracle_gradient",
+        "rule": {
+          "id": "oracle_gradient",
+          "eta": 0.04,
+          "gamma": 0.01
+        }
+      },
+      {
+        "arm_id": "hebbian",
+        "rule": {
+          "id": "hebbian",
+          "eta": 0.01,
+          "gamma": 0
+        }
+      },
+      {
+        "arm_id": "frozen",
+        "rule": {
+          "id": "frozen",
+          "eta": 0,
+          "gamma": 0
+        }
+      }
+    ]
+  },
+  "logging": {
+    "per_sample": false
+  }
+}

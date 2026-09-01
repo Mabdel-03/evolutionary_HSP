@@ -1,0 +1,35 @@
+% Figure 3: end-of-evolution heterosynaptic share against task geometry. Lines run
+% through the cone ladder (half-width 15 to 90 degrees); detached markers are the
+% noisy cone, the teacher and xor. Gray: the same quantity at generation 0.
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=2 by 1,horizontal sep=1.1cm},
+  width=8.4cm,height=5.2cm,
+  symbolic x coords={15,30,45,60,75,90,60n,teacher,xor},
+  xtick={15,30,45,60,75,90,60n,teacher,xor},
+  xticklabels={$15^\circ$,$30^\circ$,$45^\circ$,$60^\circ$,$75^\circ$,$90^\circ$,$60^\circ$ noisy,teacher,xor},
+  x tick label style={font=\scriptsize,rotate=40,anchor=north east},
+  tick label style={font=\scriptsize},label style={font=\scriptsize},title style={font=\scriptsize,yshift=-3pt},
+  enlarge x limits=0.07,ymin=0,ymax=100,ytick={0,25,50,75,100},
+  axis line style={black!60},
+  error bars/y dir=both,error bars/y explicit,error bars/error bar style={line width=0.4pt},
+  every axis plot/.append style={mark size=1.4pt,line width=0.8pt}]
+\nextgroupplot[title={(a) per-neuron share at the end of evolution (\%)},ylabel={heterosynaptic share (\%)},
+  legend to name=legGeom,legend columns=-1,legend style={font=\scriptsize,draw=none,/tikz/every even column/.append style={column sep=0.25cm}},
+  legend entries={\code{C6},\code{C6p},\code{C7},\code{C8},\code{C10},\code{C1},\code{C2},\code{C0},generation 0 (mean over rules)}]
+\pgfplotsinvokeforeach{C6,C6p,C7,C8,C10,C1,C2,C0}{%
+  \addplot[s#1,mark=*] table[x=x,y=hfn,y error=hfnse] {generated/geom_#1.dat};}
+\addplot[black!45,dashed,mark=o,mark options={solid}] table[x=x,y=hfn] {generated/geom_gen0.dat};
+\pgfplotsinvokeforeach{C6,C6p,C7,C8,C10,C1,C2,C0}{%
+  \addplot[s#1,only marks,mark=triangle*,mark size=2pt,forget plot] table[x=x,y=hfn,y error=hfnse] {generated/geomx_#1.dat};}
+\addplot[black!45,only marks,mark=triangle,mark size=2pt,forget plot] table[x=x,y=hfn] {generated/geomx_gen0.dat};
+\nextgroupplot[title={(b) magnitude-weighted share at the end of evolution (\%)}]
+\pgfplotsinvokeforeach{C6,C6p,C1,C2}{%
+  \addplot[s#1,mark=*,forget plot] table[x=x,y=hfm,y error=hfmse] {generated/geom_#1.dat};}
+\addplot[black!45,dashed,mark=o,mark options={solid},forget plot] table[x=x,y=hfm] {generated/geom_gen0.dat};
+\pgfplotsinvokeforeach{C6,C6p,C1,C2}{%
+  \addplot[s#1,only marks,mark=triangle*,mark size=2pt,forget plot] table[x=x,y=hfm,y error=hfmse] {generated/geomx_#1.dat};}
+\addplot[black!45,only marks,mark=triangle,mark size=2pt,forget plot] table[x=x,y=hfm] {generated/geomx_gen0.dat};
+\addplot[black!70,dotted,forget plot] coordinates {(15,100) (90,100)};
+\end{groupplot}
+\path (group c1r1.south west) -- (group c2r1.south east) node[midway,below=1.05cm] {\pgfplotslegendfromname{legGeom}};
+\end{tikzpicture}

@@ -1,0 +1,73 @@
+{
+  "experiment": {
+    "name": "e1_smoke",
+    "seed": 20260825,
+    "paired_randomness": true,
+    "notes": "Two-generation smoke test of the E1 runner (schema and timing only)."
+  },
+  "simulation": {
+    "neurons": 8,
+    "signed_mask": true,
+    "dales_law": false,
+    "initial_density": 0.5,
+    "nonlin": "relu",
+    "update_clip": 5,
+    "inner_steps": 50,
+    "heldout_examples": 48
+  },
+  "sweep": {
+    "mode": "e1_geometry",
+    "seeds": 1,
+    "generations": 2,
+    "generation_log_stride": 1,
+    "evo": {
+      "pop": 20,
+      "restarts": 3,
+      "op_rate": 0.7,
+      "alpha": 0
+    },
+    "tasks": [
+      {
+        "label": "w60",
+        "family": "wedge",
+        "wedge": [
+          1,
+          3
+        ]
+      },
+      {
+        "label": "xor",
+        "family": "xor"
+      }
+    ],
+    "arms": [
+      {
+        "arm_id": "hsp_first_last",
+        "rule": {
+          "id": "hsp_first_last",
+          "eta": 0.05,
+          "gamma": 0.01
+        }
+      },
+      {
+        "arm_id": "hsp_late_only",
+        "rule": {
+          "id": "hsp_late_only",
+          "eta": 0.05,
+          "gamma": 0.01
+        }
+      },
+      {
+        "arm_id": "oracle_gradient",
+        "rule": {
+          "id": "oracle_gradient",
+          "eta": 0.04,
+          "gamma": 0.01
+        }
+      }
+    ]
+  },
+  "logging": {
+    "per_sample": false
+  }
+}

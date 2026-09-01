@@ -1,0 +1,48 @@
+\section{Model, rules and experiment}\label{sec:model}
+
+\begin{figure*}[tb]
+\centering
+\input{figures/fig-overview.tex}
+\caption{Overview. (a) The circuit of \citet{ziyin2025heterosynaptic}: two inputs, latent ReLU neurons, an output and a root neuron, connected by a signed mask $M$ that evolution edits; magnitudes $W$ are drawn afresh at the start of every lifetime and updated after each of the 50 training samples. (b) The two kinds of local update the source rule performs, depending on whether the receiving neuron fires once or is driven a second time by the signal the root sends back; the two shares reported throughout. (c) The eight rules compared, with the colour used for each in every figure. (d) The nine task geometries and the E1 design.}
+\label{fig:overview}
+\end{figure*}
+
+\Cref{fig:overview} summarises the model. A circuit of $\numNeurons$ neurons is a signed mask $M\in\{-1,0,+1\}^{N\times N}$ (the genome) and a matrix of nonnegative magnitudes $W$ (the phenotype). Each training sample loads $(x_1,x_2)$ into the two input neurons and lets activity travel along the live synapses; a neuron fires at most twice per sample and transmits $\phi$ of its input, with $\phi$ the identity on the four role neurons and ReLU on the latents. The first firing of the output neuron is the prediction $\hat y$, and one tick later the root neuron fires the derivative of a squared hinge loss, $\partial\ell/\partial\hat y$, back into whatever the mask connects it to. The source rule updates a synapse $j\to i$ by $\eta\,\mathrm{last}_i\,x_j-\gamma W_{ij}$, where $x_j$ is the sender's first transmitted value and $\mathrm{last}_i$ the receiver's most recent one: for a neuron that fired once the update is Hebbian coactivity, $\eta\,y_i x_j$; for a neuron that was driven a second time, typically by the returning error signal, the second value $z_i$ replaces $y_i$ and the update becomes heterosynaptic, carrying a signal that did not originate at the synapse. Which of the two a neuron receives is a property of the wiring, and the wiring is what evolution selects. The public simulation at \url{https://54.160.228.98/mahmoud/evo-sim/} runs this model interactively; the full sweep report and all runs are at \url{https://54.160.228.98/mahmoud/evo-sim/results/}.
+
+\paragraph{Rules.} \Cref{tab:rules} lists the eight rules, all at the configurations selected by the Stage 1 tuning screen of the full sweep \citep{sweepspec2026}. Every rule except \code{C6} runs through one shared pipeline: the rule fills a per-synapse credit buffer, decay is added, one Frobenius clip at 5 bounds the whole update, and $W$ is projected to $[0,10^4]$. \code{C6} is the verbatim source implementation, whose only difference is that it clamps $W$ to $\pm10^4$ and therefore lets a magnitude cross zero within a lifetime; \code{C6p} is the same formula in the pipeline and serves as the baseline. \code{C7}, \code{C8} and \code{C10} keep only the heterosynaptic branch, in three forms: credit on the second value alone, on the difference of the two values, and on the second value only when it arrives after the root has fired. \code{C1} applies the exact gradient of the loss through the recorded firing trace, \code{C2} is pure Hebbian coactivity, and \code{C0} performs no learning at all, so its accuracy is what the evolved wiring achieves with random magnitudes.
+
+\begin{table}[tb]
+\centering\scriptsize
+\caption{The eight rules at their selected configurations. Credit is added to a decay term $-\gamma W_{ij}$ and, for every rule but \code{C6}, projected to $W\ge0$; $[\cdot]$ is an indicator and $n_i$ the receiver's number of firings in the sample.}
+\label{tab:rules}
+\begin{tabular}{llllrr}
+\toprule
+Code & Rule & Credit $c_{ij}$ & Status & $\eta$ & $\gamma$ \\
+\midrule
+\tabbody{generated/tab_rules.tex}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Two shares.} For every generation's champion, retrained on a fresh task with measurement switched on, two quantities are recorded over samples 3 to 50 of the lifetime. The per-neuron share is the simulator's own readout: among neurons that fired, the fraction whose two transmitted values differ ($\mathrm{last}_i\neq\mathrm{first}_i$), so a neuron counts as Hebbian when it fired once or when its second firing repeated its first. The magnitude-weighted share is new to this report: with $c_{ij}$ the rule's pre-clip credit and $n_i$ the receiver's number of firings,
+\begin{equation}
+  s_{\mathrm{mag}} \;=\; \frac{\sum_{i:\,n_i=2}\sum_j |c_{ij}|}{\sum_{i}\sum_j |c_{ij}|},
+\end{equation}
+summed over the measured samples. It is identically 1 for \code{C7}, \code{C8} and \code{C10}, which put no credit on a one-firing receiver, and undefined for \code{C0}; for \code{C6}, \code{C6p}, \code{C1} and \code{C2} it measures how much of the update's weight actually rides on the returning signal. The per-neuron share is computed by the public training routines; the magnitude share is computed by re-running each measured sample's circuit from the same weights and asking the rule for its credit, and the lifetime so reconstructed is asserted, every generation, to end at bit-identical weights to the lifetime the simulator ran.
+
+\paragraph{Tasks.} A task labels a point by its direction alone (\cref{tab:tasks}): $+1$ inside a cone of half-width $\theta$ around a random axis, with $\theta$ from $15^\circ$ to $75^\circ$ and the half-plane as the $90^\circ$ end of the ladder; the $60^\circ$ cone with 15\% of labels flipped by a deterministic hash; a random four-layer ReLU teacher selected for many boundary crossings; and the four alternating quadrants of xor. The cone half-width sets the class balance, and with it what a constant answer scores: at $15^\circ$ the majority answer reaches $\numGeomWOneFiveMajority\%$ and beats the best half-plane ($\numGeomWOneFiveLine\%$), so accuracy has to be read against the majority baseline throughout. Every task except the half-plane is beyond a linear circuit, and xor is beyond every half-plane.
+
+\begin{table}[tb]
+\centering\scriptsize
+\caption{Task geometries. Share is the fraction of directions labelled $+1$; crossings count label changes around the circle; majority is the accuracy of the constant answer; the two ceilings are the best half-plane through the origin and the best function of direction, each fit and scored on disjoint samples (means over 24 tasks).}
+\label{tab:tasks}
+\begin{tabular}{llrrrrrrr}
+\toprule
+Task & Family & Half-width & Noise (\%) & Share & Crossings & Majority (\%) & Half-plane (\%) & Direction (\%) \\
+\midrule
+\tabbody{generated/tab_tasks.tex}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Experiment.} E1 co-evolves masks under each rule on each task: $\numRules$ rules $\times$ $\numTasks$ tasks $\times$ $\numSeeds$ seeds, $\numGenerations$ generations each, $\numRuns$ runs and $\numRows$ logged champion measurements. A generation scores a population of $\numPop$ masks on $\numRestarts$ fresh tasks by held-out error after a $\numInnerSteps$-sample lifetime, keeps the champion, and fills the population with mutated copies of the top three (add, delete, flip or move one synapse). All random draws come from counter-based streams addressed by (seed, task, generation, member), so runs at the same seed share their initial population, task schedule and mutation schedule across the eight rules and differ only through selection. The run reuses the seed and settings of the published Mode II screen; at the two geometries that screen contained (the $60^\circ$ cone and the teacher) every one of the $\numReproRows$ shared champion records across $\numReproRuns$ runs reproduces bit-exactly, which certifies that the added measurement changed nothing. The score of a run is the champion's accuracy on 256 held-out points averaged over the last quarter of the run (generations $\numLastQuarterFrom$ to $\numGenerations$); figures show means over seeds with standard-error bands, and rule differences within a task are paired by seed with a 10\,000-sample percentile bootstrap.

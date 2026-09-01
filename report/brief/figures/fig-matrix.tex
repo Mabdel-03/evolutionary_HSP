@@ -1,0 +1,28 @@
+% Figure 5: (a) rule x task matrix of last-quarter accuracy minus the majority answer
+% (pp); outlined cells differ from C6p at the same task with a paired 95% interval
+% excluding zero. (b) Mode III transfer among the eight rules.
+\begin{tikzpicture}
+\def\sigcell#1#2{\draw[black,line width=0.9pt] (axis cs:#1-0.5,#2-0.5) rectangle (axis cs:#1+0.5,#2+0.5);}
+\begin{groupplot}[group style={group size=2 by 1,horizontal sep=1.6cm},
+  enlargelimits=false,axis on top,tick label style={font=\scriptsize},label style={font=\scriptsize},
+  title style={font=\scriptsize,yshift=-2pt},
+  colorbar,colorbar style={width=0.22cm,tick label style={font=\tiny}},
+  nodes near coords={\pgfmathprintnumber[fixed,precision=0]{\pgfplotspointmeta}},
+  every node near coord/.append style={font=\tiny,anchor=center},
+  y dir=reverse]
+\nextgroupplot[title={(a) accuracy above the majority answer (pp), last quarter},
+  width=8.2cm,height=6.6cm,
+  colormap={div}{color=(colC10!75!white) color=(white) color=(colC6!85!black)},
+  point meta min=-30,point meta max=30,
+  xtick={0,...,8},ytick={0,...,7},xticklabels/.expanded={\matrixTasks},yticklabels/.expanded={\matrixArms},
+  x tick label style={rotate=40,anchor=north east,font=\tiny},y tick label style={font=\tiny\sffamily}]
+\addplot[matrix plot*,point meta=explicit,mesh/cols=\matrixTaskCount] table[x=x,y=y,meta=v] {generated/matrix.dat};
+\matrixSigCells
+\nextgroupplot[title={(b) transfer: evolved under row, trained with column (\%)},
+  width=6.6cm,height=6.6cm,colormap={seq}{color=(white) color=(colC6p!90!black)},point meta min=40,point meta max=95,
+  xtick={0,...,7},ytick={0,...,7},xticklabels/.expanded={\transferLabels},yticklabels/.expanded={\transferLabels},
+  x tick label style={rotate=90,font=\tiny\sffamily},y tick label style={font=\tiny\sffamily}]
+\addplot[matrix plot*,point meta=explicit,mesh/cols=\transferCount] table[x=x,y=y,meta=acc] {generated/transfer.dat};
+\pgfplotsinvokeforeach{0,...,7}{\draw[black,thin] (axis cs:#1-0.5,#1-0.5) rectangle (axis cs:#1+0.5,#1+0.5);}
+\end{groupplot}
+\end{tikzpicture}

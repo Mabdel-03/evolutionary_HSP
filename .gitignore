@@ -15,3 +15,13 @@ report/*.fdb_latexmk
 report/*.toc
 report/*.synctex.gz
 report/pages/
+report/brief/*.aux
+report/brief/*.log
+report/brief/*.bbl
+report/brief/*.blg
+report/brief/*.out
+report/brief/*.fls
+report/brief/*.fdb_latexmk
+report/brief/*.toc
+report/brief/*.synctex.gz
+report/brief/generated/macros.md

@@ -1,0 +1,24 @@
+% Figure 4: (a) alignment of the champion's credit with the negative gradient and
+% (b) champion density over generations, averaged over the nine tasks; (c) alignment
+% against accuracy above the majority answer at the end of evolution, one point per
+% (rule, task).
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=3 by 1,horizontal sep=1.0cm},
+  width=6.1cm,height=4.4cm,tick label style={font=\scriptsize},label style={font=\scriptsize},
+  title style={font=\scriptsize,yshift=-3pt},axis line style={black!60},
+  every axis plot/.append style={line width=0.8pt}]
+\nextgroupplot[title={(a) alignment with $-\nabla\ell$},xlabel={generation},ylabel={cosine},
+  xmin=0,xmax=199,xtick={0,100,199},xticklabels={0,100,200},ymin=-0.1,ymax=1.05]
+\pgfplotsinvokeforeach{C6,C6p,C7,C8,C10,C1,C2}{%
+  \addplot[s#1] table[x=gen,y=#1align] {generated/traj_mean.dat};}
+\addplot[black!40,thin] coordinates {(0,0) (199,0)};
+\nextgroupplot[title={(b) champion density},xlabel={generation},ylabel={live synapses (\%)},
+  xmin=0,xmax=199,xtick={0,100,199},xticklabels={0,100,200},ymin=0,ymax=55]
+\pgfplotsinvokeforeach{C6,C6p,C7,C8,C10,C1,C2,C0}{%
+  \addplot[s#1] table[x=gen,y=#1dens] {generated/traj_mean.dat};}
+\nextgroupplot[title={(c) alignment vs.\ accuracy above majority},xlabel={accuracy minus majority (pp)},ylabel={cosine},
+  ymin=-0.1,ymax=1.05,scatter/classes={C6={colC6},C6p={colC6p},C7={colC7},C8={colC8},C10={colC10},C1={colC1},C2={colC2},C0={colC0}}]
+\addplot[scatter,only marks,mark=*,mark size=1.5pt,scatter src=explicit symbolic] table[x=accmaj,y=align,meta=code] {generated/scatter.dat};
+\addplot[black!40,thin] coordinates {(-40,0) (40,0)};
+\end{groupplot}
+\end{tikzpicture}
