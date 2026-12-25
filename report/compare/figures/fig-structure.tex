@@ -1,0 +1,27 @@
+% Figure 6: structure over the horizon (log axis). (a) cosine of the champion's pre-clip
+% credit with the negative gradient and (c) share of champions with the root-to-output
+% teaching synapse, both averaged over the five learnable tasks; (b) champion density,
+% averaged over all seven tasks; (d) wiring distance (differing mask entries of 64) of each
+% checkpoint champion from the generation-199 champion of its own lineage, learnable tasks.
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=4 by 1,horizontal sep=1.3cm},
+  logpanel,width=4.45cm,height=4.1cm,xlabel={generation},unbounded coords=jump]
+\nextgroupplot[title={(a) alignment with $-\nabla\ell$},ylabel={cosine},ymin=-0.1,ymax=0.62]
+\horizonline{-0.1}{0.62}
+\addplot[black!40,thin,forget plot] coordinates {(1,0) (10001,0)};
+\pgfplotsinvokeforeach{C7,C8,C2}{\addplot[black!40,line width=0.5pt] table[x=x,y=#1align] {generated/struct_mean.dat};}
+\pgfplotsinvokeforeach{C6,C7s,C6p,C10}{\addplot[s#1] table[x=x,y=#1align] {generated/struct_mean.dat};}
+\nextgroupplot[title={(b) density (\% live synapses)},ymin=0,ymax=55]
+\horizonline{0}{55}
+\pgfplotsinvokeforeach{C7,C8,C10,C2}{\addplot[black!40,line width=0.5pt] table[x=x,y=#1dens] {generated/struct_mean.dat};}
+\pgfplotsinvokeforeach{C6,C7s,C6p,C1,C0}{\addplot[s#1] table[x=x,y=#1dens] {generated/struct_mean.dat};}
+\nextgroupplot[title={(c) teaching synapse (\%)},ymin=0,ymax=105]
+\horizonline{0}{105}
+\pgfplotsinvokeforeach{C7,C8,C10,C2}{\addplot[black!40,line width=0.5pt] table[x=x,y=#1fb] {generated/struct_mean.dat};}
+\pgfplotsinvokeforeach{C6,C7s,C6p,C1,C0}{\addplot[s#1] table[x=x,y=#1fb] {generated/struct_mean.dat};}
+\nextgroupplot[title={(d) distance from gen.\ 199},ymin=0,ymax=40,xmin=150]
+\horizonline{0}{40}
+\pgfplotsinvokeforeach{C7,C8,C10,C2}{\addplot[black!40,line width=0.5pt] table[x=x,y=#1ham] {generated/hamming_mean.dat};}
+\pgfplotsinvokeforeach{C6,C7s,C6p,C1,C0}{\addplot[s#1] table[x=x,y=#1ham] {generated/hamming_mean.dat};}
+\end{groupplot}
+\end{tikzpicture}

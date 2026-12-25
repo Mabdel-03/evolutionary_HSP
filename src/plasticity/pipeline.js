@@ -71,6 +71,8 @@ const PARAM_KEY_MAP = {
   eligibility_basis: "basis", consume_fraction: "consumeFraction",
   eta: "eta", gamma: "gamma", lambda: "lambda", modulator: "modulator",
   persistence: "persistence", gate: "gate", signal: "signal",
+  eta_inh: "etaInh", eta_inh_mult: "etaInhMult", gamma_inh_mult: "gammaInhMult",
+  rho0: "rho0", rate_cap: "rateCap",
 };
 function normalizeRuleParams(rule, params) {
   if (!params) return null;
@@ -116,7 +118,7 @@ const OPEN_SCHEDULE = Object.freeze({ etaMult: 1, competitionMult: 1, growthAllo
  * inherited W0 drawn by iterating the GENOME mask row-major — the same draw sequence as
  * initW, so enabling exuberance can never desync inherited weights across paired arms;
  * dev state allocated on the post-exuberance edge list; D3 budgets after weight init. */
-function setupDev(cfgs, MGenome, N, gInit, streams, ruleState, rule, signedMask) {
+function setupDev(cfgs, MGenome, N, gInit, streams, ruleState, rule, signedMask, daleSigns) {
   const topo = makeTopology(MGenome, N);
   const W = [];
   for (let i = 0; i < N; i++) W.push(new Array(N).fill(0));
@@ -124,6 +126,7 @@ function setupDev(cfgs, MGenome, N, gInit, streams, ruleState, rule, signedMask)
   const ctxDev = { N, topo, W, schedule: OPEN_SCHEDULE, sampleIndex: 0, steps: 0,
     streams,
     signedMask,
+    daleSigns,
     resetEdge(i, j) {
       if (dev.state) resetEdgeState(dev.state, topo, i, j);
       const k = topo.edgeIndex[i * N + j];
@@ -177,7 +180,7 @@ function trainWithRule(M, N, steps, eta, gam, clip, task, g, opts) {
       growth: fallbackRng(), growthGauss: mkGauss(fallbackRng()), takeover: fallbackRng(),
     };
     devc = setupDev(devCfgs, M, N, opts.gInit || g, streams, state, rule,
-      opts.signedMask !== false);
+      opts.signedMask !== false, opts.daleSigns ?? null);
     W = devc.W;
     Mask = devc.topo.MLife;
   } else {
@@ -189,7 +192,7 @@ function trainWithRule(M, N, steps, eta, gam, clip, task, g, opts) {
   const every = opts.measure ? Math.max(1, Math.floor((steps - from) / 400)) : 1;
 
   let E = devc ? devc.topo.edges : buildEdges(M, N);
-  let eI = E.eI, eJ = E.eJ, eN = E.n;
+  let eI = E.eI, eJ = E.eJ, eM = E.eM, eN = E.n;
   let credit = new Float64Array(eN), decay = new Float64Array(eN);
   let devOut = devc ? new Float64Array(eN) : null;
   const ctx = { N, M: Mask, W, E, steps, sampleIndex: 0,
@@ -205,7 +208,7 @@ function trainWithRule(M, N, steps, eta, gam, clip, task, g, opts) {
   const refreshEdges = () => {
     const oldEdges = E;
     rebuild(devc.topo);
-    E = devc.topo.edges; eI = E.eI; eJ = E.eJ; eN = E.n;
+    E = devc.topo.edges; eI = E.eI; eJ = E.eJ; eM = E.eM; eN = E.n;
     remapDevState(devc.devState, oldEdges, E, N);
     for (const nm of rule.perEdgeState ?? []) {
       if (state[nm]) state[nm] = remapEdgeBuffer(state[nm], oldEdges, E, N);
@@ -220,7 +223,21 @@ function trainWithRule(M, N, steps, eta, gam, clip, task, g, opts) {
    * clippedSamples/rootAttempts/rootInjections/secondEventFractionSum are per sample
    * (out of `steps`); creditNonzeroSum is per MEASURED sample (out of
    * `measuredSamples`); edgeWrites/projectedToZero are per edge-write. */
+  /* Spec §59.4 floor modes. The default (floorMode "clamp", wFloor 0) reduces the test
+   * below to the original `w < 0 -> w = 0`, so every published arm is untouched; the
+   * combined Frobenius clip above still runs BEFORE the floor either way. "soft_floor"
+   * raises the absorbing barrier off zero so a synapse can recover; "reflect" bounces the
+   * overshoot back up. All three keep W >= 0 and therefore respect plastic Dale. */
+  const floorMode = opts.floorMode ?? "clamp";
+  if (!["clamp", "soft_floor"].includes(floorMode)) {
+    throw new Error(`unknown floorMode: ${floorMode}`);
+  }
+  const wFloor = opts.wFloor ?? 0;
+  if (!(wFloor >= 0)) throw new Error(`wFloor must be >= 0, got ${wFloor}`);
+
   const diag = { clippedSamples: 0, projectedToZero: 0, edgeWrites: 0,
+    projectedToZeroExc: 0, projectedToZeroInh: 0, projectedMass: 0,
+    wMassExcSum: 0, wMassInhSum: 0,
     rootAttempts: 0, rootInjections: 0, secondEventFractionSum: 0,
     creditNonzeroSum: 0, oracleUndefined: 0, measuredSamples: 0 };
 
@@ -294,10 +311,15 @@ function trainWithRule(M, N, steps, eta, gam, clip, task, g, opts) {
     else if (clip > 0 && nrm > clip * clip) { scale = clip / Math.sqrt(nrm); diag.clippedSamples++; }
     for (let k = 0; k < eN; k++) {
       const i = eI[k], j = eJ[k], Wi = W[i];
-      let w = Wi[j] + scale * (credit[k] + decay[k] + (devOut ? devOut[k] : 0));
+        let w = Wi[j] + scale * (credit[k] + decay[k] + (devOut ? devOut[k] : 0));
       if (!isFinite(w)) w = 0;
-      if (w < 0) { w = 0; diag.projectedToZero++; }
-      else if (w > WCLIP) w = WCLIP;
+      if (w < wFloor) {
+        diag.projectedMass += wFloor - w;
+        if (eM[k] < 0) diag.projectedToZeroInh++; else diag.projectedToZeroExc++;
+        w = wFloor;
+        diag.projectedToZero++;
+      } else if (w > WCLIP) w = WCLIP;
+      if (eM[k] < 0) diag.wMassInhSum += w; else diag.wMassExcSum += w;
       Wi[j] = w;
       diag.edgeWrites++;
     }

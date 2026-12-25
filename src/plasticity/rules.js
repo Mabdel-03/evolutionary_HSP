@@ -148,12 +148,15 @@ RULES.stdp_pair = {
  * trainDispatch, not by this registry. This is the default comparison baseline. */
 RULES.hsp_first_last_projected = {
   id: "hsp_first_last_projected", label: "legacy⁺",
-  defaults: { eta: 0.05, gamma: 0.01 },
+  defaults: { eta: 0.05, gamma: 0.01, weightSpace: "magnitude" },
   credit(ctx, tr, state, cfg, credit, decay) {
-    const { eI, eJ, n } = ctx.E, W = ctx.W, f = tr.first, l = tr.last;
+    const { eI, eJ, eM, n } = ctx.E, W = ctx.W, f = tr.first, l = tr.last;
+    const eff = cfg.weightSpace === "effective";
     for (let k = 0; k < n; k++) {
       const i = eI[k], j = eJ[k];
-      credit[k] = cfg.eta * l[i] * f[j];
+      /* Branch rather than multiply by a 1 factor: the magnitude arm must stay the
+       * arithmetic the published runs and the §39 unit traces recorded. */
+      credit[k] = eff ? cfg.eta * eM[k] * l[i] * f[j] : cfg.eta * l[i] * f[j];
       decay[k] = -cfg.gamma * W[i][j];
     }
   },
@@ -164,7 +167,7 @@ RULES.hsp_first_last_projected = {
 RULES.hsp_first_last_reserved_injection = {
   id: "hsp_first_last_reserved_injection", label: "reserved",
   circuitOpts: { reservedRoot: true },
-  defaults: { eta: 0.05, gamma: 0.01 },
+  defaults: { eta: 0.05, gamma: 0.01, weightSpace: "magnitude" },
   credit(ctx, tr, state, cfg, credit, decay) {
     RULES.hsp_first_last_projected.credit(ctx, tr, state, cfg, credit, decay);
   },
@@ -173,12 +176,13 @@ RULES.hsp_first_last_reserved_injection = {
 /* ── C7: late-only HSP (spec §12). Credit only when the receiver has a second event. ── */
 RULES.hsp_late_only = {
   id: "hsp_late_only", label: "late",
-  defaults: { eta: 0.05, gamma: 0.01, decayPolicy: "always" },
+  defaults: { eta: 0.05, gamma: 0.01, decayPolicy: "always", weightSpace: "magnitude" },
   credit(ctx, tr, state, cfg, credit, decay) {
-    const { eI, eJ, n } = ctx.E, W = ctx.W, f = tr.first, z = tr.second, c = tr.cnt;
+    const { eI, eJ, eM, n } = ctx.E, W = ctx.W, f = tr.first, z = tr.second, c = tr.cnt;
+    const eff = cfg.weightSpace === "effective";
     for (let k = 0; k < n; k++) {
       const i = eI[k], j = eJ[k], hasLate = c[i] >= 2;
-      credit[k] = hasLate ? cfg.eta * z[i] * f[j] : 0;
+      credit[k] = hasLate ? (eff ? cfg.eta * eM[k] * z[i] * f[j] : cfg.eta * z[i] * f[j]) : 0;
       decay[k] = decayFor(cfg.decayPolicy, hasLate, cfg, W, i, j);
     }
   },
@@ -187,12 +191,14 @@ RULES.hsp_late_only = {
 /* ── C8: late-minus-early HSP (spec §13). Credit ∝ (z_i − y_i)·x_j. ── */
 RULES.hsp_late_minus_early = {
   id: "hsp_late_minus_early", label: "late−early",
-  defaults: { eta: 0.05, gamma: 0.01, decayPolicy: "always" },
+  defaults: { eta: 0.05, gamma: 0.01, decayPolicy: "always", weightSpace: "magnitude" },
   credit(ctx, tr, state, cfg, credit, decay) {
-    const { eI, eJ, n } = ctx.E, W = ctx.W, f = tr.first, z = tr.second, c = tr.cnt;
+    const { eI, eJ, eM, n } = ctx.E, W = ctx.W, f = tr.first, z = tr.second, c = tr.cnt;
+    const eff = cfg.weightSpace === "effective";
     for (let k = 0; k < n; k++) {
       const i = eI[k], j = eJ[k], hasLate = c[i] >= 2;
-      credit[k] = hasLate ? cfg.eta * (z[i] - f[i]) * f[j] : 0;
+      credit[k] = hasLate
+        ? (eff ? cfg.eta * eM[k] * (z[i] - f[i]) * f[j] : cfg.eta * (z[i] - f[i]) * f[j]) : 0;
       decay[k] = decayFor(cfg.decayPolicy, hasLate, cfg, W, i, j);
     }
   },
@@ -247,9 +253,10 @@ RULES.eligibility_three_factor = {
 RULES.hsp_error_gated = {
   id: "hsp_error_gated", label: "gated",
   defaults: { eta: 0.05, gamma: 0.01, gate: "local_after_root", signal: "second",
-    decayPolicy: "when_gated" },
+    decayPolicy: "when_gated", weightSpace: "magnitude" },
   credit(ctx, tr, state, cfg, credit, decay) {
-    const { eI, eJ, n } = ctx.E, W = ctx.W, f = tr.first;
+    const { eI, eJ, eM, n } = ctx.E, W = ctx.W, f = tr.first;
+    const eff = cfg.weightSpace === "effective";
     for (let k = 0; k < n; k++) {
       const i = eI[k], j = eJ[k];
       let g;
@@ -264,8 +271,98 @@ RULES.hsp_error_gated = {
       const s = cfg.signal === "last" ? tr.last[i]
         : cfg.signal === "late_minus_early" ? (tr.cnt[i] >= 2 ? tr.second[i] - tr.first[i] : 0)
         : (tr.cnt[i] >= 2 ? tr.second[i] : 0);        // "second"
-      credit[k] = cfg.eta * g * s * f[j];
+      credit[k] = eff ? cfg.eta * eM[k] * g * s * f[j] : cfg.eta * g * s * f[j];
       decay[k] = decayFor(cfg.decayPolicy, g !== 0, cfg, W, i, j);
+    }
+  },
+};
+
+/* ═══════════════ Dale's law rule family (spec §59) ═══════════════
+ * Under Dale every column of M is sign-uniform, so eM[k] is the SENDER's type rather
+ * than a per-synapse choice, and the W>=0 projection means no rule can flip an effective
+ * sign within a lifetime. These arms exist to ask what a Dale-legal rule can still do.
+ *
+ * The magnitude/effective distinction is the crux. Magnitude-space credit is Hebbian on
+ * |A| and therefore anti-Hebbian in effect on an inhibitory column; effective-space
+ * credit (x eM) is Hebbian on A = M*W for every synapse. Spec §8.3 warns that folding M
+ * into the Hebbian term "would define a different signed-weight rule" — which is exactly
+ * what these labeled variants are, and why they are separate registry ids rather than a
+ * default change. */
+
+/* A nonnegative, saturating RATE read off the trace, for the homeostatic branch.
+ * Transmitted values are post-φ and post-ceiling, so latents are already >= 0, but the
+ * four role neurons are LINEAR and signed and the root saturates at RCEIL = 50. Measured
+ * on Dale-projected circuits, latents sit at mean |first| ~0.3 while root/out reach
+ * p99 ~40-50 — so without a cap a single ceiling-pinned root swamps the homeostatic term
+ * at every one of its targets. rateCap sits above every class's p90 and below that tail. */
+function rateOf(mode, y, cap) {
+  const r = mode === "abs" ? Math.abs(y) : mode === "relu" ? Math.max(0, y) : y;
+  return r > cap ? cap : r;
+}
+
+/* ── C6e: the baseline formula in effective-weight space (spec §59.3). ──
+ * Delegates to C6p in the reserved-injection idiom; the only difference is the default. */
+RULES.hsp_first_last_effective = {
+  id: "hsp_first_last_effective", label: "legacy⁺ᴱ",
+  defaults: { eta: 0.05, gamma: 0.01, weightSpace: "effective" },
+  credit(ctx, tr, state, cfg, credit, decay) {
+    RULES.hsp_first_last_projected.credit(ctx, tr, state, cfg, credit, decay);
+  },
+};
+
+/* ── C10e: the Mode II W>=0 winner in effective-weight space (spec §59.3). ── */
+RULES.hsp_error_gated_effective = {
+  id: "hsp_error_gated_effective", label: "gatedᴱ",
+  defaults: { eta: 0.05, gamma: 0.01, gate: "local_after_root", signal: "second",
+    decayPolicy: "when_gated", weightSpace: "effective" },
+  credit(ctx, tr, state, cfg, credit, decay) {
+    RULES.hsp_error_gated.credit(ctx, tr, state, cfg, credit, decay);
+  },
+};
+
+/* ── C11: type-conditioned HSP (spec §59.3). Separate rates for excitatory and
+ * inhibitory senders, because E and I synapses do not share a plasticity rule.
+ * At etaInhMult = gammaInhMult = 1 and magnitude space this is bit-identical to C6p,
+ * which is what its unit test asserts; etaInhMult = 0 freezes inhibitory synapses. */
+RULES.hsp_dale_typed = {
+  id: "hsp_dale_typed", label: "typed",
+  defaults: { eta: 0.05, gamma: 0.01, etaInhMult: 1, gammaInhMult: 1,
+    weightSpace: "magnitude" },
+  credit(ctx, tr, state, cfg, credit, decay) {
+    const { eI, eJ, eM, n } = ctx.E, W = ctx.W, f = tr.first, l = tr.last;
+    const eff = cfg.weightSpace === "effective";
+    for (let k = 0; k < n; k++) {
+      const i = eI[k], j = eJ[k], inh = eM[k] < 0;
+      const et = inh ? cfg.eta * cfg.etaInhMult : cfg.eta;
+      const gm = inh ? cfg.gamma * cfg.gammaInhMult : cfg.gamma;
+      credit[k] = eff ? et * eM[k] * l[i] * f[j] : et * l[i] * f[j];
+      decay[k] = -gm * W[i][j];
+    }
+  },
+};
+
+/* ── C12: inhibitory homeostatic plasticity (spec §59.3), after Vogels et al. 2011.
+ * Excitatory senders run the C6p credit; inhibitory senders instead drive the receiver
+ * toward a target activity rho0. Raising W on an inhibitory synapse makes the receiver
+ * LESS active, so a receiver above target strengthens its inhibition: credit is
+ * +eta_I * x_j * (r_i - rho0). This is the canonical learning rule for a Dale network
+ * and is the only arm here whose stabilizer is inhibition rather than weight decay. */
+RULES.inhibitory_homeostatic = {
+  id: "inhibitory_homeostatic", label: "isp",
+  defaults: { eta: 0.05, gamma: 0.01, etaInh: 0.05, rho0: 0.5, rateCap: 5,
+    activityMode: "abs" },
+  credit(ctx, tr, state, cfg, credit, decay) {
+    const { eI, eJ, eM, n } = ctx.E, W = ctx.W, f = tr.first, l = tr.last;
+    for (let k = 0; k < n; k++) {
+      const i = eI[k], j = eJ[k];
+      /* The inhibitory branch is UNGATED on purpose: homeostatic plasticity is not
+       * instructive and must keep running on the ~35% of samples where the root injection
+       * never fires. Its fixed point is exactly r_i = rho0. */
+      credit[k] = eM[k] < 0
+        ? cfg.etaInh * rateOf(cfg.activityMode, f[j], cfg.rateCap)
+            * (rateOf(cfg.activityMode, f[i], cfg.rateCap) - cfg.rho0)
+        : cfg.eta * l[i] * f[j];
+      decay[k] = -cfg.gamma * W[i][j];
     }
   },
 };

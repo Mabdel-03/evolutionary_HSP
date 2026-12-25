@@ -1,0 +1,12 @@
+{
+  "run_id": "20260829_dale_credit_9054b0cb18eff9a2",
+  "git": "e63281b9544a6b4558139c4fbb9fdc36acb31d4b",
+  "gitDirty": true,
+  "node": "v22.22.1",
+  "started": "2026-08-29T03:00:20.246Z",
+  "argv": [
+    "sweep/manifests/dale_credit.json",
+    "--workers",
+    "3"
+  ]
+}

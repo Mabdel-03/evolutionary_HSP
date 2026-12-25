@@ -57,6 +57,21 @@ export function summarize(rows, manifest, { baselines = ["hsp_first_last_project
       root_injection_rate: mean(ok.map((r) => r.diag ? r.diag.rootInjections / (r.diag.steps ?? 1) : NaN).filter((v) => !isNaN(v))) || null,
       clip_rate: mean(ok.map((r) => r.diag ? r.diag.clippedSamples / (r.diag.steps ?? 1) : NaN).filter((v) => !isNaN(v))) || null,
       w_mass: mean(ok.map((r) => r.w_mass ?? 0)),
+      w_min_overall: ok.length ? Math.min(...ok.map((r) => r.w_min ?? 0)) : null,
+      /* Spec §59.10. `mixed_column_arms` counts lifetimes whose genome was NOT
+       * column-uniform: it must be 0 for a Dale arm and > 0 for a free-sign one. */
+      dale: {
+        enabled: !!ok[0]?.dale,
+        all_columns_uniform: ok.every((r) => r.cols_uniform !== false),
+        mixed_column_arms: ok.filter((r) => r.cols_uniform === false).length,
+        signs_logged: ok[0]?.dale ? ok.every((r) => Array.isArray(r.dale_signs)) : null,
+        exc_frac: mean(ok.map((r) => r.exc_frac).filter((v) => v != null)),
+        floor_hits_exc: mean(ok.map((r) => r.diag?.projectedToZeroExc).filter((v) => v != null)),
+        floor_hits_inh: mean(ok.map((r) => r.diag?.projectedToZeroInh).filter((v) => v != null)),
+        projected_mass: mean(ok.map((r) => r.diag?.projectedMass).filter((v) => v != null)),
+        w_mass_exc: mean(ok.map((r) => r.diag?.wMassExcSum).filter((v) => v != null)),
+        w_mass_inh: mean(ok.map((r) => r.diag?.wMassInhSum).filter((v) => v != null)),
+      },
     };
   }
   const paired = {};
@@ -93,6 +108,72 @@ export async function loadShardsBySuffix(runDir, suffix) {
   return rows;
 }
 
+/* Spec §59.10 champion-level Dale diagnostics.
+ *
+ * ROOT=2, OUT=3 by §1.2. `fb` is the sign of the instructive synapse OUT<-ROOT; under Dale
+ * that sign is no longer a property of one synapse but of the ROOT NEURON, and every other
+ * synapse the root sends inherits it. `inverter_paths` counts disynaptic sign inverters
+ * IN->latent->OUT, the structure a Dale circuit must build to reach a coefficient of the
+ * sign its sender's type forbids. */
+function daleBlock(champs) {
+  if (!champs.length) return null;
+  const enabled = !!champs[0].dale;
+  const inverterPaths = (M, S) => {
+    const N = M.length;
+    let n = 0;
+    for (const src of [0, 1]) {
+      for (let k = 4; k < N; k++) {
+        if (M[k][src] === 0 || M[3][k] === 0) continue;
+        const tSrc = S ? S[src] : M[k][src];
+        const tMid = S ? S[k] : M[3][k];
+        if (Math.sign(tSrc) !== Math.sign(tMid)) n++;
+      }
+    }
+    return n;
+  };
+  /* Everything is derived from the champion MASK, not from a logged convenience field, so
+   * that a run predating these fields summarizes correctly and a stale field can never
+   * disagree with the genome it claims to describe. The one exception is the type vector S,
+   * which genuinely is not in the mask: a neuron with no out-edges still carries a heritable
+   * type, and 25.5% of published champion neurons have none. */
+  const uniform = (M) => {
+    const N = M.length;
+    for (let j = 0; j < N; j++) {
+      let sg = 0;
+      for (let i = 0; i < N; i++) {
+        const v = M[i][j];
+        if (v === 0) continue;
+        const sv = v > 0 ? 1 : -1;
+        if (sg === 0) sg = sv; else if (sv !== sg) return false;
+      }
+    }
+    return true;
+  };
+  const excFrac = (M) => {
+    let live = 0, exc = 0;
+    for (const row of M) for (const v of row) { if (v === 0) continue; live++; if (v > 0) exc++; }
+    return live ? exc / live : null;
+  };
+  return {
+    enabled,
+    n_champs: champs.length,
+    all_columns_uniform: champs.every((c) => uniform(c.M)),
+    mixed_column_champs: champs.filter((c) => !uniform(c.M)).length,
+    signs_logged: enabled ? champs.every((c) => Array.isArray(c.S)) : null,
+    exc_frac: mean(champs.map((c) => excFrac(c.M)).filter((v) => v != null)),
+    /* Neuron-level, which is what an `excitatory_fraction` initialisation actually sets.
+     * The edge-level figure can differ if E and I neurons evolve different out-degrees;
+     * reporting both is what shows whether a drift is neuron-level or redistribution. */
+    exc_frac_neurons: enabled && champs.every((c) => Array.isArray(c.S))
+      ? mean(champs.map((c) => c.S.filter((v) => v > 0).length / c.S.length)) : null,
+    inhibitory_fb_frac: mean(champs.map((c) => (c.M[3][2] < 0 ? 1 : 0))),
+    fb_present_frac: mean(champs.map((c) => (c.M[3][2] !== 0 ? 1 : 0))),
+    inhibitory_root_frac: enabled && champs.every((c) => Array.isArray(c.S))
+      ? mean(champs.map((c) => (c.S[2] < 0 ? 1 : 0))) : null,
+    inverter_paths: mean(champs.map((c) => inverterPaths(c.M, c.S ?? null))),
+  };
+}
+
 /* Mode II summary. Pre-registered final score per (arm, evo_seed, family) run: mean
  * champion held-out error over the logged generations in the LAST QUARTER of the run —
  * the per-generation champ_err is a single fresh-task 256-point measure and too noisy
@@ -115,7 +196,7 @@ export function summarizeMode2(genRows, champRows, manifest,
     const byRun = new Map();
     for (const r of list) {
       if (!byGen.has(r.gen)) byGen.set(r.gen, []);
-      byGen.get(r.gen).push(r.champ_err);
+      byGen.get(r.gen).push(r);
       if (r.gen >= lastQ) {
         if (!byRun.has(runKey(r))) byRun.set(runKey(r), []);
         byRun.get(runKey(r)).push(r.champ_err);
@@ -128,13 +209,25 @@ export function summarizeMode2(genRows, champRows, manifest,
     arms[armId] = {
       rule_id: list[0]?.rule_id,
       n_runs: byRun.size,
-      trajectory: [...byGen.entries()].sort((a, b) => a[0] - b[0])
-        .map(([gen, errs]) => ({ gen, err: mean(errs) })),
+      /* Additional per-generation series are carried only when the rows have them, so a
+       * run without the credit probe keeps exactly the trajectory shape it always had. */
+      trajectory: [...byGen.entries()].sort((a, b) => a[0] - b[0]).map(([gen, rows]) => {
+        const avg = (f) => { const v = rows.map((r) => r[f]).filter((x) => x != null);
+          return v.length ? mean(v) : undefined; };
+        const out = { gen, err: mean(rows.map((r) => r.champ_err)) };
+        for (const f of ["dens", "cc_silent", "cc_hebb", "cc_hetero", "cc_hebb_moving",
+          "cc_after_root", "exc_frac"]) {
+          const v = avg(f);
+          if (v !== undefined) out[f] = v;
+        }
+        return out;
+      }),
       final_score_err: mean(finals),
       final_acc: 1 - mean(finals),
       mean_final_density: mean(champRows.filter((c) => c.arm_id === armId)
         .map((c) => { let n = 0; for (const row of c.M) for (const v of row) if (v !== 0) n++;
           return n / (c.M.length * c.M.length); })),
+      dale: daleBlock(champRows.filter((c) => c.arm_id === armId)),
     };
   }
   const paired = {};
@@ -205,12 +298,21 @@ async function main() {
   } else if (manifest.sweep.mode === "co_evolution") {
     const genRows = await loadShardsBySuffix(runDir, ".generations.jsonl.gz");
     const champRows = await loadShardsBySuffix(runDir, ".champions.jsonl.gz");
+    const extra2 = manifest.analysis?.baselines ?? [];
+    const baselines2 = [...new Set(["hsp_first_last_projected", "hsp_first_last", ...extra2])];
     summary = { run_id: manifest.run_id, generated: new Date().toISOString(),
-      n_rows: genRows.length, ...summarizeMode2(genRows, champRows, manifest) };
+      n_rows: genRows.length,
+      ...summarizeMode2(genRows, champRows, manifest, { baselines: baselines2 }) };
   } else {
     const rows = await loadLifetimes(runDir);
+    /* A manifest may name extra baselines (spec §59: a Dale arm must be ranked against the
+     * Dale frozen/pipeline arms, not against its free-sign twin, because Dale shifts the
+     * mask statistics for every arm including frozen). */
+    const extra = manifest.analysis?.baselines ?? [];
+    const baselines = [...new Set(["hsp_first_last_projected", "hsp_first_last", "frozen",
+      ...extra])];
     summary = { run_id: manifest.run_id, generated: new Date().toISOString(),
-      n_rows: rows.length, ...summarize(rows, manifest) };
+      n_rows: rows.length, ...summarize(rows, manifest, { baselines }) };
   }
   writeFileSync(join(runDir, "summary.json"), JSON.stringify(summary, null, 2));
   console.log(`wrote ${join(runDir, "summary.json")} (${summary.n_rows} rows)`);

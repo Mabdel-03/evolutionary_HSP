@@ -1,10 +1,14 @@
-/* E1 manifest validation and job expansion. The job (the resume unit) is one
+/* E1/E2 manifest validation and job expansion. The job (the resume unit) is one
  * (arm, task spec, evo seed) evolution; config_hash covers the arm, the simulation and
- * evo blocks, the generation count and the normalized spec. */
+ * evo blocks, the generation count and the normalized spec (the evolution identity:
+ * unchanged since E1, so the committed E1 relearn/<jobId>.json files keep their hash),
+ * and output_hash covers what is recorded about it (the logging schedule and the
+ * checkpoint re-measurement block), so a resume never accepts a job finished under a
+ * different schedule. */
 import { configHash } from "../jobs.mjs";
 import { NONLINS } from "../../src/core/nonlin.js";
 import { normalizeSpec } from "./tasks.mjs";
-import { assertE1Rule } from "./evolve.mjs";
+import { assertE1Rule, logSchedule } from "./evolve.mjs";
 
 export function validateE1(manifest) {
   const errors = [];
@@ -25,6 +29,29 @@ export function validateE1(manifest) {
   if (!(sw.seeds >= 1)) err("sweep.seeds must be >= 1");
   if (!(sw.generations >= 1)) err("sweep.generations must be >= 1");
   if (sw.generation_log_stride !== undefined && !(sw.generation_log_stride >= 1)) err("generation_log_stride must be >= 1");
+  if (sw.generation_log_dense_until !== undefined
+    && !(Number.isInteger(sw.generation_log_dense_until) && sw.generation_log_dense_until >= 0)) {
+    err("generation_log_dense_until must be a non-negative integer");
+  }
+  if (sw.reproduce_against !== undefined && typeof sw.reproduce_against !== "string") err("sweep.reproduce_against must be a path string");
+  if (sw.relearn !== undefined) {
+    const rl = sw.relearn;
+    if (!rl || typeof rl !== "object") err("sweep.relearn must be an object");
+    else {
+      if (!Array.isArray(rl.checkpoints) || !rl.checkpoints.length) err("sweep.relearn.checkpoints must be a non-empty array");
+      else if (sw.generations >= 1) {
+        const logged = logSchedule(sw);
+        rl.checkpoints.forEach((g, i) => {
+          if (!Number.isInteger(g) || g < 0 || g >= sw.generations) err(`relearn checkpoint ${g} outside [0, generations)`);
+          else if (i > 0 && !(g > rl.checkpoints[i - 1])) err(`relearn checkpoints must be strictly ascending (at ${g})`);
+          else if (!logged(g)) err(`relearn checkpoint ${g} is not a logged generation`);
+        });
+        if (!rl.checkpoints.includes(sw.generations - 1)) err("relearn checkpoints must include the last generation");
+      }
+      if (!(Number.isInteger(rl.draws) && rl.draws >= 1)) err("sweep.relearn.draws must be a positive integer");
+      if (!Number.isInteger(rl.seed_offset)) err("sweep.relearn.seed_offset must be an integer");
+    }
+  }
   if (!sw.evo) err("sweep.evo block required");
   else {
     if (!(sw.evo.pop >= 4)) err("sweep.evo.pop must be >= 4");
@@ -58,8 +85,15 @@ export function validateE1(manifest) {
   return { ok: errors.length === 0, errors };
 }
 
+/** what is recorded about a job, as opposed to what it computes */
+export function outputHashOf(sw) {
+  return configHash({ generation_log_dense_until: sw.generation_log_dense_until ?? 0,
+    generation_log_stride: sw.generation_log_stride ?? 1, relearn: sw.relearn ?? null });
+}
+
 export function expandE1Jobs(manifest) {
   const sw = manifest.sweep, jobs = [];
+  const outputHash = outputHashOf(sw);
   for (const arm of sw.arms) {
     for (let taskIdx = 0; taskIdx < sw.tasks.length; taskIdx++) {
       const spec = normalizeSpec(sw.tasks[taskIdx]);
@@ -67,7 +101,7 @@ export function expandE1Jobs(manifest) {
         generations: sw.generations, spec });
       for (let evoSeedIdx = 0; evoSeedIdx < sw.seeds; evoSeedIdx++) {
         jobs.push({ mode: "e1_geometry", jobId: `${arm.arm_id}__${spec.label}__e${evoSeedIdx}`,
-          armId: arm.arm_id, arm, configHash: hash, evoSeedIdx, taskIdx, spec });
+          armId: arm.arm_id, arm, configHash: hash, outputHash, evoSeedIdx, taskIdx, spec });
       }
     }
   }

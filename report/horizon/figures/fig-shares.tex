@@ -1,0 +1,19 @@
+% Figure 4: where the update lands, over the horizon (log axis). Solid: share of the
+% champion's receiver credit mass on error-carrying receivers (last firing strictly after
+% the root's injection); dashed: the E1 magnitude share (two-firing receivers); thin gray:
+% share of neurons that fire under C6. Rules with no one-firing branch are not drawn.
+\begin{tikzpicture}
+\def\sharepanel#1#2#3{%
+  \nextgroupplot[title={#2},#3]
+  \addplot[black!35,line width=0.5pt,forget plot] table[x=x,y=C6fired] {generated/share_#1.dat};
+  \expandafter\pgfplotsinvokeforeach\expandafter{\massArms}{%
+    \addplot[s##1,densely dashed,line width=0.6pt,forget plot] table[x=x,y=##1hfmass] {generated/share_#1.dat};}
+  \expandafter\pgfplotsinvokeforeach\expandafter{\massArms}{%
+    \addplot[s##1] table[x=x,y=##1errsharemass] {generated/share_#1.dat};}}
+\begin{groupplot}[group style={group size=\panelGroup,horizontal sep=0.45cm,vertical sep=0.7cm,
+    xlabels at=edge bottom,ylabels at=edge left,xticklabels at=edge bottom,yticklabels at=edge left},
+  logpanel,width=4.6cm,height=3.4cm,ymin=0,ymax=100,ytick={0,25,50,75,100},
+  xlabel={generation},ylabel={share of credit mass (\%)}]
+\sharePanels
+\end{groupplot}
+\end{tikzpicture}

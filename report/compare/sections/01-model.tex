@@ -1,0 +1,27 @@
+\section{Model and design}\label{sec:model}
+
+\begin{figure*}[tb]
+\centering
+\resizebox{\textwidth}{!}{\input{figures/fig-overview.tex}}
+\caption{Overview. (a) The circuit of \citet{ziyin2025heterosynaptic}: a signed mask $M$ evolves, magnitudes $W$ are drawn afresh each lifetime and learn from 50 samples. (b) The two kinds of local update: Hebbian when the receiver fires once, heterosynaptic when a returning signal drives it a second time. (c) The nine rules; \code{C7s} is new in this comparison. (d) The task geometries and the design: one run whose first 200 generations are the 200-generation setup of the E1 brief.}
+\label{fig:overview}
+\end{figure*}
+
+The model is the one of the E1 brief (\cref{fig:overview}). A circuit of \numNeurons{} neurons is a signed mask that evolution edits and a matrix of magnitudes that a local rule updates after each of \numInnerSteps{} training samples. Activity travels through the circuit, every neuron fires at most twice, the output's first firing is the prediction, and one tick later the root injects the derivative of the loss into whatever the mask connects it to. The source rule updates a synapse by $\eta\,\mathrm{last}_i\,x_j-\gamma W_{ij}$: a Hebbian coactivity update when the receiver fired once, a heterosynaptic update carrying the returned signal when it fired twice. A population of \numPop{} circuits is scored every generation on held-out error after a lifetime on three fresh tasks; the champion is carried over unchanged, and the rest of the next generation are copies of the best three, each receiving zero to four mutations (about three in ten receive none).
+
+\paragraph{Two horizons.} The E1 brief ran every rule for 200 generations. Here the same evolutionary runs continue to \numGenerations{} generations: \numArms{} rules on \numTasks{} task geometries with \numSeeds{} evolutionary seeds each (\numJobs{} runs). Every random draw is addressed by seed, task and generation, so the first 200 generations of seeds 0 to 7 are the published E1 run: all \numEOneIdentical{} per-seed last-quarter values of five quantities (accuracy, both E1 shares, alignment, density) for the \numEOneSharedArms{} E1 rules on these \numEOneSharedTasks{} geometries reappear unchanged, and \numReproRows{} generation rows and \numReproCkpts{} replay measurements reproduce with no mismatch. The \emph{200-generation setup} in this brief is therefore each lineage's own first 200 generations, and every comparison pairs generations 150 to 199 with the last quarter of the same lineage (generations \numEndFrom{} to \numGenLast), seed by seed. The cones of $15^\circ$ and $30^\circ$ were not extended: a hand-wired cone detector scores perfectly with ideal magnitudes, but trained from random magnitudes by the gradient oracle it reaches \numConeWOneFiveOracle\% after a 50-sample lifetime on the $15^\circ$ cone, below the majority answer of \numConeWOneFiveMajority\% (and \numConeWOneFiveOracleTwoHundred\% after 200 samples). One rule is added: \code{C7s} is the source rule with signed magnitudes but without its one-firing branch, so that \code{C6}$-$\code{C7s} isolates Hebbian credit inside the family that learns.
+
+\paragraph{Three measurements.} \emph{Accuracy} is the E1 estimator: each generation's champion retrained once on a fresh task and scored on 256 held-out points, with gains taken between window means per seed (generations 1 to 10, 150 to 199, last quarter). \emph{Learnability} is the expected accuracy of a fresh lifetime on the champion's wiring, re-measured at \numCheckpoints{} checkpoint generations on \numDraws{} fresh lifetimes drawn from streams shared by all rules; its value at 200 is the mean of checkpoints 160, 180 and 199 and at 10k of checkpoints 7500, 8600 and 9999. \emph{The heterosynaptic share} is reported three ways: the E1 per-neuron share (fired neurons whose second transmitted value differed from their first), the E1 magnitude share (credit landing on neurons that fired twice) and the error-carrying share (credit landing on receivers whose last firing followed the root's injection, with inputs and root excluded). The Hebbian share is one minus the heterosynaptic share. A change is called present when its 95\% Student interval over seeds excludes zero and it is at least 3 points; the intervals are not corrected for the number of rule-geometry cells, so a few of the 63 are expected to exclude zero by chance.
+
+\begin{table}[tb]
+\centering\scriptsize
+\caption{The nine rules at their E1 configurations. Credit is added to a decay $-\gamma W_{ij}$; every rule but \code{C6} and \code{C7s} projects $W\ge0$, the gradient oracle included.}
+\label{tab:rules}
+\begin{tabular}{llllrr}
+\toprule
+Code & Rule & Credit $c_{ij}$ & Status & $\eta$ & $\gamma$ \\
+\midrule
+\tabbody{generated/tab_rules.tex}
+\bottomrule
+\end{tabular}
+\end{table}

@@ -1,6 +1,6 @@
-/* E1 aggregation: raw generation shards -> summary.json.
+/* E1/E2 aggregation: raw generation shards -> summary.json.
  *
- *   node sweep/e1/aggregate.mjs results/<run_id>
+ *   node --max-old-space-size=6144 sweep/e1/aggregate.mjs results/<run_id>
  *
  * Per (arm, task): seed-mean trajectories with standard errors at a plotting stride,
  * last-quarter per-run scores (mean over generations >= 3/4 of the run) with their
@@ -9,12 +9,26 @@
  * percentile bootstrap). Task geometry statistics come from sweep/e1/tasks.mjs. When the
  * stage1_mode2 run's raw shards are present, every shared (arm, task, seed, generation)
  * row is compared field by field and the count of mismatches is recorded: E1 at the
- * default wedge and teacher specs is that run, re-executed with more measurement. */
+ * default wedge and teacher specs is that run, re-executed with more measurement.
+ *
+ * The E1 code path (dense log, no relearn block in the manifest) is kept literally as it
+ * was, accumulation order included: the committed E1 summary.json must be reproduced byte
+ * for byte apart from `generated` (tests/e2.test.js). A manifest with the E2 keys
+ * (generation_log_dense_until, relearn, reproduce_against) takes the E2 path, which adds
+ * generation-addressed windows, log-spaced bins, horizon gains with t intervals and exact
+ * sign-flip p, share deltas, the inline checkpoint curve, a field-by-field reproduction
+ * against the reference E1 run (generations below its horizon, seeds it has), a
+ * completeness check of every run against the logging schedule, and the code-hash
+ * provenance check over the done markers. */
 import { readFileSync, writeFileSync, readdirSync, existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { readShard } from "../logging.mjs";
 import { pairedDelta, bootstrapCI } from "../../analysis/stats.mjs";
 import { normalizeSpec, taskGeometry, wedgeDeg } from "./tasks.mjs";
+import { loadRows, groupRuns, stat, meanOf, isNum, movingAverage, QUANTITIES, QKEYS, E2_QUANTITIES,
+  MA_WINDOW, GAIN_BASE, GAIN_MIN, TRAJ_STRIDE, tCI, signFlipP, relearnSettings, collectRelearn } from "./agg-common.mjs";
+import { expandE1Jobs } from "./jobs.mjs";
+import { logSchedule } from "./evolve.mjs";
 
 /* Learning-across-generations quantification (added with the figure redesign):
  * the estimand is learnability L(g), the expected fresh-task fresh-lifetime held-out
@@ -29,78 +43,14 @@ import { normalizeSpec, taskGeometry, wedgeDeg } from "./tasks.mjs";
  * t50/t90 = first generation at which the smoothed seed-mean covers 50%/90% of the
  * gain; room_used = (end - majority) / (best_line - majority) where the denominator
  * is positive. */
-const MA_WINDOW = 21;
-const GAIN_BASE = [1, 10];      // generations averaged for the start level
-const GAIN_MIN = 0.03;          // below 3 pp, timing is not meaningful
-
-function movingAverage(series, window) {
-  const h = Math.floor(window / 2), n = series.length, out = new Array(n);
-  for (let i = 0; i < n; i++) {
-    let s = 0, c = 0;
-    for (let j = Math.max(0, i - h); j <= Math.min(n - 1, i + h); j++) { s += series[j]; c++; }
-    out[i] = s / c;
-  }
-  return out;
-}
-
-const TRAJ_STRIDE = 5;
 const BASES = ["hsp_first_last_projected", "frozen"];
 const BOOT_SEED = 20260901;
-/* per-row derived quantities (null when undefined) */
-const ratio = (a, b) => (a + b > 0 ? b / (a + b) : null);
-const QUANTITIES = {
-  acc: (r) => 1 - r.champ_err,
-  fit: (r) => 1 - r.champ_fit,
-  hf_neuron: (r) => ratio(r.hebb, r.hetero),
-  hf_cnt: (r) => ratio(r.n_one, r.n_two),
-  hf_mass: (r) => ratio(r.mass_one, r.mass_two),
-  mass_share: (r) => r.mass_share,
-  mass_total: (r) => r.mass_one + r.mass_two,
-  hebb: (r) => r.hebb, hetero: (r) => r.hetero, n_one: (r) => r.n_one, n_two: (r) => r.n_two,
-  fired: (r) => r.hebb + r.hetero,
-  align: (r) => r.align, sign_agree: (r) => r.sign_agree,
-  dens: (r) => r.dens,
-  fb_present: (r) => (r.fb !== 0 ? 1 : 0),
-  fb_neg: (r) => (r.fb < 0 ? 1 : 0),
-};
-const QKEYS = Object.keys(QUANTITIES);
-
-const isNum = (v) => typeof v === "number" && Number.isFinite(v);
-function stat(values) {
-  const v = values.filter(isNum);
-  if (!v.length) return { mean: null, se: null, n: 0 };
-  const m = v.reduce((s, x) => s + x, 0) / v.length;
-  if (v.length < 2) return { mean: m, se: null, n: 1 };
-  const sd = Math.sqrt(v.reduce((s, x) => s + (x - m) * (x - m), 0) / (v.length - 1));
-  return { mean: m, se: sd / Math.sqrt(v.length), n: v.length };
-}
-const meanOf = (values) => stat(values).mean;
-
-async function loadRows(rawDir) {
-  const rows = [];
-  for (const f of readdirSync(rawDir).sort()) {
-    if (!f.endsWith(".generations.jsonl.gz")) continue;
-    for await (const r of readShard(join(rawDir, f))) rows.push(r);
-  }
-  return rows;
-}
-
-function groupRuns(rows) {
-  /* arm -> task -> seed -> rows sorted by gen */
-  const g = new Map();
-  for (const r of rows) {
-    if (!g.has(r.arm_id)) g.set(r.arm_id, new Map());
-    const byTask = g.get(r.arm_id);
-    if (!byTask.has(r.task)) byTask.set(r.task, new Map());
-    const bySeed = byTask.get(r.task);
-    if (!bySeed.has(r.evo_seed)) bySeed.set(r.evo_seed, []);
-    bySeed.get(r.evo_seed).push(r);
-  }
-  for (const byTask of g.values()) for (const bySeed of byTask.values()) {
-    for (const runRows of bySeed.values()) runRows.sort((a, b) => a.gen - b.gen);
-  }
-  return g;
-}
+const ALLQ = { ...QUANTITIES, ...E2_QUANTITIES };
+const ALLK = Object.keys(ALLQ);
+/* share quantities whose end - at200 delta is tabulated in the E2 `shares` block */
+const SHARE_KEYS = ["hf_neuron", "hf_mass", "hf_recv", "err_share_neuron", "err_share_mass", "recv_mass_share",
+  "input_mass_share", "fired", "n_recv_fired", "root_inj_share", "root_outdeg", "dens", "fb_present", "align"];
+const REPRO_IGNORE = ["run_id", "config_hash"];
 
 async function reproductionCheck(repo, manifest, runs) {
   const hits = readdirSync(join(repo, "results")).filter((d) => /^\d{8}_stage1_mode2_[0-9a-f]{16}$/.test(d));
@@ -164,6 +114,165 @@ async function reproductionCheck(repo, manifest, runs) {
   return out;
 }
 
+/* E2: field-by-field reproduction against the reference E1 run named by
+ * sweep.reproduce_against (generations below its horizon, seeds and arms it has). */
+async function reproductionAgainstE1(repo, manifest, runs, RL) {
+  const ref = manifest.sweep.reproduce_against;
+  if (!ref) return null;
+  const dir = resolve(repo, ref);
+  if (!existsSync(join(dir, "manifest.resolved.json"))) return { checked: false, reference: ref, reason: "reference run not found" };
+  const m1 = JSON.parse(readFileSync(join(dir, "manifest.resolved.json"), "utf8"));
+  if (m1.run_id === manifest.run_id) return null;   // aggregating the reference itself
+  if (!existsSync(join(dir, "raw"))) return { checked: false, reference: ref, reason: "reference raw shards absent" };
+  if (m1.experiment.seed !== manifest.experiment.seed || JSON.stringify(m1.sweep.evo) !== JSON.stringify(manifest.sweep.evo)
+    || JSON.stringify(m1.simulation) !== JSON.stringify(manifest.simulation)) {
+    return { checked: false, reference: ref, reason: "run seed, evo or simulation block differ" };
+  }
+  const specs1 = m1.sweep.tasks.map(normalizeSpec), specs = manifest.sweep.tasks.map(normalizeSpec);
+  const tasks = [], tasks_skipped = [];
+  specs.forEach((s, i) => {
+    const j = specs1.findIndex((t) => t.label === s.label);
+    if (j === i && JSON.stringify(specs1[j]) === JSON.stringify(s)) tasks.push(s.label);
+    else if (j >= 0) tasks_skipped.push(s.label);
+  });
+  const arms = [], arms_skipped = [];
+  for (const arm of manifest.sweep.arms) {
+    const a1 = m1.sweep.arms.find((a) => a.arm_id === arm.arm_id);
+    if (!a1) continue;
+    if (JSON.stringify(a1.rule) === JSON.stringify(arm.rule)) arms.push(arm.arm_id); else arms_skipped.push(arm.arm_id);
+  }
+  const seeds = Math.min(m1.sweep.seeds, manifest.sweep.seeds);
+  const out = { checked: true, reference: ref, reference_run: m1.run_id, reference_generations: m1.sweep.generations,
+    fields_ignored: REPRO_IGNORE, fields_compared: null, arms, arms_skipped, tasks, tasks_skipped, seeds,
+    runs_compared: 0, runs_missing: 0, rows_compared: 0, rows_missing: 0, mismatches: 0, mismatch_fields: {},
+    relearn: null };
+  for (const armId of arms) for (const label of tasks) for (let seed = 0; seed < seeds; seed++) {
+    const shard = join(dir, "raw", `${armId}__${label}__e${seed}.generations.jsonl.gz`);
+    const mine = runs.get(armId)?.get(label)?.get(seed);
+    if (!mine) continue;                          // not (yet) run here
+    if (!existsSync(shard)) { out.runs_missing++; continue; }
+    const byGen = new Map(mine.map((r) => [r.gen, r]));
+    out.runs_compared++;
+    for await (const s of readShard(shard)) {
+      if (s.gen >= m1.sweep.generations) continue;
+      const r = byGen.get(s.gen);
+      if (!r) { out.rows_missing++; continue; }
+      out.rows_compared++;
+      const fields = Object.keys(s).filter((k) => !REPRO_IGNORE.includes(k));
+      if (!out.fields_compared) out.fields_compared = fields;
+      for (const k of fields) {
+        if (r[k] !== s[k] && !(r[k] === null && s[k] === null)) {
+          out.mismatches++;
+          out.mismatch_fields[k] = (out.mismatch_fields[k] ?? 0) + 1;
+        }
+      }
+    }
+  }
+  /* checkpoint re-measurement: our first 16 draws at the reference's checkpoints */
+  const rl1Path = join(dir, "relearn.json");
+  if (RL && existsSync(rl1Path)) {
+    const RL1 = JSON.parse(readFileSync(rl1Path, "utf8"));
+    const r = { runs_compared: 0, checkpoints_compared: 0, mismatches: 0, draws_reference: RL1.draws };
+    for (const armId of arms) for (const label of tasks) for (let seed = 0; seed < seeds; seed++) {
+      const a = RL.by_arm?.[armId]?.[label]?.[seed], b = RL1.by_arm?.[armId]?.[label]?.[seed];
+      if (!a || !b) continue;
+      r.runs_compared++;
+      for (const c1 of b) {
+        const c = a.find((x) => x.gen === c1.gen);
+        if (!c) continue;
+        const acc = RL.draws === RL1.draws ? c.acc : c.acc16, sd = RL.draws === RL1.draws ? c.sd : c.sd16;
+        r.checkpoints_compared++;
+        if (acc !== c1.acc || sd !== c1.sd) r.mismatches++;
+      }
+    }
+    out.relearn = r;
+  }
+  return out;
+}
+
+/* E2: every run must carry exactly the logged generations of the schedule, every logged
+ * row a measured champion, and every checkpoint file the manifest's checkpoint list. */
+function completenessCheck(manifest, runs, RL) {
+  const sw = manifest.sweep, G = sw.generations, logged = logSchedule(sw);
+  const expected = [];
+  for (let g = 0; g < G; g++) if (logged(g)) expected.push(g);
+  const expSet = new Set(expected);
+  const rl = relearnSettings(manifest);
+  const out = { runs: 0, expected_rows: expected.length, missing_rows: 0, extra_rows: 0, unmeasured_rows: 0,
+    checkpoint_runs: 0, checkpoint_mismatches: 0, violations: [] };
+  for (const [armId, byTask] of runs) for (const [label, bySeed] of byTask) for (const [seed, rows] of bySeed) {
+    out.runs++;
+    const have = new Set(rows.map((r) => r.gen));
+    let missing = 0, extra = 0, unmeasured = 0;
+    for (const g of expected) if (!have.has(g)) missing++;
+    for (const g of have) if (!expSet.has(g)) extra++;
+    for (const r of rows) if (!isNum(r.champ_err) || !isNum(r.hebb)) unmeasured++;
+    out.missing_rows += missing; out.extra_rows += extra; out.unmeasured_rows += unmeasured;
+    if (missing || extra || unmeasured) out.violations.push(`${armId}/${label}/e${seed}: rows missing ${missing}, extra ${extra}, unmeasured ${unmeasured}`);
+    const ck = RL?.by_arm?.[armId]?.[label]?.[seed];
+    if (ck) {
+      out.checkpoint_runs++;
+      const gens = ck.map((c) => c.gen);
+      if (JSON.stringify(gens) !== JSON.stringify(rl.checkpoints)) {
+        out.checkpoint_mismatches++;
+        out.violations.push(`${armId}/${label}/e${seed}: checkpoint generations differ from the manifest`);
+      }
+    }
+  }
+  return out;
+}
+
+/* E2: one code hash across all done markers of the run */
+function provenanceCheck(runDir) {
+  const doneDir = join(runDir, "done");
+  if (!existsSync(doneDir)) return { done_markers: 0, code_hash: null, code_hashes: [], node_versions: [], exec_paths: [] };
+  const hashes = new Map(), nodes = new Set(), execs = new Set();
+  let n = 0;
+  for (const f of readdirSync(doneDir)) {
+    if (!f.endsWith(".json")) continue;
+    const m = JSON.parse(readFileSync(join(doneDir, f), "utf8"));
+    n++;
+    hashes.set(m.codeHash ?? null, (hashes.get(m.codeHash ?? null) ?? 0) + 1);
+    if (m.node) nodes.add(m.node);
+    if (m.execPath) execs.add(m.execPath);
+  }
+  return { done_markers: n, code_hash: hashes.size === 1 ? [...hashes.keys()][0] : null,
+    code_hashes: [...hashes.entries()].map(([h, c]) => ({ code_hash: h, jobs: c })),
+    node_versions: [...nodes], exec_paths: [...execs] };
+}
+
+const nullQ = () => Object.fromEntries(QKEYS.map((q) => [q, { mean: null, se: null, n: 0, per_seed: [] }]));
+const nullQ0 = () => Object.fromEntries(QKEYS.map((q) => [q, { mean: null, se: null, n: 0 }]));
+const emptyCell = (E2) => ({ n_runs: 0, seeds: [], trajectory: [], final: nullQ(), gen0: nullQ0(), smoothed: [], popmean: [],
+  learning: { gain: { md: null, se: null, n: 0, sig: null, ci: null, seeds_up: 0, per_seed: [] },
+    start: null, end: null, t50: null, t90: null, room_used: null },
+  ...(E2 ? { windows: null, bins: null, horizon: null, shares: null } : {}) });
+
+/* generation-addressed window mean of f over a run's rows (rows sorted by gen) */
+const winMean = (rows, lo, hi, f) => meanOf(rows.filter((r) => r.gen >= lo && r.gen <= hi).map(f));
+/* per-seed paired statistic with all three intervals */
+function pairedStat(values) {
+  const v = values.filter(isNum);
+  const st = stat(v);
+  return { md: st.mean, se: st.se, n: st.n, sig: st.se ? st.mean / st.se : null,
+    ci: v.length > 1 ? bootstrapCI(v, { seed: BOOT_SEED }) : null,
+    ci_t: v.length > 1 ? (({ lo, hi, t }) => ({ lo, hi, t }))(tCI(v)) : null,
+    p_exact: v.length > 0 && v.length <= 20 ? signFlipP(v).p : null,
+    p_exact_greater: v.length > 0 && v.length <= 20 ? signFlipP(v, { alternative: "greater" }).p : null,
+    seeds_up: v.filter((x) => x > 0).length, per_seed: values };
+}
+function e2Windows(G) {
+  const lastFrom = Math.floor(G * 3 / 4);
+  const named = [["at200", 150, 199], ["at1k", 750, 999], ["at2k", 1500, 1999], ["at5k", 3750, 4999]]
+    .filter(([, , hi]) => hi < lastFrom);
+  return [...named, ["end", lastFrom, G - 1]];
+}
+function e2BinEdges(from, G) {
+  const edges = [];
+  for (let i = 0; ; i++) { const e = Math.round(from * Math.pow(10, i / 10)); edges.push(e); if (e >= G) break; }
+  return edges;
+}
+
 async function main() {
   const runDir = resolve(process.argv[2] || "");
   if (!runDir || !existsSync(join(runDir, "manifest.resolved.json"))) {
@@ -172,11 +281,15 @@ async function main() {
   const repo = resolve(join(runDir, "..", ".."));
   const manifest = JSON.parse(readFileSync(join(runDir, "manifest.resolved.json"), "utf8"));
   const sw = manifest.sweep;
+  const E2 = sw.relearn !== undefined || sw.generation_log_dense_until !== undefined || sw.reproduce_against !== undefined;
   const rows = await loadRows(join(runDir, "raw"));
   const runs = groupRuns(rows);
   const G = sw.generations, lastFrom = Math.floor(G * 3 / 4);
   const armIds = sw.arms.map((a) => a.arm_id);
   const specs = sw.tasks.map((t, i) => ({ ...normalizeSpec(t), task_idx: i }));
+  const denseUntil = sw.generation_log_dense_until ?? 0;
+  const wins = E2 ? e2Windows(G) : null;
+  const binEdges = E2 ? e2BinEdges(Math.max(denseUntil, 1), G) : null;
 
   const tasks = {};
   for (const s of specs) {
@@ -192,6 +305,11 @@ async function main() {
     for (const s of specs) {
       const bySeed = runs.get(armId)?.get(s.label) ?? new Map();
       const seeds = [...bySeed.keys()].sort((a, b) => a - b);
+      if (!seeds.length) {
+        by_arm[armId].by_task[s.label] = emptyCell(E2);
+        finals[armId][s.label] = { seeds: [], acc: [] };
+        continue;
+      }
       const perSeed = Object.fromEntries(QKEYS.map((q) => [q, []]));
       const gen0 = Object.fromEntries(QKEYS.map((q) => [q, []]));
       for (const seed of seeds) {
@@ -202,62 +320,146 @@ async function main() {
           gen0[q].push(rr.length && rr[0].gen === 0 ? f(rr[0]) : null);
         }
       }
-      /* full per-seed accuracy series (stride 1) for the smoothed estimator */
-      const series = seeds.map((seed) => bySeed.get(seed).map((r) => 1 - r.champ_err));
-      const smoothSeeds = series.map((a) => movingAverage(a, MA_WINDOW));
-      const popSeries = seeds.map((seed) => bySeed.get(seed).map((r) => 1 - r.mean_fit));
-      const gens = [...new Set(rows.filter((r) => r.arm_id === armId && r.task === s.label).map((r) => r.gen))]
-        .sort((a, b) => a - b).filter((g) => g % TRAJ_STRIDE === 0 || g === G - 1);
-      const trajectory = gens.map((g) => {
-        const at = seeds.map((seed) => bySeed.get(seed).find((r) => r.gen === g)).filter(Boolean);
-        const o = { gen: g, n: at.length };
-        for (const q of QKEYS) {
-          const st = stat(at.map(QUANTITIES[q]));
-          o[q] = st.mean; o[q + "_se"] = st.se;
-        }
-        return o;
-      });
       const final = {}, g0 = {};
       for (const q of QKEYS) {
         final[q] = { ...stat(perSeed[q]), per_seed: perSeed[q] };
         g0[q] = stat(gen0[q]);
       }
-      /* smoothed learnability and population-mean trajectories at the plotting stride */
-      const smoothed = gens.map((g) => {
-        const at = smoothSeeds.map((a) => a[g]).filter(isNum);
-        const st = stat(at);
-        return { gen: g, acc: st.mean, acc_se: st.se };
-      });
-      const popmean = gens.map((g) => {
-        const st = stat(popSeries.map((a) => a[g]));
-        return { gen: g, acc: st.mean, acc_se: st.se };
-      });
-      /* gain, timing, room */
-      const win = (a, lo, hi) => { const v = a.slice(lo, hi + 1).filter(isNum); return v.length ? v.reduce((x, y) => x + y, 0) / v.length : null; };
-      const gains = series.map((a) => win(a, G - Math.floor(G / 4), G - 1) - win(a, GAIN_BASE[0], GAIN_BASE[1]));
-      const gstat = stat(gains);
-      const gain = { md: gstat.mean, se: gstat.se, n: gstat.n,
-        sig: gstat.se ? gstat.mean / gstat.se : null,
-        ci: gains.length > 1 ? bootstrapCI(gains, { seed: BOOT_SEED }) : null,
-        seeds_up: gains.filter((v) => v > 0).length, per_seed: gains };
-      const meanSeries = series[0].map((_, g) => stat(series.map((a) => a[g])).mean);
-      const meanSmooth = movingAverage(meanSeries, MA_WINDOW);
-      const start = win(meanSeries, GAIN_BASE[0], GAIN_BASE[1]);
-      const end = win(meanSeries, G - Math.floor(G / 4), G - 1);
-      let t50 = null, t90 = null;
-      if (end - start >= GAIN_MIN && gain.ci && gain.ci.lo > 0) {
-        for (let g = 0; g < G; g++) {
-          if (t50 === null && meanSmooth[g] >= start + 0.5 * (end - start)) t50 = g;
-          if (t90 === null && meanSmooth[g] >= start + 0.9 * (end - start)) { t90 = g; break; }
-        }
-      }
+      finals[armId][s.label] = { seeds, acc: perSeed.acc };
       const geo = tasks[s.label].geometry;
       const room = geo.line_ceiling - geo.majority;
+
+      if (!E2) {
+        /* ── the E1 path, literally as published ─────────────────────────────── */
+        /* full per-seed accuracy series (stride 1) for the smoothed estimator */
+        const series = seeds.map((seed) => bySeed.get(seed).map((r) => 1 - r.champ_err));
+        const smoothSeeds = series.map((a) => movingAverage(a, MA_WINDOW));
+        const popSeries = seeds.map((seed) => bySeed.get(seed).map((r) => 1 - r.mean_fit));
+        const gens = [...new Set(rows.filter((r) => r.arm_id === armId && r.task === s.label).map((r) => r.gen))]
+          .sort((a, b) => a - b).filter((g) => g % TRAJ_STRIDE === 0 || g === G - 1);
+        const trajectory = gens.map((g) => {
+          const at = seeds.map((seed) => bySeed.get(seed).find((r) => r.gen === g)).filter(Boolean);
+          const o = { gen: g, n: at.length };
+          for (const q of QKEYS) {
+            const st = stat(at.map(QUANTITIES[q]));
+            o[q] = st.mean; o[q + "_se"] = st.se;
+          }
+          return o;
+        });
+        /* smoothed learnability and population-mean trajectories at the plotting stride */
+        const smoothed = gens.map((g) => {
+          const at = smoothSeeds.map((a) => a[g]).filter(isNum);
+          const st = stat(at);
+          return { gen: g, acc: st.mean, acc_se: st.se };
+        });
+        const popmean = gens.map((g) => {
+          const st = stat(popSeries.map((a) => a[g]));
+          return { gen: g, acc: st.mean, acc_se: st.se };
+        });
+        /* gain, timing, room */
+        const win = (a, lo, hi) => { const v = a.slice(lo, hi + 1).filter(isNum); return v.length ? v.reduce((x, y) => x + y, 0) / v.length : null; };
+        const gains = series.map((a) => win(a, G - Math.floor(G / 4), G - 1) - win(a, GAIN_BASE[0], GAIN_BASE[1]));
+        const gstat = stat(gains);
+        const gain = { md: gstat.mean, se: gstat.se, n: gstat.n,
+          sig: gstat.se ? gstat.mean / gstat.se : null,
+          ci: gains.length > 1 ? bootstrapCI(gains, { seed: BOOT_SEED }) : null,
+          seeds_up: gains.filter((v) => v > 0).length, per_seed: gains };
+        const meanSeries = series[0].map((_, g) => stat(series.map((a) => a[g])).mean);
+        const meanSmooth = movingAverage(meanSeries, MA_WINDOW);
+        const start = win(meanSeries, GAIN_BASE[0], GAIN_BASE[1]);
+        const end = win(meanSeries, G - Math.floor(G / 4), G - 1);
+        let t50 = null, t90 = null;
+        if (end - start >= GAIN_MIN && gain.ci && gain.ci.lo > 0) {
+          for (let g = 0; g < G; g++) {
+            if (t50 === null && meanSmooth[g] >= start + 0.5 * (end - start)) t50 = g;
+            if (t90 === null && meanSmooth[g] >= start + 0.9 * (end - start)) { t90 = g; break; }
+          }
+        }
+        const room_used = room > 0.02 && end !== null ? (end - geo.majority) / room : null;
+        by_arm[armId].by_task[s.label] = { n_runs: seeds.length, seeds, trajectory, final, gen0: g0,
+          smoothed, popmean,
+          learning: { gain, start, end, t50, t90, room_used } };
+        continue;
+      }
+
+      /* ── the E2 path: generation-addressed ───────────────────────────────── */
+      const rowsOf = (seed) => bySeed.get(seed);
+      const loggedGens = [...new Set(rows.filter((r) => r.arm_id === armId && r.task === s.label).map((r) => r.gen))].sort((a, b) => a - b);
+      /* dense-prefix trajectory at the plotting stride, plus the last generation */
+      const gens = loggedGens.filter((g) => (g < denseUntil && g % TRAJ_STRIDE === 0) || g === G - 1);
+      const atGen = (g) => seeds.map((seed) => rowsOf(seed).find((r) => r.gen === g)).filter(Boolean);
+      const trajectory = gens.map((g) => {
+        const at = atGen(g);
+        const o = { gen: g, n: at.length };
+        for (const q of ALLK) { const st = stat(at.map(ALLQ[q])); o[q] = st.mean; o[q + "_se"] = st.se; }
+        return o;
+      });
+      /* log-spaced bins above the dense prefix: per seed the mean over the bin's logged rows */
+      const bins = [];
+      for (let b = 0; b + 1 < binEdges.length; b++) {
+        const lo = binEdges[b], hi = Math.min(binEdges[b + 1] - 1, G - 1);
+        if (hi < lo) continue;
+        const o = { gen_lo: lo, gen_hi: hi, gen: Math.round(Math.sqrt(lo * hi)),
+          n_rows: rowsOf(seeds[0]).filter((r) => r.gen >= lo && r.gen <= hi).length };
+        if (!o.n_rows) continue;
+        for (const q of ALLK) {
+          const ps = seeds.map((seed) => winMean(rowsOf(seed), lo, hi, ALLQ[q]));
+          const st = stat(ps); o[q] = st.mean; o[q + "_se"] = st.se;
+        }
+        bins.push(o);
+      }
+      /* smoothed learnability over LOGGED ROWS (21 rows: 21 generations in the dense prefix,
+       * 21 x stride above it) and the population mean, both at the trajectory generations */
+      const series = seeds.map((seed) => rowsOf(seed).map((r) => 1 - r.champ_err));
+      const smoothSeeds = series.map((a) => movingAverage(a, MA_WINDOW));
+      const rowIndex = new Map(loggedGens.map((g, i) => [g, i]));
+      const smoothed = gens.map((g) => {
+        const i = rowIndex.get(g);
+        const st = stat(smoothSeeds.map((a) => a[i]).filter(isNum));
+        return { gen: g, acc: st.mean, acc_se: st.se };
+      });
+      const popmean = [...gens, ...bins.map((b) => b.gen)].map((g) => {
+        const isBin = !rowIndex.has(g);
+        const vals = isBin
+          ? seeds.map((seed) => { const bb = bins.find((x) => x.gen === g); return winMean(rowsOf(seed), bb.gen_lo, bb.gen_hi, (r) => 1 - r.mean_fit); })
+          : atGen(g).map((r) => 1 - r.mean_fit);
+        const st = stat(vals);
+        return { gen: g, acc: st.mean, acc_se: st.se, binned: isBin };
+      });
+      /* windows */
+      const windows = {};
+      for (const [name, lo, hi] of wins) {
+        const o = { lo, hi, n_rows: rowsOf(seeds[0]).filter((r) => r.gen >= lo && r.gen <= hi).length };
+        for (const q of ALLK) { const ps = seeds.map((seed) => winMean(rowsOf(seed), lo, hi, ALLQ[q])); o[q] = { ...stat(ps), per_seed: ps }; }
+        windows[name] = o;
+      }
+      /* learning (E1 semantics, generation-addressed): gain from gens 1..10 to the last quarter */
+      const gains = seeds.map((seed) => {
+        const a = winMean(rowsOf(seed), lastFrom, G - 1, (r) => 1 - r.champ_err), b = winMean(rowsOf(seed), GAIN_BASE[0], GAIN_BASE[1], (r) => 1 - r.champ_err);
+        return isNum(a) && isNum(b) ? a - b : null;
+      });
+      const gain = pairedStat(gains);
+      const start = meanOf(seeds.map((seed) => winMean(rowsOf(seed), GAIN_BASE[0], GAIN_BASE[1], (r) => 1 - r.champ_err)));
+      const end = meanOf(seeds.map((seed) => winMean(rowsOf(seed), lastFrom, G - 1, (r) => 1 - r.champ_err)));
       const room_used = room > 0.02 && end !== null ? (end - geo.majority) / room : null;
-      by_arm[armId].by_task[s.label] = { n_runs: seeds.length, seeds, trajectory, final, gen0: g0,
-        smoothed, popmean,
-        learning: { gain, start, end, t50, t90, room_used } };
-      finals[armId][s.label] = { seeds, acc: perSeed.acc };
+      /* horizon: from the at200 window to the end window */
+      const w200 = windows.at200, wend = windows.end;
+      const perSeedDelta = (q) => seeds.map((_, i) => (w200 && isNum(wend[q].per_seed[i]) && isNum(w200[q].per_seed[i])) ? wend[q].per_seed[i] - w200[q].per_seed[i] : null);
+      const roomAngle = geo.angle_ceiling - geo.majority;
+      const horizon = {
+        gain_200_end: pairedStat(perSeedDelta("acc")),
+        gain_200_end_pop: pairedStat(perSeedDelta("fit")),
+        above_majority_end: pairedStat(wend.acc.per_seed.map((v) => (isNum(v) ? v - geo.majority : null))),
+        above_majority_200: w200 ? pairedStat(w200.acc.per_seed.map((v) => (isNum(v) ? v - geo.majority : null))) : null,
+        room_used_line: room > 0.02 && isNum(wend.acc.mean) ? (wend.acc.mean - geo.majority) / room : null,
+        room_used_angle: roomAngle > 0.02 && isNum(wend.acc.mean) ? (wend.acc.mean - geo.majority) / roomAngle : null,
+      };
+      const shares = {};
+      for (const q of SHARE_KEYS) shares[q] = { delta_200_end: pairedStat(perSeedDelta(q)) };
+      by_arm[armId].by_task[s.label] = { n_runs: seeds.length, seeds, trajectory, bins, final, gen0: g0, smoothed, popmean,
+        learning: { gain, start, end, t50: null, t90: null, room_used,
+          note: "E2: timing comes from horizon.mjs (checkpoint curve); t50/t90 are not defined on a strided log" },
+        windows, horizon, shares };
     }
   }
 
@@ -266,23 +468,34 @@ async function main() {
     for (const armId of armIds) {
       if (armId === "frozen") continue;
       for (const s of specs) {
-        const a = by_arm[armId].by_task[s.label].learning.gain;
-        const f = by_arm.frozen.by_task[s.label].learning.gain;
+        const cell = by_arm[armId].by_task[s.label], fcell = by_arm.frozen.by_task[s.label];
+        const a = cell.learning.gain;
+        const f = fcell.learning.gain;
         const d = a.per_seed.map((v, i) => (isNum(v) && isNum(f.per_seed[i])) ? v - f.per_seed[i] : null).filter(isNum);
         if (d.length > 1) {
           const st = stat(d);
           a.vs_frozen = { md: st.mean, se: st.se, n: st.n, ci: bootstrapCI(d, { seed: BOOT_SEED }) };
         }
+        if (E2 && cell.horizon && fcell.horizon) {
+          for (const k of ["gain_200_end", "gain_200_end_pop"]) {
+            const x = cell.horizon[k].per_seed, y = fcell.horizon[k].per_seed;
+            const dd = cell.seeds.map((seed, i) => { const j = fcell.seeds.indexOf(seed); return j >= 0 && isNum(x[i]) && isNum(y[j]) ? x[i] - y[j] : null; });
+            cell.horizon[k].vs_frozen = pairedStat(dd);
+          }
+        }
       }
     }
   }
 
-  /* replay-based re-measurement (sweep/e1/remeasure.mjs), when present */
-  let relearn_meta = null;
+  /* replay-based or inline checkpoint re-measurement (relearn.json), when present. An E2
+   * run writes relearn.json only when the orchestrator drains, so an interim aggregation
+   * collects the per-job files itself (cheap, and idempotent on a finished run). */
+  let relearn_meta = null, RL = null;
   {
     const p = join(runDir, "relearn.json");
+    if (E2 && existsSync(join(runDir, "relearn"))) collectRelearn(runDir, manifest, expandE1Jobs(manifest), relearnSettings(manifest));
     if (existsSync(p)) {
-      const RL = JSON.parse(readFileSync(p, "utf8"));
+      RL = JSON.parse(readFileSync(p, "utf8"));
       relearn_meta = { draws: RL.draws, seed_offset: RL.seed_offset, checkpoints: RL.checkpoints, runs: 0 };
       for (const armId of armIds) {
         for (const s of specs) {
@@ -292,13 +505,25 @@ async function main() {
           relearn_meta.runs += seedsRL.length;
           const gensRL = RL.checkpoints;
           const acc = [], se = [], sd_within = [];
+          const e2 = E2 ? { fired_share: [], silent_seeds: [], pop_fire_share: [], pop_distinct: [], hamming_prev: [], hamming_200: [],
+            ablation_own: [], ablation_no_one: [], ablation_no_two: [] } : null;
           gensRL.forEach((g, i) => {
             const at = seedsRL.map((sd2) => bySeedRL[sd2][i]).filter((c) => c && c.gen === g);
             const st = stat(at.map((c) => c.acc));
             acc.push(st.mean); se.push(st.se);
             sd_within.push(stat(at.map((c) => c.sd)).mean);
+            if (e2) {
+              e2.fired_share.push(stat(at.map((c) => c.fired_share)).mean);
+              e2.silent_seeds.push(at.filter((c) => c.fired_share === 0).length);
+              e2.pop_fire_share.push(stat(at.map((c) => c.pop_fire_share)).mean);
+              e2.pop_distinct.push(stat(at.map((c) => c.pop_distinct)).mean);
+              e2.hamming_prev.push(stat(at.map((c) => c.hamming_prev)).mean);
+              e2.hamming_200.push(stat(at.map((c) => c.hamming_200)).mean);
+              for (const v of ["own", "no_one", "no_two"]) e2["ablation_" + v].push(stat(at.map((c) => c.ablation?.[v]?.acc)).mean);
+            }
           });
-          by_arm[armId].by_task[s.label].relearn = { gens: gensRL, n_seeds: seedsRL.length, acc, se, sd_within };
+          const cell = by_arm[armId].by_task[s.label];
+          if (cell) cell.relearn = { gens: gensRL, n_seeds: seedsRL.length, acc, se, sd_within, ...(e2 || {}) };
         }
       }
     }
@@ -343,10 +568,33 @@ async function main() {
     arms: armIds, task_order: specs.map((s) => s.label), tasks, by_arm, paired, paired_pooled,
     reproduction, relearn: relearn_meta,
     learning_def: { ma_window: MA_WINDOW, gain_base_gens: GAIN_BASE, last_quarter_from: lastFrom } };
+  if (E2) {
+    summary.e2 = true;
+    summary.log_dense_until = denseUntil;
+    summary.quantities_e2 = Object.keys(E2_QUANTITIES);
+    summary.windows = Object.fromEntries(wins.map(([n, lo, hi]) => [n, { lo, hi }]));
+    summary.bin_edges = binEdges;
+    summary.share_keys = SHARE_KEYS;
+    summary.decision_rule = "present iff ci_t (95 % t interval, n-1 df) excludes 0 and |md| >= 0.03; p_exact = exact paired sign-flip; ci = percentile bootstrap kept for continuity with E1";
+    summary.completeness = completenessCheck(manifest, runs, RL);
+    if (summary.completeness.violations.length) {
+      throw new Error(`E2 completeness violations (${summary.completeness.violations.length}):\n  ` + summary.completeness.violations.slice(0, 10).join("\n  "));
+    }
+    summary.provenance = provenanceCheck(runDir);
+    if (summary.provenance.done_markers && summary.provenance.code_hash === null) {
+      throw new Error(`done markers carry more than one code hash: ${JSON.stringify(summary.provenance.code_hashes)}`);
+    }
+    summary.reproduction_e1 = await reproductionAgainstE1(repo, manifest, runs, RL);
+  }
   writeFileSync(join(runDir, "summary.json"), JSON.stringify(summary, null, 1));
   const done = armIds.reduce((c, a) => c + specs.reduce((d, s) => d + by_arm[a].by_task[s.label].n_runs, 0), 0);
   console.log(`rows ${rows.length}; runs ${done}/${armIds.length * specs.length * sw.seeds}; ` +
     `reproduction: ${reproduction.checked ? `${reproduction.rows_compared} rows, ${reproduction.mismatches} mismatches` : reproduction.reason}`);
+  if (E2 && summary.reproduction_e1) {
+    const r = summary.reproduction_e1;
+    console.log(`reproduction vs E1: ${r.checked ? `${r.runs_compared} runs, ${r.rows_compared} rows, ${r.mismatches} mismatches` + (r.relearn ? `; checkpoints ${r.relearn.checkpoints_compared}, ${r.relearn.mismatches} mismatches` : "") : r.reason}`);
+  }
+  if (E2) console.log(`completeness: ${summary.completeness.runs} runs, 0 violations; code hash ${summary.provenance.code_hash} over ${summary.provenance.done_markers} done markers`);
   console.log(`wrote ${join(runDir, "summary.json")}`);
 }
 

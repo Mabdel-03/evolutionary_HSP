@@ -1,0 +1,87 @@
+% Figure 0: the model, the two kinds of update, the rules, the tasks and the experiment.
+\begin{tikzpicture}[x=1cm,y=1cm,font=\footnotesize,
+  neuron/.style={circle,draw,minimum size=5mm,inner sep=0pt,fill=white,font=\scriptsize},
+  latent/.style={neuron,fill=black!7},
+  syn/.style={-stealth,semithick,black!55},
+  teach/.style={-stealth,thick,colC10},
+  ev/.style={circle,fill,inner sep=1.7pt},
+  ptitle/.style={font=\footnotesize\bfseries,anchor=north west,inner sep=2pt},
+  txt/.style={font=\scriptsize,anchor=north west,align=left,inner sep=1pt}]
+% panel frames
+\draw[black!25,rounded corners=2pt] (0,3.25) rectangle (5.35,8.9);
+\draw[black!25,rounded corners=2pt] (5.5,3.25) rectangle (11.15,8.9);
+\draw[black!25,rounded corners=2pt] (11.3,3.25) rectangle (16.7,8.9);
+\draw[black!25,rounded corners=2pt] (0,0) rectangle (16.7,3.1);
+
+% (a) the circuit
+\node[ptitle] at (0,8.9) {(a) Circuit and lifetime};
+\node[neuron] (x1) at (0.75,7.55) {$x_1$};
+\node[neuron] (x2) at (0.75,6.15) {$x_2$};
+\node[latent] (h1) at (2.45,8.0) {$h_1$};
+\node[latent] (h2) at (2.45,6.85) {$h_2$};
+\node[latent] (h3) at (2.45,5.7) {$h_3$};
+\node[neuron] (out) at (4.35,6.85) {out};
+\node[neuron,fill=colC10!12] (root) at (4.35,5.0) {root};
+\foreach \s in {x1,x2} \foreach \t in {h1,h2,h3} \draw[syn] (\s) -- (\t);
+\foreach \s in {h1,h2,h3} \draw[syn] (\s) -- (out);
+\draw[syn] (h1) to[bend left=35] (h3);
+\draw[-stealth,dashed,black!70] (out) -- node[right,font=\tiny,align=left,xshift=1pt] {$\partial\ell/\partial\hat y$} (root);
+\draw[teach] (root) to[bend left=15] (h3);
+\draw[teach] (root) to[bend right=50] node[pos=0.3,left,font=\tiny,colC10,xshift=-1pt] {teaching} (out);
+\node[txt,text width=5.15cm] at (0.1,4.6) {Signed mask $M$ evolves. Magnitudes $W$ are reborn each lifetime and learn from 50 samples. Each neuron fires at most twice per sample (a traveling wave) and transmits $\phi(\cdot)$, ReLU on latents.};
+
+% (b) two kinds of update
+\node[ptitle] at (5.5,8.9) {(b) Two updates at a synapse $j\to i$};
+\node[txt] at (5.65,8.55) {receiver fires once};
+\draw[-stealth,black!70] (5.75,7.8) -- (10.95,7.8);
+\foreach \t in {0,...,8} \draw[black!70] (5.75+\t*0.6,7.75) -- ++(0,0.1);
+\node[ev,colC2] at (5.75+2*0.6,7.8) {}; \node[font=\tiny,above=1pt] at (5.75+2*0.6,7.8) {$y_i$};
+\node[font=\tiny,below=1pt,black!60] at (5.75+8*0.6,7.8) {tick};
+\node[txt] at (5.65,7.5) {$\Delta W_{ij}=\eta\,y_i x_j$: Hebbian, coactivity alone};
+\node[txt] at (5.65,7.05) {receiver fires twice};
+\draw[-stealth,black!70] (5.75,6.35) -- (10.95,6.35);
+\foreach \t in {0,...,8} \draw[black!70] (5.75+\t*0.6,6.3) -- ++(0,0.1);
+\node[ev,colC2] at (5.75+2*0.6,6.35) {}; \node[font=\tiny,above=1pt] at (5.75+2*0.6,6.35) {$y_i$};
+\node[ev,colC10] at (5.75+4*0.6,6.35) {}; \node[font=\tiny,above=1pt,colC10] at (5.75+4*0.6,6.35) {root injects};
+\node[ev,colC6] at (5.75+6*0.6,6.35) {}; \node[font=\tiny,above=1pt] at (5.75+6*0.6,6.35) {$z_i$};
+\node[txt] at (5.65,6.05) {$\Delta W_{ij}=\eta\,z_i x_j$: heterosynaptic, returned $z_i$};
+\node[txt,text width=5.35cm] at (5.65,5.5) {Two shares per measured champion (samples 3 to 50). Per neuron: fired neurons whose two transmitted values differ, $\mathrm{last}_i\neq\mathrm{first}_i$, over fired neurons. By magnitude: $\sum_{i:\,n_i=2}\sum_j |c_{ij}| \,/\, \sum_{ij}|c_{ij}|$ over the rule's pre-clip credit $c$, with $n_i$ the receiver's firing count.};
+
+% (c) the rules
+\node[ptitle] at (11.3,8.9) {(c) The nine rules: credit $c_{ij}$};
+\foreach \y/\col/\code/\name/\f in {
+  8.38/colC0/C0/{frozen}/{$0$},
+  8.01/colC1/C1/{gradient oracle}/{$-\eta\,\partial\ell/\partial W_{ij}$},
+  7.64/colC2/C2/{Hebbian}/{$\eta\,y_i x_j$},
+  7.27/colC6/C6/{source, signed}/{$\eta\,\mathrm{last}_i\,x_j$},
+  6.90/colC7s/C7s/{late-only, signed}/{$\eta\,z_i x_j\,[n_i{=}2]$},
+  6.53/colC6p/C6p/{pipeline}/{$\eta\,\mathrm{last}_i\,x_j$},
+  6.16/colC7/C7/{late-only}/{$\eta\,z_i x_j\,[n_i{=}2]$},
+  5.79/colC8/C8/{late$-$early}/{$\eta\,(z_i{-}y_i)\,x_j\,[n_i{=}2]$},
+  5.42/colC10/C10/{error-gated}/{$\eta\,g_i z_i x_j$}}
+  { \fill[\col] (11.45,\y-0.1) rectangle ++(0.22,0.22);
+    \node[anchor=west,font=\scriptsize] at (11.72,\y+0.01) {\code\ \name};
+    \node[anchor=west,font=\tiny] at (14.6,\y+0.01) {\f}; }
+\node[txt,text width=5.15cm] at (11.4,5.1) {Decay $-\gamma W_{ij}$ is added to every credit; $\mathrm{last}_i$ is the receiver's later value, $g_i=1$ when $z_i$ follows the root. C6 and C7s keep signed $W$, all others (oracle included) $W\ge0$. C7s is C6 without its one-firing branch.};
+
+% (d) tasks and the experiment
+\node[ptitle] at (0,3.1) {(d) Task geometries and the experiment};
+\newcommand{\cone}[3]{\fill[colC6!35] (#1,#2) -- ++(-#3:0.34) arc (-#3:#3:0.34) -- cycle;}
+\foreach \x/\a/\lab in {0.6/15/{$15^\circ$},1.7/30/{$30^\circ$},2.8/45/{$45^\circ$},3.9/60/{$60^\circ$},5.0/75/{$75^\circ$},6.1/90/{half-plane}}
+  { \cone{\x}{1.7}{\a} \draw[black!60] (\x,1.7) circle (0.34); \node[font=\tiny] at (\x,1.18) {\lab}; }
+% noisy wedge
+\cone{7.3}{1.7}{60} \draw[black!60] (7.3,1.7) circle (0.34);
+\foreach \p in {(7.1,1.9),(7.55,1.6),(7.45,1.93),(7.15,1.5),(7.6,1.8),(7.05,1.67),(7.35,1.45)} \fill[black!70] \p circle (0.02);
+\node[font=\tiny] at (7.3,1.18) {$60^\circ$, noisy};
+% teacher
+\fill[colC6!35] (8.5,1.7) -- ++(-25:0.34) arc (-25:40:0.34) -- cycle;
+\fill[colC6!35] (8.5,1.7) -- ++(95:0.34) arc (95:130:0.34) -- cycle;
+\fill[colC6!35] (8.5,1.7) -- ++(175:0.34) arc (175:250:0.34) -- cycle;
+\draw[black!60] (8.5,1.7) circle (0.34); \node[font=\tiny] at (8.5,1.18) {teacher};
+% xor
+\fill[colC6!35] (9.6,1.7) -- ++(0:0.34) arc (0:90:0.34) -- cycle;
+\fill[colC6!35] (9.6,1.7) -- ++(180:0.34) arc (180:270:0.34) -- cycle;
+\draw[black!60] (9.6,1.7) circle (0.34); \node[font=\tiny] at (9.6,1.18) {xor};
+\node[font=\tiny,black!60,anchor=west,align=left] at (0.1,0.62) {shaded: label $+1$, by direction alone; angles are half-widths;\\ noisy cone: 15\% of labels flipped; teacher: random ReLU network.};
+\node[txt,text width=6.45cm] at (10.15,2.95) {\textbf{Two horizons, one run.} 9 rules $\times$ 7 geometries $\times$ 16 evolutionary seeds $\times$ \numGenerations{} generations (\numJobs{} runs). The first 200 generations of each lineage are the \emph{200-generation setup} (seeds 0 to 7: the published E1 run, bit for bit); every comparison pairs generations 150 to 199 with the last quarter of the same lineage. Champions are re-measured at \numCheckpoints{} checkpoints on \numDraws{} fresh lifetimes shared across rules.};
+\end{tikzpicture}

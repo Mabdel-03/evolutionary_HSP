@@ -1,0 +1,231 @@
+{
+  "experiment": {
+    "name": "dale_sanity",
+    "seed": 20260828,
+    "paired_randomness": true,
+    "notes": "Spec section 59 sanity + enforcement. Every arm appears twice, free-sign and Dale, at identical stream addresses: daleProject preserves nnz(M), so the two see the same edge set, the same W0 draws and the same samples, and differ only in the sign pattern. Gate dale0 checks structural and plastic Dale before any accuracy number is read."
+  },
+  "simulation": {
+    "neurons": 8,
+    "signed_mask": true,
+    "dales_law": false,
+    "initial_density": 0.5,
+    "nonlin": "relu",
+    "update_clip": 5,
+    "inner_steps": 50,
+    "heldout_examples": 48,
+    "task_families": [
+      "wedge",
+      "nwedge",
+      "teacher"
+    ]
+  },
+  "sweep": {
+    "mode": "fixed_mask",
+    "seeds": 20,
+    "seed_block_size": 4,
+    "checkpoints": [
+      1,
+      2,
+      5,
+      10,
+      25,
+      50
+    ],
+    "arms": [
+      {
+        "arm_id": "frozen",
+        "rule": {
+          "id": "frozen",
+          "eta": 0,
+          "gamma": 0
+        }
+      },
+      {
+        "arm_id": "oracle_gradient",
+        "rule": {
+          "id": "oracle_gradient",
+          "eta": 0.01,
+          "gamma": 0
+        }
+      },
+      {
+        "arm_id": "hsp_first_last",
+        "rule": {
+          "id": "hsp_first_last",
+          "eta": 0.05,
+          "gamma": 0.01
+        }
+      },
+      {
+        "arm_id": "hsp_first_last_legacy_projected",
+        "rule": {
+          "id": "hsp_first_last_legacy_projected",
+          "eta": 0.05,
+          "gamma": 0.01
+        }
+      },
+      {
+        "arm_id": "hsp_first_last_projected",
+        "rule": {
+          "id": "hsp_first_last_projected",
+          "eta": 0.05,
+          "gamma": 0.01
+        }
+      },
+      {
+        "arm_id": "hsp_error_gated",
+        "rule": {
+          "id": "hsp_error_gated",
+          "eta": 0.05,
+          "gamma": 0.0025
+        }
+      },
+      {
+        "arm_id": "frozen__dale",
+        "rule": {
+          "id": "frozen",
+          "eta": 0,
+          "gamma": 0
+        },
+        "dale": {
+          "enabled": true
+        }
+      },
+      {
+        "arm_id": "oracle_gradient__dale",
+        "rule": {
+          "id": "oracle_gradient",
+          "eta": 0.01,
+          "gamma": 0
+        },
+        "dale": {
+          "enabled": true
+        }
+      },
+      {
+        "arm_id": "hsp_first_last__dale",
+        "rule": {
+          "id": "hsp_first_last",
+          "eta": 0.05,
+          "gamma": 0.01
+        },
+        "dale": {
+          "enabled": true
+        }
+      },
+      {
+        "arm_id": "hsp_first_last_legacy_projected__dale",
+        "rule": {
+          "id": "hsp_first_last_legacy_projected",
+          "eta": 0.05,
+          "gamma": 0.01
+        },
+        "dale": {
+          "enabled": true
+        }
+      },
+      {
+        "arm_id": "hsp_first_last_projected__dale",
+        "rule": {
+          "id": "hsp_first_last_projected",
+          "eta": 0.05,
+          "gamma": 0.01
+        },
+        "dale": {
+          "enabled": true
+        }
+      },
+      {
+        "arm_id": "hsp_error_gated__dale",
+        "rule": {
+          "id": "hsp_error_gated",
+          "eta": 0.05,
+          "gamma": 0.0025
+        },
+        "dale": {
+          "enabled": true
+        }
+      },
+      {
+        "arm_id": "hsp_first_last_effective__dale",
+        "rule": {
+          "id": "hsp_first_last_effective",
+          "eta": 0.05,
+          "gamma": 0.01
+        },
+        "dale": {
+          "enabled": true
+        }
+      },
+      {
+        "arm_id": "hsp_error_gated_effective__dale",
+        "rule": {
+          "id": "hsp_error_gated_effective",
+          "eta": 0.05,
+          "gamma": 0.0025
+        },
+        "dale": {
+          "enabled": true
+        }
+      },
+      {
+        "arm_id": "hsp_dale_typed__dale",
+        "rule": {
+          "id": "hsp_dale_typed",
+          "eta": 0.05,
+          "gamma": 0.01
+        },
+        "dale": {
+          "enabled": true
+        }
+      },
+      {
+        "arm_id": "inhibitory_homeostatic__dale",
+        "rule": {
+          "id": "inhibitory_homeostatic",
+          "eta": 0.05,
+          "gamma": 0.01
+        },
+        "dale": {
+          "enabled": true
+        }
+      },
+      {
+        "arm_id": "hsp_first_last_projected__dale_maj",
+        "rule": {
+          "id": "hsp_first_last_projected",
+          "eta": 0.05,
+          "gamma": 0.01
+        },
+        "dale": {
+          "enabled": true,
+          "init": "project_majority"
+        }
+      },
+      {
+        "arm_id": "hsp_first_last_projected__dale_e80",
+        "rule": {
+          "id": "hsp_first_last_projected",
+          "eta": 0.05,
+          "gamma": 0.01
+        },
+        "dale": {
+          "enabled": true,
+          "excitatory_fraction": 0.8
+        }
+      }
+    ]
+  },
+  "logging": {
+    "per_sample": false,
+    "alignment": true
+  },
+  "analysis": {
+    "baselines": [
+      "frozen__dale",
+      "hsp_first_last_projected__dale",
+      "hsp_first_last__dale"
+    ]
+  }
+}

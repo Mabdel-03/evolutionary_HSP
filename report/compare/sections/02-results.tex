@@ -1,0 +1,76 @@
+\section{Results}\label{sec:results}
+
+\begin{figure*}[tb]
+\centering
+\input{figures/fig-learnability.tex}
+\caption{Learnability over ten thousand generations (log axis, generation $g$ drawn at $g+1$): the champion of each checkpoint generation retrained on \numDraws{} fresh lifetimes shared by all rules, mean over \numSeeds{} seeds with the between-seed standard error as band. Dotted vertical line: generation 200, the end of the 200-generation setup. Gray band: majority answer $\pm2$\pp; dotted: best half-plane.}
+\label{fig:learn}
+\end{figure*}
+
+\begin{figure*}[tb]
+\centering
+\input{figures/fig-gain.tex}
+\caption{Accuracy gains before and after generation 200, on the five geometries that some rule learns. Top: gain of the champion's accuracy per rule, paired over \numSeeds{} seeds; gray circles from generations 1 to 10 to generations 150 to 199, blue squares from generations 150 to 199 to the last quarter; bars are 95\% $t$ intervals, filled markers exclude zero. Bottom: the population-mean selection accuracy, evolution's own objective (log axis; dotted line at generation 200).}
+\label{fig:gain}
+\end{figure*}
+
+\subsection{Accuracy gains over time}
+
+The E1 brief measured learning across generations as the gain in champion accuracy from generations 1 to 10 to the last quarter of a 200-generation run. Split at generation 200, the same measurement separates the rules sharply (\cref{fig:gain}). Before generation 200 almost every rule gains something: the source rule \numGainRangeCSixBy\pp{} across the five learnable geometries, the projected pipeline \numGainRangeCSixpBy\pp, the error-gated rule \numGainRangeCOneZeroBy\pp, and even frozen weights \numGainRangeCZeroBy\pp, because part of every early rise is the population discovering the majority answer. After generation 200 only the two signed rules keep gaining consistently, the source rule by \numGainRangeCSixAfter\pp{} and its late-only twin by \numGainRangeCSevensAfter\pp, while the projected pipeline moves by \numGainRangeCSixpAfter\pp{} and the gradient oracle by \numGainRangeCOneAfter\pp. Among the other rules only \numGainOtherSigCount{} changes on the learnable geometries have intervals excluding zero, and none of them is a sustained gain: losses for the projected late-only rule on the $75^\circ$ cone (\numGainOtherSevWMd\pp) and the error-gated rule on the teacher (\numGainOtherTenTMd\pp), and a small drift of frozen weights on the $75^\circ$ cone (\numGainOtherFzWMd\pp). The population mean, averaged over every generation of each window, shows the same split with less noise: under the source rule it goes from \numPopCSixWSevenFiveAtTwoZeroZero\% at generation 200 to \numPopCSixWSevenFiveEnd\% on the $75^\circ$ cone (interval \numPopCSixWSevenFiveDci) and from \numPopCSixHalfAtTwoZeroZero\% to \numPopCSixHalfEnd\% on the half-plane, while on the half-plane the pipeline stays at \numPopCSixpHalfAtTwoZeroZero\% then \numPopCSixpHalfEnd\% and the oracle at \numPopCOneHalfAtTwoZeroZero\% then \numPopCOneHalfEnd\%.
+
+\subsection{Learnability over time}
+
+\begin{table}[tb]
+\centering\scriptsize
+\caption{The two horizons at a glance, over the five learnable geometries (\numLearnCells{} lineages per rule): learnability at 200 $\to$ at 10k (\%); geometries where the gain after 200 is present; cosine of the credit with $-\nabla\ell$; per-neuron heterosynaptic share; error-carrying credit share; density (\% live synapses); champions with the root-to-output teaching synapse (\%); silent champions (output never fires on \numDraws{} fresh lifetimes), counts.}
+\label{tab:glance}
+\begin{tabular}{lrrrrrrrr}
+\toprule
+Rule & Learnability & Gain present & Alignment & Per-neuron hetero & Error-carrying & Density & Teaching syn. & Silent \\
+\midrule
+\tabbody{generated/tab_glance.tex}
+\bottomrule
+\end{tabular}
+\end{table}
+
+Learnability, re-measured on fresh lifetimes, tells the same story without the noise of a single draw (\cref{fig:learn,tab:glance}). The signed rules improve on every learnable geometry after generation 200, the source rule by \numLrangeCSixD\pp{} and \code{C7s} by \numLrangeCSevensD\pp, and each of the ten gains is present. None of the other \numUnsignedCells{} rule-geometry cells has a present gain after 200 (changes \numUnsignedRangeLearn\pp{} on the learnable geometries), and \numUnsignedSigDownCells{} of them lose learnability with an interval that excludes zero, about what chance would give across this many cells. The rise saturates: of the signed rules' gain from generation 10 to the end, \numByTwoHundredRange\% is in place by generation 199 and \numByOneKRange\% by generation 1060, and from generations 800 to 1220 to the end they add only \numAfterOneKRange\pp, none of it distinguishable from zero.
+
+The ranking resolves with the horizon. The gradient oracle's founders already learn, so it leads every learnable geometry in the first generations; it gains \numOracleGainBeforeRange\pp{} more by generation 200 and nothing afterwards (\cref{fig:learn}). At generation 200 the source rule is already significantly ahead on \numOracleCSixSigAheadAtTwoZeroZero{} geometries and the contrast is unresolved on \numOracleUnresolvedAtTwoZeroZero{} (\numOracleNotBehindTasks, with the oracle nominally ahead on the two $60^\circ$ cones); at 10k the source rule is ahead on all \numOracleBehindAtEnd, by \numConCSixmCOneEndRange\pp. Its mean learnability stays above the oracle's from generation \numOracleCrossHalf{} on the half-plane, \numOracleCrossTeacher{} on the teacher, \numOracleCrossWSevenFive{} on the $75^\circ$ cone, \numOracleCrossWSixZero{} on the $60^\circ$ cone and \numOracleCrossNwSixZero{} on the noisy cone, the last within a point of the oracle for several checkpoints. The gap between signed and projected magnitudes widens instead of closing: \code{C6}$-$\code{C6p} goes from \numPooledCSixMinusCSixpAtTwoZeroZero\pp{} to \numPooledCSixMinusCSixpEnd\pp{} averaged over the learnable geometries (a present widening on \numConPresentChangeCSixMinusCSixp{} of five), and \code{C7s}$-$\code{C7} widens by \numConCSevensmCSevenChangeRange\pp. Removing the one-firing branch from the signed rule, by contrast, changes nothing at either horizon: \code{C6}$-$\code{C7s} is \numCSixCSevensAtTwoZeroZeroRange\pp{} at generation 200 and \numCSixCSevensEndRange\pp{} at 10k, with no interval excluding zero. \Cref{fig:matrix} shows the whole table: learnability above the majority at generation 200, and the change to 10k, which is present in \numMatrixSigCells{} cells: the ten gains of the two signed rules and one loss, for the error-gated rule on the teacher.
+
+\begin{figure*}[tb]
+\centering
+\input{figures/fig-matrix.tex}
+\caption{(a) Learnability above the majority answer at generation 200 (checkpoints 160, 180 and 199), rule by geometry. (b) Its change from generation 200 to the last quarter; outlined cells are present changes (95\% $t$ interval over seeds excludes zero and the change is at least 3\pp).}
+\label{fig:matrix}
+\end{figure*}
+
+\subsection{Heterosynaptic versus Hebbian over time}
+
+\begin{figure*}[tb]
+\centering
+\input{figures/fig-share.tex}
+\caption{Heterosynaptic share over the horizon (log axis). Solid: per-neuron share, the E1 readout. Dashed: error-carrying share of the receiver credit, for the rules whose credit can vary. Dotted vertical line: generation 200.}
+\label{fig:share}
+\end{figure*}
+
+\begin{figure*}[tb]
+\centering
+\input{figures/fig-split.tex}
+\caption{The split at generation 200 against 10k. (a) Per-neuron heterosynaptic share by geometry, open at generations 150 to 199 and filled in the last quarter, for \code{C6}, \code{C6p}, \code{C1} and \code{C0}. (b) Error-carrying share, for \code{C6}, \code{C7s}, \code{C6p} and \code{C1}. (c, d) One point per rule and geometry: change of each share against change of learnability, coloured by rule as in \cref{fig:overview}c.}
+\label{fig:split}
+\end{figure*}
+
+By the measure the E1 brief used, circuits become more Hebbian with evolutionary time, almost everywhere and whatever the rule (\cref{fig:share,fig:split}). The per-neuron heterosynaptic share falls in \numShAllHfNeuronCellsDown{} of \numShAllHfNeuronCells{} rule-geometry cells between generation 200 and the end, with an interval that excludes zero in \numShAllHfNeuronCellsSigDown; The source rule's share falls by \numShMeanHfNeuronCSixAll\pp{} on average over the seven geometries, \code{C7s}'s, which cannot make a Hebbian update, by \numShMeanHfNeuronCSevensAll\pp, and frozen weights' by \numShMeanHfNeuronCZeroAll\pp: at least as much without learning as with it. The fall is larger in the \numCellsFlat{} cells whose learnability does not change after 200 (mean \numCellsFlatDHfn\pp) than in the \numCellsUp{} whose learnability rises (\numCellsUpDHfn\pp). The neurons behind it are mostly not the latent receivers. The Hebbian-counted neurons per champion increased in \numDecCellsHebbUp{} cells, and in \numDecCellsInRootUp{} of them the two inputs and the root carry most of the increase, because they are driven a second time less often; the Hebbian count among the receivers rises in only \numDecCellsRecvUp{} cells. For the source rule on the half-plane the Hebbian-counted neurons go from \numDecHebbCSixHalfAtTwoZeroZero{} to \numDecHebbCSixHalfEnd, the inputs and root from \numDecInRootCSixHalfAtTwoZeroZero{} to \numDecInRootCSixHalfEnd, and the receivers from \numDecRecvCSixHalfAtTwoZeroZero{} to \numDecRecvCSixHalfEnd.
+
+The share of the update that carries the error moves the other way. For the source rule it rises by \numShRangeErrShareMassCSixLearn\pp{} on the five learnable geometries and for \code{C7s} by \numShRangeErrShareMassCSevensLearn\pp; over the cells whose learnability rises it gains \numCellsUpDErr\pp{} on average against \numCellsFlatDErr\pp{} where learnability is flat. The error-carrying share is a share of the receivers' credit; the synapses onto the root, which the source rule's credit increasingly favours (\numRootMassCSixAtTwoZeroZeroRange\% of its credit mass at generation 200, \numRootMassCSixEndRange\% at 10k), are counted apart. The source rule's magnitude share stays at \numShRangeLevelHfMassCSixLearnEnd\% on the learnable geometries at 10k. Across the 56 cells where all three are defined, the size of the learnability change correlates most with the change in alignment with the gradient (Spearman \numCellsRhoAlign), then with the per-neuron share (\numCellsRhoHfn) and the error-carrying share (\numCellsRhoErr). As a yes-or-no marker of improvement the error-carrying share does well but not perfectly: two cells of the projected late-only rule rise more than the smallest improving cell.
+
+\subsection{Structure over time}
+
+\begin{figure*}[tb]
+\centering
+\input{figures/fig-structure.tex}
+\caption{Structure over the horizon (log axis). (a) Cosine of the champion's credit with the negative gradient and (c) share of champions with the root-to-output teaching synapse, averaged over the five learnable geometries; (b) density, averaged over all seven; (d) mask entries (of 64) in which each checkpoint champion differs from the generation-199 champion of its own lineage, learnable geometries.}
+\label{fig:structure}
+\end{figure*}
+
+\Cref{fig:structure} shows what the signed rules build after generation 200. The alignment of the source rule's credit with the negative gradient doubles, from \numShPoolAlignCSixAtTwoZeroZero{} to \numShPoolAlignCSixEnd{} averaged over the learnable geometries (\code{C7s} \numShPoolAlignCSevensAtTwoZeroZero{} to \numShPoolAlignCSevensEnd), while the projected pipeline goes from \numShPoolAlignCSixpAtTwoZeroZero{} to \numShPoolAlignCSixpEnd. The circuits keep thinning, from \numShPoolLearnDensCSixAtTwoZeroZero\% to \numShPoolLearnDensCSixEnd\% live synapses for the source rule and from \numShPoolLearnDensCZeroAtTwoZeroZero\% to \numShPoolLearnDensCZeroEnd\% under frozen weights on the learnable geometries. The root-to-output teaching synapse becomes more common in source-rule champions (\numShPoolFbCSixAtTwoZeroZero\% to \numShPoolFbCSixEnd\%, most of it on the noisy cone) and less common under the projected late-only rule (\numShPoolFbCSevenAtTwoZeroZero\% to \numShPoolFbCSevenEnd\%) and the error-gated rule (\numShPoolFbCOneZeroAtTwoZeroZero\% to \numShPoolFbCOneZeroEnd\%), though less steeply than their density falls. Followed lineage by lineage from the generation-199 champion to the generation-\numGenLast{} champion (the \numRetainCSixLineages{} learnable-geometry lineages shared with E1), the teaching synapse survives in \numRetainCSixTeach\% of source-rule lineages that had it against \numRetainCSixOther\% of their other synapses, and it is kept preferentially under most rules, to a lesser degree (\numRetainCSevenTeach\% against \numRetainCSevenOther\% for \code{C7}, \numRetainCOneTeach\% against \numRetainCOneOther\% for the oracle). The rest of the wiring varies: by generation \numGenLast{} the source-rule champion differs from the generation-199 champion of its lineage in \numHamFromCSixEnd{} of 64 mask entries, \numTurnoverCSixMean\% of the distance expected between unrelated circuits of the same densities, but it already differs by \numHamFromCSixTwoThirty{} thirty generations later, and under frozen weights the distance does not grow at all (\numHamFromCZeroTwoThirty{} then \numHamFromCZeroEnd), so much of it reflects the champion switching between close relatives rather than steady replacement. Silent outputs stay rare under the source rule (\numSilentCSixLateRange{} of \numLearnCells{} lineages at each checkpoint after 199) and are common under the rules that do not learn these tasks (\numSilentCSevenLearnAtTwoZeroZero{} then \numSilentCSevenLearnEnd{} for \code{C7}, \numSilentCZeroLearnEnd{} for frozen weights).

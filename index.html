@@ -307,7 +307,7 @@
           <button class="hbtn" data-help="rule" title="which plasticity rule trains the weights"
             style="float:right;margin-top:-3px">?</button></div>
         <div class="seg" id="segRule" style="flex-wrap:wrap">
-          <button data-v="hsp_first_last" class="on">legacy</button><button data-v="hsp_first_last_legacy_projected">legacy≥0</button><button data-v="hsp_first_last_projected">pipeline</button><button data-v="hsp_late_only">late</button><button data-v="hsp_late_minus_early">late−early</button><button data-v="eligibility_three_factor">elig</button><button data-v="hsp_error_gated">gated</button><button data-v="hebbian">hebb</button><button data-v="oja">oja</button><button data-v="bcm">bcm</button><button data-v="stdp_pair">stdp</button><button data-v="oracle_gradient">oracle</button><button data-v="frozen">frozen</button><button data-v="random_norm_matched">random</button><button data-v="hsp_first_last_reserved_injection">reserved</button>
+          <button data-v="hsp_first_last" class="on">legacy</button><button data-v="hsp_first_last_legacy_projected">legacy≥0</button><button data-v="hsp_first_last_projected">pipeline</button><button data-v="hsp_late_only">late</button><button data-v="hsp_late_minus_early">late−early</button><button data-v="eligibility_three_factor">elig</button><button data-v="hsp_error_gated">gated</button><button data-v="hebbian">hebb</button><button data-v="oja">oja</button><button data-v="bcm">bcm</button><button data-v="stdp_pair">stdp</button><button data-v="oracle_gradient">oracle</button><button data-v="frozen">frozen</button><button data-v="random_norm_matched">random</button><button data-v="hsp_first_last_reserved_injection">reserved</button><button data-v="hsp_first_last_effective">legacy·M</button><button data-v="hsp_error_gated_effective">gated·M</button><button data-v="hsp_dale_typed">typed</button><button data-v="inhibitory_homeostatic">isp</button>
         </div>
         <div class="hint" id="ruleHint" style="margin:-2px 0 0"></div>
         <div class="glab" style="margin-top:8px">development
@@ -1811,6 +1811,10 @@ const RULE_HINTS={
   frozen:"no learning: measures topology + random weights alone",
   random_norm_matched:"random direction, norm-matched to the legacy update — the credit-content control",
   hsp_first_last_reserved_injection:"legacy formula, but error injection never blocked by root exhaustion",
+  hsp_first_last_effective:"the legacy formula applied to the EFFECTIVE weight M·W — on an inhibitory synapse it pushes the opposite way. Turn Dale's law on to see why it exists",
+  hsp_error_gated_effective:"the error-gated rule in effective-weight space (spec §59)",
+  hsp_dale_typed:"separate learning and decay rates for excitatory and inhibitory senders; at unit multipliers it IS the pipeline baseline",
+  inhibitory_homeostatic:"excitatory synapses learn by the legacy rule; inhibitory ones drive their receiver toward a target rate (Vogels-style)",
 };
 function applyRule(){ $("ruleHint").textContent=RULE_HINTS[ruleKind()]||""; devHint(); }
 $("segRule").querySelectorAll("button").forEach(btn=>btn.onclick=()=>{

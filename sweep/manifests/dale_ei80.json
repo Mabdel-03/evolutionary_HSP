@@ -1,0 +1,161 @@
+{
+  "experiment": {
+    "name": "dale_ei80",
+    "seed": 20260825,
+    "paired_randomness": true,
+    "notes": "Spec section 59.2: the cortical 4:1 excitatory-to-inhibitory ratio against the balanced default, paired within one run at canonical configs. At p(exc)=0.5 a synapse is still marginally +/-1 with probability 0.5 exactly as under free signs, so 0.5 isolates the correlation Dale imposes and 0.8 additionally changes the marginal. Evolution may drift away from the initialised ratio; the exc column measures how far."
+  },
+  "simulation": {
+    "neurons": 8,
+    "signed_mask": true,
+    "dales_law": false,
+    "initial_density": 0.5,
+    "nonlin": "relu",
+    "update_clip": 5,
+    "inner_steps": 50,
+    "heldout_examples": 48,
+    "task_families": [
+      "wedge",
+      "teacher"
+    ]
+  },
+  "sweep": {
+    "mode": "co_evolution",
+    "seeds": 8,
+    "generations": 200,
+    "generation_log_stride": 5,
+    "evo": {
+      "pop": 20,
+      "restarts": 3,
+      "op_rate": 0.7,
+      "alpha": 0
+    },
+    "arms": [
+      {
+        "arm_id": "hsp_first_last__dale",
+        "rule": {
+          "id": "hsp_first_last",
+          "eta": 0.05,
+          "gamma": 0.01
+        },
+        "dale": {
+          "enabled": true
+        }
+      },
+      {
+        "arm_id": "hsp_first_last__dale_e80",
+        "rule": {
+          "id": "hsp_first_last",
+          "eta": 0.05,
+          "gamma": 0.01
+        },
+        "dale": {
+          "enabled": true,
+          "excitatory_fraction": 0.8
+        }
+      },
+      {
+        "arm_id": "hsp_first_last_legacy_projected__dale",
+        "rule": {
+          "id": "hsp_first_last_legacy_projected",
+          "eta": 0.05,
+          "gamma": 0.01
+        },
+        "dale": {
+          "enabled": true
+        }
+      },
+      {
+        "arm_id": "hsp_first_last_legacy_projected__dale_e80",
+        "rule": {
+          "id": "hsp_first_last_legacy_projected",
+          "eta": 0.05,
+          "gamma": 0.01
+        },
+        "dale": {
+          "enabled": true,
+          "excitatory_fraction": 0.8
+        }
+      },
+      {
+        "arm_id": "hsp_first_last_projected__dale",
+        "rule": {
+          "id": "hsp_first_last_projected",
+          "eta": 0.05,
+          "gamma": 0.01
+        },
+        "dale": {
+          "enabled": true
+        }
+      },
+      {
+        "arm_id": "hsp_first_last_projected__dale_e80",
+        "rule": {
+          "id": "hsp_first_last_projected",
+          "eta": 0.05,
+          "gamma": 0.01
+        },
+        "dale": {
+          "enabled": true,
+          "excitatory_fraction": 0.8
+        }
+      },
+      {
+        "arm_id": "hsp_first_last_effective__dale",
+        "rule": {
+          "id": "hsp_first_last_effective",
+          "eta": 0.05,
+          "gamma": 0.01
+        },
+        "dale": {
+          "enabled": true
+        }
+      },
+      {
+        "arm_id": "hsp_first_last_effective__dale_e80",
+        "rule": {
+          "id": "hsp_first_last_effective",
+          "eta": 0.05,
+          "gamma": 0.01
+        },
+        "dale": {
+          "enabled": true,
+          "excitatory_fraction": 0.8
+        }
+      },
+      {
+        "arm_id": "frozen__dale",
+        "rule": {
+          "id": "frozen",
+          "eta": 0,
+          "gamma": 0
+        },
+        "dale": {
+          "enabled": true
+        }
+      },
+      {
+        "arm_id": "frozen__dale_e80",
+        "rule": {
+          "id": "frozen",
+          "eta": 0,
+          "gamma": 0
+        },
+        "dale": {
+          "enabled": true,
+          "excitatory_fraction": 0.8
+        }
+      }
+    ]
+  },
+  "analysis": {
+    "baselines": [
+      "hsp_first_last_projected__dale",
+      "frozen__dale",
+      "hsp_first_last_legacy_projected__dale"
+    ]
+  },
+  "logging": {
+    "per_sample": false
+  }
+}

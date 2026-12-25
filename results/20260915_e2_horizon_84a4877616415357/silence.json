@@ -1,0 +1,672 @@
+{
+ "seed": 20260902,
+ "points": 256,
+ "by_arm": {
+  "hsp_first_last": {
+   "w60": {
+    "champions": 16,
+    "silent_champions": 0,
+    "out_fired": 4096,
+    "points": 4096,
+    "out_fired_share": 1,
+    "silent_share": 0
+   },
+   "teacher": {
+    "champions": 16,
+    "silent_champions": 0,
+    "out_fired": 4096,
+    "points": 4096,
+    "out_fired_share": 1,
+    "silent_share": 0
+   },
+   "half": {
+    "champions": 16,
+    "silent_champions": 0,
+    "out_fired": 4096,
+    "points": 4096,
+    "out_fired_share": 1,
+    "silent_share": 0
+   },
+   "w15": {
+    "champions": 0,
+    "silent_champions": 0,
+    "out_fired": 0,
+    "points": 0,
+    "out_fired_share": null,
+    "silent_share": null
+   },
+   "w30": {
+    "champions": 0,
+    "silent_champions": 0,
+    "out_fired": 0,
+    "points": 0,
+    "out_fired_share": null,
+    "silent_share": null
+   },
+   "w45": {
+    "champions": 16,
+    "silent_champions": 15,
+    "out_fired": 128,
+    "points": 4096,
+    "out_fired_share": 0.03125,
+    "silent_share": 0.9375
+   },
+   "w75": {
+    "champions": 16,
+    "silent_champions": 0,
+    "out_fired": 4096,
+    "points": 4096,
+    "out_fired_share": 1,
+    "silent_share": 0
+   },
+   "nw60": {
+    "champions": 16,
+    "silent_champions": 2,
+    "out_fired": 3584,
+    "points": 4096,
+    "out_fired_share": 0.875,
+    "silent_share": 0.125
+   },
+   "xor": {
+    "champions": 16,
+    "silent_champions": 8,
+    "out_fired": 1687,
+    "points": 4096,
+    "out_fired_share": 0.411865234375,
+    "silent_share": 0.5
+   }
+  },
+  "hsp_first_last_projected": {
+   "w60": {
+    "champions": 16,
+    "silent_champions": 12,
+    "out_fired": 971,
+    "points": 4096,
+    "out_fired_share": 0.237060546875,
+    "silent_share": 0.75
+   },
+   "teacher": {
+    "champions": 16,
+    "silent_champions": 2,
+    "out_fired": 3490,
+    "points": 4096,
+    "out_fired_share": 0.85205078125,
+    "silent_share": 0.125
+   },
+   "half": {
+    "champions": 16,
+    "silent_champions": 2,
+    "out_fired": 3253,
+    "points": 4096,
+    "out_fired_share": 0.794189453125,
+    "silent_share": 0.125
+   },
+   "w15": {
+    "champions": 0,
+    "silent_champions": 0,
+    "out_fired": 0,
+    "points": 0,
+    "out_fired_share": null,
+    "silent_share": null
+   },
+   "w30": {
+    "champions": 0,
+    "silent_champions": 0,
+    "out_fired": 0,
+    "points": 0,
+    "out_fired_share": null,
+    "silent_share": null
+   },
+   "w45": {
+    "champions": 16,
+    "silent_champions": 15,
+    "out_fired": 131,
+    "points": 4096,
+    "out_fired_share": 0.031982421875,
+    "silent_share": 0.9375
+   },
+   "w75": {
+    "champions": 16,
+    "silent_champions": 4,
+    "out_fired": 2933,
+    "points": 4096,
+    "out_fired_share": 0.716064453125,
+    "silent_share": 0.25
+   },
+   "nw60": {
+    "champions": 16,
+    "silent_champions": 15,
+    "out_fired": 122,
+    "points": 4096,
+    "out_fired_share": 0.02978515625,
+    "silent_share": 0.9375
+   },
+   "xor": {
+    "champions": 16,
+    "silent_champions": 9,
+    "out_fired": 1664,
+    "points": 4096,
+    "out_fired_share": 0.40625,
+    "silent_share": 0.5625
+   }
+  },
+  "hsp_late_only": {
+   "w60": {
+    "champions": 16,
+    "silent_champions": 13,
+    "out_fired": 590,
+    "points": 4096,
+    "out_fired_share": 0.14404296875,
+    "silent_share": 0.8125
+   },
+   "teacher": {
+    "champions": 16,
+    "silent_champions": 4,
+    "out_fired": 2558,
+    "points": 4096,
+    "out_fired_share": 0.62451171875,
+    "silent_share": 0.25
+   },
+   "half": {
+    "champions": 16,
+    "silent_champions": 3,
+    "out_fired": 3204,
+    "points": 4096,
+    "out_fired_share": 0.7822265625,
+    "silent_share": 0.1875
+   },
+   "w15": {
+    "champions": 0,
+    "silent_champions": 0,
+    "out_fired": 0,
+    "points": 0,
+    "out_fired_share": null,
+    "silent_share": null
+   },
+   "w30": {
+    "champions": 0,
+    "silent_champions": 0,
+    "out_fired": 0,
+    "points": 0,
+    "out_fired_share": null,
+    "silent_share": null
+   },
+   "w45": {
+    "champions": 16,
+    "silent_champions": 15,
+    "out_fired": 128,
+    "points": 4096,
+    "out_fired_share": 0.03125,
+    "silent_share": 0.9375
+   },
+   "w75": {
+    "champions": 16,
+    "silent_champions": 9,
+    "out_fired": 1792,
+    "points": 4096,
+    "out_fired_share": 0.4375,
+    "silent_share": 0.5625
+   },
+   "nw60": {
+    "champions": 16,
+    "silent_champions": 15,
+    "out_fired": 130,
+    "points": 4096,
+    "out_fired_share": 0.03173828125,
+    "silent_share": 0.9375
+   },
+   "xor": {
+    "champions": 16,
+    "silent_champions": 7,
+    "out_fired": 2006,
+    "points": 4096,
+    "out_fired_share": 0.48974609375,
+    "silent_share": 0.4375
+   }
+  },
+  "hsp_late_minus_early": {
+   "w60": {
+    "champions": 16,
+    "silent_champions": 15,
+    "out_fired": 125,
+    "points": 4096,
+    "out_fired_share": 0.030517578125,
+    "silent_share": 0.9375
+   },
+   "teacher": {
+    "champions": 16,
+    "silent_champions": 5,
+    "out_fired": 2562,
+    "points": 4096,
+    "out_fired_share": 0.62548828125,
+    "silent_share": 0.3125
+   },
+   "half": {
+    "champions": 16,
+    "silent_champions": 5,
+    "out_fired": 2367,
+    "points": 4096,
+    "out_fired_share": 0.577880859375,
+    "silent_share": 0.3125
+   },
+   "w15": {
+    "champions": 0,
+    "silent_champions": 0,
+    "out_fired": 0,
+    "points": 0,
+    "out_fired_share": null,
+    "silent_share": null
+   },
+   "w30": {
+    "champions": 0,
+    "silent_champions": 0,
+    "out_fired": 0,
+    "points": 0,
+    "out_fired_share": null,
+    "silent_share": null
+   },
+   "w45": {
+    "champions": 16,
+    "silent_champions": 16,
+    "out_fired": 0,
+    "points": 4096,
+    "out_fired_share": 0,
+    "silent_share": 1
+   },
+   "w75": {
+    "champions": 16,
+    "silent_champions": 9,
+    "out_fired": 1792,
+    "points": 4096,
+    "out_fired_share": 0.4375,
+    "silent_share": 0.5625
+   },
+   "nw60": {
+    "champions": 16,
+    "silent_champions": 13,
+    "out_fired": 649,
+    "points": 4096,
+    "out_fired_share": 0.158447265625,
+    "silent_share": 0.8125
+   },
+   "xor": {
+    "champions": 16,
+    "silent_champions": 14,
+    "out_fired": 380,
+    "points": 4096,
+    "out_fired_share": 0.0927734375,
+    "silent_share": 0.875
+   }
+  },
+  "hsp_error_gated": {
+   "w60": {
+    "champions": 16,
+    "silent_champions": 14,
+    "out_fired": 512,
+    "points": 4096,
+    "out_fired_share": 0.125,
+    "silent_share": 0.875
+   },
+   "teacher": {
+    "champions": 16,
+    "silent_champions": 1,
+    "out_fired": 3840,
+    "points": 4096,
+    "out_fired_share": 0.9375,
+    "silent_share": 0.0625
+   },
+   "half": {
+    "champions": 16,
+    "silent_champions": 2,
+    "out_fired": 3584,
+    "points": 4096,
+    "out_fired_share": 0.875,
+    "silent_share": 0.125
+   },
+   "w15": {
+    "champions": 0,
+    "silent_champions": 0,
+    "out_fired": 0,
+    "points": 0,
+    "out_fired_share": null,
+    "silent_share": null
+   },
+   "w30": {
+    "champions": 0,
+    "silent_champions": 0,
+    "out_fired": 0,
+    "points": 0,
+    "out_fired_share": null,
+    "silent_share": null
+   },
+   "w45": {
+    "champions": 16,
+    "silent_champions": 15,
+    "out_fired": 142,
+    "points": 4096,
+    "out_fired_share": 0.03466796875,
+    "silent_share": 0.9375
+   },
+   "w75": {
+    "champions": 16,
+    "silent_champions": 3,
+    "out_fired": 3187,
+    "points": 4096,
+    "out_fired_share": 0.778076171875,
+    "silent_share": 0.1875
+   },
+   "nw60": {
+    "champions": 16,
+    "silent_champions": 12,
+    "out_fired": 758,
+    "points": 4096,
+    "out_fired_share": 0.18505859375,
+    "silent_share": 0.75
+   },
+   "xor": {
+    "champions": 16,
+    "silent_champions": 6,
+    "out_fired": 2381,
+    "points": 4096,
+    "out_fired_share": 0.581298828125,
+    "silent_share": 0.375
+   }
+  },
+  "oracle_gradient": {
+   "w60": {
+    "champions": 16,
+    "silent_champions": 3,
+    "out_fired": 3328,
+    "points": 4096,
+    "out_fired_share": 0.8125,
+    "silent_share": 0.1875
+   },
+   "teacher": {
+    "champions": 16,
+    "silent_champions": 3,
+    "out_fired": 2941,
+    "points": 4096,
+    "out_fired_share": 0.718017578125,
+    "silent_share": 0.1875
+   },
+   "half": {
+    "champions": 16,
+    "silent_champions": 0,
+    "out_fired": 3743,
+    "points": 4096,
+    "out_fired_share": 0.913818359375,
+    "silent_share": 0
+   },
+   "w15": {
+    "champions": 0,
+    "silent_champions": 0,
+    "out_fired": 0,
+    "points": 0,
+    "out_fired_share": null,
+    "silent_share": null
+   },
+   "w30": {
+    "champions": 0,
+    "silent_champions": 0,
+    "out_fired": 0,
+    "points": 0,
+    "out_fired_share": null,
+    "silent_share": null
+   },
+   "w45": {
+    "champions": 16,
+    "silent_champions": 13,
+    "out_fired": 561,
+    "points": 4096,
+    "out_fired_share": 0.136962890625,
+    "silent_share": 0.8125
+   },
+   "w75": {
+    "champions": 16,
+    "silent_champions": 1,
+    "out_fired": 3573,
+    "points": 4096,
+    "out_fired_share": 0.872314453125,
+    "silent_share": 0.0625
+   },
+   "nw60": {
+    "champions": 16,
+    "silent_champions": 5,
+    "out_fired": 2816,
+    "points": 4096,
+    "out_fired_share": 0.6875,
+    "silent_share": 0.3125
+   },
+   "xor": {
+    "champions": 16,
+    "silent_champions": 4,
+    "out_fired": 2885,
+    "points": 4096,
+    "out_fired_share": 0.704345703125,
+    "silent_share": 0.25
+   }
+  },
+  "hebbian": {
+   "w60": {
+    "champions": 16,
+    "silent_champions": 16,
+    "out_fired": 0,
+    "points": 4096,
+    "out_fired_share": 0,
+    "silent_share": 1
+   },
+   "teacher": {
+    "champions": 16,
+    "silent_champions": 4,
+    "out_fired": 2942,
+    "points": 4096,
+    "out_fired_share": 0.71826171875,
+    "silent_share": 0.25
+   },
+   "half": {
+    "champions": 16,
+    "silent_champions": 5,
+    "out_fired": 2316,
+    "points": 4096,
+    "out_fired_share": 0.5654296875,
+    "silent_share": 0.3125
+   },
+   "w15": {
+    "champions": 0,
+    "silent_champions": 0,
+    "out_fired": 0,
+    "points": 0,
+    "out_fired_share": null,
+    "silent_share": null
+   },
+   "w30": {
+    "champions": 0,
+    "silent_champions": 0,
+    "out_fired": 0,
+    "points": 0,
+    "out_fired_share": null,
+    "silent_share": null
+   },
+   "w45": {
+    "champions": 16,
+    "silent_champions": 15,
+    "out_fired": 131,
+    "points": 4096,
+    "out_fired_share": 0.031982421875,
+    "silent_share": 0.9375
+   },
+   "w75": {
+    "champions": 16,
+    "silent_champions": 11,
+    "out_fired": 1280,
+    "points": 4096,
+    "out_fired_share": 0.3125,
+    "silent_share": 0.6875
+   },
+   "nw60": {
+    "champions": 16,
+    "silent_champions": 13,
+    "out_fired": 651,
+    "points": 4096,
+    "out_fired_share": 0.158935546875,
+    "silent_share": 0.8125
+   },
+   "xor": {
+    "champions": 16,
+    "silent_champions": 6,
+    "out_fired": 1942,
+    "points": 4096,
+    "out_fired_share": 0.47412109375,
+    "silent_share": 0.375
+   }
+  },
+  "frozen": {
+   "w60": {
+    "champions": 16,
+    "silent_champions": 16,
+    "out_fired": 0,
+    "points": 4096,
+    "out_fired_share": 0,
+    "silent_share": 1
+   },
+   "teacher": {
+    "champions": 16,
+    "silent_champions": 6,
+    "out_fired": 2421,
+    "points": 4096,
+    "out_fired_share": 0.591064453125,
+    "silent_share": 0.375
+   },
+   "half": {
+    "champions": 16,
+    "silent_champions": 5,
+    "out_fired": 2708,
+    "points": 4096,
+    "out_fired_share": 0.6611328125,
+    "silent_share": 0.3125
+   },
+   "w15": {
+    "champions": 0,
+    "silent_champions": 0,
+    "out_fired": 0,
+    "points": 0,
+    "out_fired_share": null,
+    "silent_share": null
+   },
+   "w30": {
+    "champions": 0,
+    "silent_champions": 0,
+    "out_fired": 0,
+    "points": 0,
+    "out_fired_share": null,
+    "silent_share": null
+   },
+   "w45": {
+    "champions": 16,
+    "silent_champions": 15,
+    "out_fired": 129,
+    "points": 4096,
+    "out_fired_share": 0.031494140625,
+    "silent_share": 0.9375
+   },
+   "w75": {
+    "champions": 16,
+    "silent_champions": 10,
+    "out_fired": 1403,
+    "points": 4096,
+    "out_fired_share": 0.342529296875,
+    "silent_share": 0.625
+   },
+   "nw60": {
+    "champions": 16,
+    "silent_champions": 13,
+    "out_fired": 649,
+    "points": 4096,
+    "out_fired_share": 0.158447265625,
+    "silent_share": 0.8125
+   },
+   "xor": {
+    "champions": 16,
+    "silent_champions": 8,
+    "out_fired": 1680,
+    "points": 4096,
+    "out_fired_share": 0.41015625,
+    "silent_share": 0.5
+   }
+  },
+  "hsp_late_only_signed": {
+   "w60": {
+    "champions": 16,
+    "silent_champions": 0,
+    "out_fired": 4096,
+    "points": 4096,
+    "out_fired_share": 1,
+    "silent_share": 0
+   },
+   "teacher": {
+    "champions": 16,
+    "silent_champions": 0,
+    "out_fired": 4096,
+    "points": 4096,
+    "out_fired_share": 1,
+    "silent_share": 0
+   },
+   "half": {
+    "champions": 16,
+    "silent_champions": 0,
+    "out_fired": 4096,
+    "points": 4096,
+    "out_fired_share": 1,
+    "silent_share": 0
+   },
+   "w15": {
+    "champions": 0,
+    "silent_champions": 0,
+    "out_fired": 0,
+    "points": 0,
+    "out_fired_share": null,
+    "silent_share": null
+   },
+   "w30": {
+    "champions": 0,
+    "silent_champions": 0,
+    "out_fired": 0,
+    "points": 0,
+    "out_fired_share": null,
+    "silent_share": null
+   },
+   "w45": {
+    "champions": 16,
+    "silent_champions": 15,
+    "out_fired": 136,
+    "points": 4096,
+    "out_fired_share": 0.033203125,
+    "silent_share": 0.9375
+   },
+   "w75": {
+    "champions": 16,
+    "silent_champions": 0,
+    "out_fired": 4096,
+    "points": 4096,
+    "out_fired_share": 1,
+    "silent_share": 0
+   },
+   "nw60": {
+    "champions": 16,
+    "silent_champions": 2,
+    "out_fired": 3519,
+    "points": 4096,
+    "out_fired_share": 0.859130859375,
+    "silent_share": 0.125
+   },
+   "xor": {
+    "champions": 16,
+    "silent_champions": 8,
+    "out_fired": 1798,
+    "points": 4096,
+    "out_fired_share": 0.43896484375,
+    "silent_share": 0.5
+   }
+  }
+ }
+}

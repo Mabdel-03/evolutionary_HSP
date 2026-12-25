@@ -1,0 +1,143 @@
+\section{Results}\label{sec:results}
+
+\begin{figure*}[tb]
+\centering
+\input{figures/fig-curves.tex}
+\caption{Learnability over ten thousand generations (log axis; generation $g$ drawn at $g+1$): the checkpoint re-measurement of every generation's champion, \numDraws{} fresh lifetimes on draws shared across rules, seed mean with the between-seed standard error as band. Dashed: majority answer; light gray: majority $+\numJumpMargin$\pp, the jump threshold; dotted: best half-plane. Ticks on the threshold: the jump generation of every jumped seed of the coloured rules.}
+\label{fig:curves}
+\end{figure*}
+
+\begin{figure*}[tb]
+\centering
+\input{figures/fig-ladder.tex}
+\caption{Jumped seeds on the target tasks: the cumulative count of seeds whose jump generation lies at or before the milestone, among the seeds above the threshold at the final two checkpoints. The frozen rule's count is the empirical false-discovery rate.}
+\label{fig:ladder}
+\end{figure*}
+
+\subsection{Do the unlearnable tasks become learnable?}
+
+\Cref{fig:curves,fig:ladder} give the answer task by task; \cref{tab:classes} lists the jump counts for every rule and task. On the noisy cone the answer is yes, for the rules with signed magnitudes and for no other. Under the source rule \numKEndCSixNwSixZero{} of \numKNCSixNwSixZero{} seeds have jumped by the end, \numKTwoZeroZeroCSixNwSixZero{} of them with a jump generation at or before 200 (\numKStatusTwoZeroZeroCSixNwSixZero{} seeds were above the threshold at checkpoints 180 and 199), and the cell's re-measured accuracy is \numCkEndCSixNwSixZero\% against a majority of \numGeomNwSixZeroMajority\% and a best half-plane of \numGeomNwSixZeroLine\%; the signed late-only twin \code{C7s} goes from \numKTwoZeroZeroCSevensNwSixZero{} to \numKEndCSevensNwSixZero{} of \numKNCSevensNwSixZero{} at \numCkEndCSevensNwSixZero\%. Read against the per-arm transfer level of the pre-launch control (\numTransferCSix\% for the clean-cone champions of \code{C6}), \numKEndTransferCSixNwSixZero{} and \numKEndTransferCSevensNwSixZero{} seeds are above it by the same margin. The jumped seeds settle at the level of the clean-cone champions that transfer, so the noisy cone was never a within-lifetime failure but a selection failure on 144 noisy fitness points, and time resolves it. The projected and gated rules do not move: \code{C6p}, \code{C7}, \code{C8}, \code{C10}, \code{C2} and \code{C0} end at the majority with no jumped seed (\numCkEndCSixpNwSixZero\% for \code{C6p}, \numCkEndCZeroNwSixZero\% for frozen). The oracle is the instructive exception: \numKStatusTwoZeroZeroCOneNwSixZero{} of its seeds are above the threshold at checkpoints 180 and 199, none has jumped by the end, and \numKTransientCOneNwSixZero{} of \numKNCOneNwSixZero{} are transient; gradient-evolved wiring finds the noisy cone and loses it again.
+
+Xor is not learned by any rule at any horizon. No seed of any rule holds the threshold at the final two checkpoints except \numKEndCOneXor{} oracle seed, yet the source rule crosses it transiently in \numKTransientCSixXor{} of \numKNCSixXor{} seeds and the oracle in \numKTransientCOneXor{}: lineages repeatedly find a circuit near 60\% and lose it within a few hundred generations, and many end with a silent output. What remains at the end is a small but consistent mean effect, \numFamCSixMinusCZeroXorMd\pp{} for \code{C6} over frozen (interval \numFamCSixMinusCZeroXorCi, Holm-adjusted exact $p$ \numFamCSixMinusCZeroXorHolm) and \numFamCSevensMinusCZeroXorMd\pp{} for \code{C7s} (interval \numFamCSevensMinusCZeroXorCi), which the transient circuits produce; both are rejected under Holm but sit below the pre-registered 3-point presence threshold, so xor is not learned at the mean level either, and it stays at chance for the projected rules (\numCkEndCSixpXor\% for \code{C6p}).
+
+The $45^\circ$ cone is not learned by any rule at any horizon. Every rule ends at the majority answer (\numCkEndCSixWFourFive\% for \code{C6} against a majority of \numGeomWFourFiveMajority\% and a best half-plane of \numGeomWFourFiveLine\%), no seed of any rule jumps, and only the oracle crosses the threshold transiently, in \numKTransientCOneWFourFive{} of \numKNCOneWFourFive{} seeds. The pre-launch control shows what the horizon cannot supply: the hand-wired cone detector trained by the oracle reaches \numConeWFourFiveCOneRandomFiveZero\% within a single 50-sample lifetime on cones of random orientation (\cref{tab:cone}), so the task is expressible and learnable once the wiring exists, but a population of twenty scored on 144 points does not assemble that wiring in \numGenerations{} generations under any rule, and the source rule degrades the detector it is handed (\numConeWFourFiveCSixIdealTrained\% after 50 samples from ideal magnitudes).
+
+On the four tasks that were already learned by generation 200 the horizon adds to what the signed rules had. The source rule ends at \numCkEndCSixHalf\% on the half-plane, \numCkEndCSixWSevenFive\% on the $75^\circ$ cone, \numCkEndCSixTeacher\% on the teacher and \numCkEndCSixWSixZero\% on the $60^\circ$ cone, with \numKEndCSixWSixZero{} of \numSeeds{} seeds jumped on the last against \numKTwoZeroZeroCSixWSixZero{} by generation 200, and its signed late-only twin matches it on every one (\cref{fig:forest}; \code{C6}$-$\code{C7s} \numForestCSixMinusCSevensHalfMd, \numForestCSixMinusCSevensWSevenFiveMd, \numForestCSixMinusCSevensTeacherMd{} and \numForestCSixMinusCSevensWSixZeroMd\pp). The gradient oracle, which starts highest, falls behind the source rule by the end on all four (\code{C1}$-$\code{C6} \numForestCOneMinusCSixHalfMd\pp{} on the half-plane, \numForestCOneMinusCSixTeacherMd\pp{} on the teacher). The projected and gated rules mostly stay where they were at generation 200; the few cells they add late, such as \code{C6p} with \numKEndCSixpTeacher{} of \numSeeds{} seeds on the teacher and \code{C8} with \numKEndCEightHalf{} on the half-plane, remain far below the signed rules (\numCkEndCSixpTeacher\% and \numCkEndCEightHalf\%). Hebbian coactivity and frozen weights learn none of the seven tasks at any horizon.
+
+\begin{table}[tb]
+\centering\scriptsize
+\input{generated/tab_classes_cols.tex}
+\caption{Jumped seeds by rule and task: seeds whose jump generation lies at or before 200 $\to$ jumped seeds at the end (of \numSeeds), and the class of the cell. The first three columns are the target tasks, classed under the pre-registered rule (LATE learned late, WIRE solved by wiring, no: not learned); on the four context tasks, which were learned by 200 in E1, L200 marks a rule with at least two seeds jumped by generation 200 and L200+ one whose accuracy still rose from generations 150 to 199 to the end window. A seed has jumped when its re-measured accuracy exceeds the majority answer by \numJumpMargin\pp{} at the final two checkpoints.}
+\label{tab:classes}
+\edef\classTabular{\noexpand\begin{tabular}{\classCols}}\classTabular
+\toprule
+\tabbody{generated/tab_classes_header.tex}
+\midrule
+\tabbody{generated/tab_classes.tex}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[tb]
+\centering
+\input{figures/fig-forest.tex}
+\caption{Ablation contrasts at the end window (last quarter of the run), paired by seed; bars: 95\% $t$ interval; filled: interval excludes zero and the effect is at least 3\pp.}
+\label{fig:forest}
+\end{figure*}
+
+\subsection{Is late learning carried by the one-firing branch?}
+
+The confirmatory family (\cref{tab:family}) answers the question the run was built for. Over frozen, both signed rules gain on the noisy cone: \code{C6} by \numFamCSixMinusCZeroNwSixZeroMd\pp{} (exact one-sided $p$ \numFamCSixMinusCZeroNwSixZeroP, Holm \numFamCSixMinusCZeroNwSixZeroHolm) and \code{C7s} by \numFamCSevensMinusCZeroNwSixZeroMd\pp{} (Holm \numFamCSevensMinusCZeroNwSixZeroHolm); the jump counts are \numFamCSixMinusCZeroNwSixZeroDisc{} and \numFamCSevensMinusCZeroNwSixZeroDisc{} discordant seeds in favour of the learning rule, pooled McNemar $p$ \numPooledCSixMinusCZeroP{} and \numPooledCSevensMinusCZeroP. The contrast that separates the hypotheses, \code{C6}$-$\code{C7s}, is \numFamCSixMinusCSevensNwSixZeroMd\pp{} on the noisy cone (interval \numFamCSixMinusCSevensNwSixZeroCi, $p$ \numFamCSixMinusCSevensNwSixZeroP) with \numFamCSixMinusCSevensNwSixZeroDisc{} discordant seeds, and \numFamCSixMinusCSevensXorMd\pp{} on xor ($p$ \numFamCSixMinusCSevensXorP): removing the one-firing branch from the source rule changes neither the level nor the number of lineages that discover the task, to within the interval (the 16-seed design detects a one-sided difference of about 4 points). Inside the projected pipeline the same ablation, \code{C6p}$-$\code{C7}, is \numFamCSixpMinusCSevenNwSixZeroMd\pp{} on the noisy cone and \numFamCSixpMinusCSevenXorMd\pp{} on xor, both indistinguishable from zero because neither rule learns.
+
+\begin{table}[tb]
+\centering\scriptsize
+\caption{The confirmatory family: paired end-window contrasts of the per-seed checkpoint accuracy (mean of the last five checkpoints), one-sided in the predicted direction, exact sign-flip $p$ and Holm-adjusted $p$ over the \numFamilyTests{} tests ($^{*}$: rejected at 5\%); present: the interval excludes zero and the effect is at least 3\pp{} (\numFamilyHolmNotPresent{} rejected contrasts fall below that threshold); jumps: discordant seeds, jumped under the first rule only / under the second only, with the exact one-sided McNemar $p$ in the predicted direction.}
+\label{tab:family}
+\resizebox{\textwidth}{!}{\begin{tabular}{llrrrrlrr}
+\toprule
+Task & Contrast & $\Delta$ (pp) & 95\% $t$ interval & $p$ & Holm $p$ & Present & Jumps & McNemar $p$ \\
+\midrule
+\tabbody{generated/tab_family.tex}
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure*}[tb]
+\centering
+\input{figures/fig-necessity.tex}
+\caption{Per-champion necessity. Every jumped seed's champion at the last checkpoint, retrained on the same \numDraws{} draws under its own rule (filled), with the one-firing credit zeroed (open) and with the two-firing credit zeroed (cross); \code{C6} green, \code{C7s} blue, \code{C6p} purple.}
+\label{fig:necessity}
+\end{figure*}
+
+The per-champion ablation (\cref{fig:necessity}, \cref{tab:necessity}) says the same thing at the level of individual circuits. For the \numNecCSixNwSixZeroN{} jumped \code{C6} seeds on the noisy cone, zeroing the one-firing credit changes the retrained accuracy by \numNecCSixNwSixZeroDOne\pp{} (interval \numNecCSixNwSixZeroDOneCi) averaged over the checkpoints after the jump, and zeroing the two-firing credit costs \numNecCSixNwSixZeroDTwo\pp{} (interval \numNecCSixNwSixZeroDTwoCi, sign test $p$ \numNecCSixNwSixZeroDTwoP, the smallest value \numNecCSixNwSixZeroN{} seeds can give; \numNecCSixNwSixZeroDTwoSustained\pp{} from the post-hoc onset); the \code{C7s} champions, which never had a one-firing branch, lose \numNecCSevensNwSixZeroDTwo\pp{} without the returning signal. The same holds on every task the signed rules learned: over the \numNecRangeCSixNTasks{} tasks with at least five jumped seeds, zeroing the one-firing credit of a \code{C6} champion changes its accuracy by \numNecRangeCSixDOne\pp{} and zeroing the two-firing credit costs \numNecRangeCSixDTwo\pp. Every discovered circuit under both rules carries the error, by the ablation and by the wiring: \numLvlCSixNwSixZeroOutdeg{} jumped \code{C6} champions have a synapse leaving the root in the end window, and at the above-threshold checkpoints after the jump \numLvlCSixNwSixZeroZeroOutdegCkpts{} champion measurements lack one. By the E1 magnitude share the jumped \code{C6} circuits are at \numLvlCSixNwSixZeroHfMass\%, inside the pre-registered $H_{\mathrm{alt}}$ band and at the level of the tasks learned by generation 200 in the E1 brief, not the Hebbian-dominated level the hypothesis predicted. The error-carrying share of receiver mass is \numLvlCSixNwSixZeroErrMass\% in the jumped seeds against \numLvlCSixNwSixZeroErrMassOther\% in the seeds that did not jump (\cref{tab:levels}): it sits on the boundary of the $H_{\mathrm{user}}$ band and does not separate the two groups, so it does not discriminate; the discriminating evidence is the ablation.
+
+\begin{table}[tb]
+\centering\scriptsize
+\caption{Per-champion necessity on jumped seeds: own-rule accuracy minus the accuracy with the one-firing credit zeroed ($\Delta_1$) and with the two-firing credit zeroed ($\Delta_2$), mean over the checkpoints after the registered jump with the 95\% $t$ interval and the binomial sign test $p$ over seeds; last column: $\Delta_2$ from the post-hoc onset. For \code{C7s} the own rule and the one-firing-zeroed retrain are the same computation, so $\Delta_1$ is zero by construction.}
+\label{tab:necessity}
+\begin{tabular}{llrlrlrr}
+\toprule
+Rule & Task & $n$ & $\Delta_1$ (pp) & $p$ & $\Delta_2$ (pp) & $p$ & $\Delta_2$ post hoc \\
+\midrule
+\tabbody{generated/tab_necessity.tex}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[tb]
+\centering\scriptsize
+\caption{Where the update lands in the jumped seeds of the three rules with a one-firing/two-firing split, end window: error-carrying share of receiver credit mass, E1 magnitude share, input-excluded per-neuron share, share of neurons that fire, share of measured samples in which the root injected, champions with a synapse leaving the root, the error-carrying share of the same rule's non-jumped seeds, and the pre-registered band.}
+\label{tab:levels}
+\resizebox{\textwidth}{!}{\begin{tabular}{llrrrrrrrrl}
+\toprule
+Rule & Task & $n$ & err.\ mass & mag.\ share & hetero (recv.) & fired & root inj.\ & root out & others err.\ & band \\
+\midrule
+\tabbody{generated/tab_levels.tex}
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection{Does the Hebbian/heterosynaptic split change over the horizon?}
+
+\begin{figure*}[tb]
+\centering
+\input{figures/fig-shares.tex}
+\caption{Where the update lands over the horizon (log axis; generation 0 drawn at 1). Solid: share of the champion's receiver credit mass on error-carrying receivers; dashed: the E1 magnitude share (two-firing share of all credit mass, inputs included); thin gray: share of neurons that fire under \code{C6}. Drawn for the four rules whose credit has the E1 one-firing/two-firing split (\code{C6}, \code{C6p}, \code{C1}, \code{C2}).}
+\label{fig:shares}
+\end{figure*}
+
+\begin{table}[tb]
+\centering\scriptsize
+\caption{The split in generations 150 to 199 $\to$ in the end window (\%, seed means). Per-neuron: the E1 readout, share of fired neurons whose second value differed from their first, inputs included. Magnitude: the E1 magnitude share on two-firing neurons. Error-carrying: share of the receiver credit mass on receivers whose last firing followed the root's injection. Frozen weights have no credit, so only the per-neuron share is defined; \code{C7s} has no one-firing credit, so its magnitude share is 100\% by construction.}
+\label{tab:shares}
+\begin{tabular}{lrrrrrr}
+\toprule
+ & \multicolumn{3}{c}{Per-neuron hetero share} & Magnitude & \multicolumn{2}{c}{Error-carrying mass} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-5}\cmidrule(lr){6-7}
+Task & \code{C6} & \code{C7s} & \code{C0} & \code{C6} & \code{C6} & \code{C7s} \\
+\midrule
+\tabbody{generated/tab_shares.tex}
+\bottomrule
+\end{tabular}
+\end{table}
+
+It does, and the two readings move in opposite directions (\cref{fig:shares,tab:shares}). The per-neuron share that the hypothesis was built on falls over the horizon under every rule and on every task, by \numShiftRangeHfNeuronCSixAll\pp{} for the source rule, and it falls just as far under frozen weights (\numShiftRangeHfNeuronCZeroAll\pp) and under \code{C7s} (\numShiftRangeHfNeuronCSevensAll\pp), which cannot make a Hebbian update at all. That drift is a property of the evolving wiring, not of the credit: circuits shed recurrent loops and fewer neurons fire twice, whatever the rule. The share of the update that actually carries the error moves the other way where, and only where, a task is learned: for the source rule it rises by \numShiftRangeErrShareMassCSixLearned\pp{} on the \numNLearnedCSix{} tasks it learns and by \numShiftRangeErrShareMassCSixNotLearned\pp{} on the two it does not, for \code{C7s} by \numShiftRangeErrShareMassCSevensLearned\pp{} on the tasks it learns, while the source rule's magnitude share stays above 90\% on every learned task (change \numShiftRangeHfMassCSixLearned\pp). So ten thousand generations make the champions look more Hebbian by the per-neuron count and more error-driven by where the credit goes.
+
+\subsection{Are the tasks that take longer to learn more Hebbian?}
+
+\begin{table}[tb]
+\centering\scriptsize
+\caption{Time to learn against the split, one row per task a signed rule learned, sorted by the source rule's median jump generation: jumped seeds, median registered jump generation, error-carrying share of the receiver mass and (for \code{C6}) the Hebbian share of the update magnitude, both over the jumped seeds in the end window.}
+\label{tab:time}
+\begin{tabular}{lrrrrrrr}
+\toprule
+ & \multicolumn{4}{c}{\code{C6}} & \multicolumn{3}{c}{\code{C7s}} \\
+\cmidrule(lr){2-5}\cmidrule(lr){6-8}
+Task & jumped & jump gen. & err.\ mass (\%) & Hebbian mass (\%) & jumped & jump gen. & err.\ mass (\%) \\
+\midrule
+\tabbody{generated/tab_time.tex}
+\bottomrule
+\end{tabular}
+\end{table}
+
+Taken at face value, yes, in the direction the hypothesis predicted and by a small amount (\cref{tab:time}). The source rule learns the half-plane, the $75^\circ$ cone and the teacher within a few generations of the founders and the two $60^\circ$ cones only after \numAcrossCSixWSixZeroJump{} and \numAcrossCSixNwSixZeroJump{} generations (median jump), and the slower two carry the least error-carrying credit (\numAcrossCSixWSixZeroErr\% and \numAcrossCSixNwSixZeroErr\% against \numAcrossCSixWSevenFiveErr\% to \numAcrossCSixHalfErr\%) and the most Hebbian magnitude (\numAcrossCSixWSixZeroHebbMass\% and \numAcrossCSixNwSixZeroHebbMass\% against \numAcrossCSixTeacherHebbMass\% to \numAcrossCSixWSevenFiveHebbMass\%); across the \numAcrossCSixNTasks{} tasks the rank correlation of jump generation with Hebbian magnitude is \numAcrossCSixRhoHebbMass{} (with five tasks only $|\rho|>\numAcrossCSixDetectable$ is detectable). Two controls say that this is the geometry of the $60^\circ$ cones rather than a Hebbian route. \code{C7s}, which has no Hebbian credit, shows the same ordering: it too learns the two $60^\circ$ cones last and carries its lowest error-carrying share there (rank correlation \numAcrossCSevensRhoErr{} against \numAcrossCSixRhoErr{} for \code{C6}). And on those same slow tasks the Hebbian credit the source rule does carry is not used: zeroing it changes the discovered champions' accuracy by \numNecCSixWSixZeroDOne\pp{} on the $60^\circ$ cone and \numNecCSixNwSixZeroDOne\pp{} on the noisy one, while zeroing the returning signal costs \numNecCSixWSixZeroDTwo\pp{} and \numNecCSixNwSixZeroDTwo\pp.

@@ -1,0 +1,24 @@
+{
+  "run_id": "20260915_e2_horizon_84a4877616415357",
+  "started": "2026-09-15T23:16:25.353Z",
+  "argv": [
+    "sweep/manifests/e2_horizon.json",
+    "--run-id",
+    "20260915_e2_horizon_84a4877616415357",
+    "--run-dir",
+    "/home/ec2-user/mahmoud_evo-sim/results/20260915_e2_horizon_84a4877616415357",
+    "--workers",
+    "3",
+    "--skip-tasks",
+    "w15,w30",
+    "--priority-tasks",
+    "xor,nw60,w45"
+  ],
+  "git": "6954e30b71ba017190a8ca05fa3a319ddce6ed27",
+  "gitDirty": false,
+  "node": "v22.22.1",
+  "execPath": "/usr/bin/node",
+  "codeHash": "884f4fc0451a03b0",
+  "jobs_to_run": 1008,
+  "jobs_skipped": 0
+}

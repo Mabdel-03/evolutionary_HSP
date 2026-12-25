@@ -283,3 +283,106 @@ evolves the most rule-general wiring. Meanwhile the developmental modules — co
 budgets, pruning, takeover, critical periods — are flat on fixed masks and mildly
 *negative* under co-evolution at spec defaults: the outer loop already does the
 structural search, which is §8's α-protection lesson wearing a new coat.
+
+## 12. Dale's law (added 2026-08-27)
+
+Chapter 11's headline is a sign-constraint result: the legacy rule's freedom to drive a
+magnitude through zero — an untracked sign flip against the mask — is worth +13.3pp under
+co-evolution. Dale's law is the biological constraint that forbids exactly that, so the
+obvious next question is what it costs. Spec §59 asks it.
+
+**Dale's law has two halves here, and they come apart.** A neuron is excitatory or
+inhibitory and its whole fan-out carries that type. Because the sender is the *column* of
+`M`, that means **structural Dale**: every column sign-uniform. The second half is
+**plastic Dale**: no synapse's effective coefficient `M·W` may change sign within a
+lifetime — which is precisely what the `W≥0` floor already enforces for every pipeline
+rule and what the verbatim legacy rule violates. Crossing the two gives a clean 2×2, and
+only one of its cells is actually Dale's law.
+
+**Structural Dale is nearly free; the flip is the whole lever.**
+
+| | genome signs free | genome Dale |
+|---|---|---|
+| `W` signed (flips allowed) | 73.7% | 72.1% |
+| `W ≥ 0` (no flips) | 60.3% | 62.1% |
+
+Column-uniformity costs 1.6pp when flips are allowed and is very slightly *positive*
+without them. The pre-registered prediction was that the flip would become *more* valuable
+under Dale, since it would be the only remaining route to sign flexibility; the
+interaction came out at −3.35pp, so that is not what happens. Restricting a whole neuron's
+fan-out to one sign turns out to be a mild constraint. Being unable to change a synapse's
+sign during a lifetime is the expensive one.
+
+**Weight space is what a Dale-legal rule can still choose.** In magnitude space the
+credit `η·l_i·x_j` is Hebbian on `|A|`, and therefore *anti-Hebbian in effect* on an
+inhibitory synapse. Under free signs evolution picked that regime per synapse; under Dale
+it must pick per neuron, for an entire fan-out at once. Applying the same rule to the
+effective coefficient instead (multiply credit by `M`, which Oja and BCM already offer as
+an option) is the Dale-legal release valve — the spec had warned this defines a different
+signed-weight rule, which is exactly why it is a separate arm. It is the best local rule
+under Dale: +7.9pp over frozen against +2.4pp for its magnitude-space twin.
+
+Two honest caveats. First, measured against the *pipeline baseline* that gap is +5.5pp
+with the confidence interval clear of zero, but that baseline runs at the learning rate
+the Mode I screen chose, and Mode I is a floor-effect regime whose choices need not be
+good ones under evolution — chapter 11's own lesson. Against the same formula at the
+canonical `η = 0.05` the gap is +2.45pp and not significant at 16 runs. `frozen` is the
+anchor no tuning decision can move, so the results page prints that column beside it.
+
+Second, "helps under Dale" only means something if it helps *more* under Dale than
+without it, so a separate run crossed weight space with the genome constraint at
+identical `η` for two rule families:
+
+| effect of effective space | C6 first-last | C10 error-gated |
+|---|---|---|
+| genome signs free | +0.92pp | +0.65pp |
+| genome Dale | +2.45pp | +2.40pp |
+| interaction | +1.53pp | +1.76pp |
+
+Both families agree in sign, and effective space is worth roughly three times as much
+under Dale as without it — but no cell's interval clears zero at 16 runs. The direction is
+consistent and the magnitude is not established. Sixteen evolutionary runs can show which
+way a thing points; they cannot size it.
+
+**The mechanism is the teaching synapse.** Whether a rule lets evolution build the
+instructive edge `OUT←ROOT` at all tracks accuracy almost monotonically. Under Dale with
+`W≥0`, the magnitude-space baseline evolves it in 13% of runs; the two effective-space
+rules evolve it in 69% and 75%, and of those, 91% and 100% make it inhibitory — which
+under Dale commits the ROOT *neuron* to being inhibitory, and with it everything else the
+root sends. Under free signs the legacy rule builds the teacher in 94% of runs but leaves
+only 27% of them inhibitory, because `W` can cross zero and the genome's sign hardly
+matters. That is the whole story in one column: a magnitude-space rule under Dale mostly
+cannot build a teacher, and an effective-space rule can.
+
+**Softening the floor makes things worse.** Under Dale the `W≥0` projection is not
+optional, so how the barrier is implemented becomes a real question, and the obvious guess
+is that a hard absorb at zero kills synapses that might have recovered. Raising the
+barrier to a small positive value instead costs **3.1 to 5.6pp** across all three rules
+tried, most of it with the interval clear of zero. The champions it produces are *sparser*,
+not denser, and — the number that keeps recurring — far less likely to contain the
+instructive edge at all: 69% of champions build `OUT←ROOT` under a hard floor against
+13–31% under a soft one. Why a soft floor should cost evolution the teacher is not
+explained by anything measured here. It is a clean negative result and an open question.
+
+**One null worth reporting, because it is really a design lesson.** A cortical E/I ratio
+of 4:1 was run as its own condition. It does not survive: champions initialised at 80%
+excitatory end at 44–54% excitatory *in every arm*, including `frozen`, which does no
+learning at all. The reason is the mutation operator — under Dale a sign flip flips a
+whole neuron chosen uniformly, so it is symmetric, its stationary distribution is 50/50,
+and 200 generations is more than enough to relax there. So an `excitatory_fraction` arm
+tests a **founder effect, not a sustained ratio**, and this design simply cannot ask
+whether a 4:1 ratio helps. Asking it would need a ratio-preserving operator — a type
+*swap* between one excitatory and one inhibitory neuron instead of a free flip. That is
+recorded in the spec as a limitation rather than dressed up as a ratio result.
+
+**What it took to be allowed to claim any of this.** Dale's law had been implemented in
+the simulator since the beginning and certified by 360 of the replay suite's 1,080 stored
+lifetimes — but the sweep never used it. `sweep/modes.mjs` hard-coded `dale: false` and
+passed a null type vector, so a manifest asking for `dales_law: true` was validated and
+then silently ignored. Turning it on came with an enforcement gate that runs before any
+accuracy number is read: every genome column sign-uniform at every generation, no pipeline
+arm ever leaving a negative magnitude, free-sign arms *actually* containing mixed columns
+so the contrast is not vacuous, and the legacy arm still visibly violating so the
+comparison keeps its teeth. The two free-sign arms inside the Dale run also carry arm
+objects byte-identical to the published manifest's, so their config hashes match and their
+champions must come back bit-for-bit — which they did.

@@ -1,0 +1,12 @@
+{
+  "run_id": "20260827_dale_ei80_4bb35a438e9becae",
+  "git": "e63281b9544a6b4558139c4fbb9fdc36acb31d4b",
+  "gitDirty": true,
+  "node": "v22.22.1",
+  "started": "2026-08-27T06:20:45.562Z",
+  "argv": [
+    "sweep/manifests/dale_ei80.json",
+    "--workers",
+    "3"
+  ]
+}

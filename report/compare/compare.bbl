@@ -1,0 +1,56 @@
+\begin{thebibliography}{7}
+\providecommand{\natexlab}[1]{#1}
+\providecommand{\url}[1]{\texttt{#1}}
+\expandafter\ifx\csname urlstyle\endcsname\relax
+  \providecommand{\doi}[1]{doi: #1}\else
+  \providecommand{\doi}{doi: \begingroup \urlstyle{rm}\Url}\fi
+
+\bibitem[Ziyin et~al.(2025)Ziyin, Chuang, and Poggio]{ziyin2025heterosynaptic}
+Liu Ziyin, Isaac Chuang, and Tomaso Poggio.
+\newblock Heterosynaptic circuits are universal gradient machines.
+\newblock arXiv:2505.02248, 2025.
+\newblock URL \url{https://arxiv.org/abs/2505.02248}.
+
+\bibitem[Wu et~al.(2018)Wu, Ren, Liao, and Grosse]{wu2018shorthorizon}
+Yuhuai Wu, Mengye Ren, Renjie Liao, and Roger Grosse.
+\newblock Understanding short-horizon bias in stochastic meta-optimization.
+\newblock In \emph{International Conference on Learning Representations}, 2018.
+
+\bibitem[Confavreux et~al.(2020)Confavreux, Zenke, Agnes, Lillicrap, and
+  Vogels]{confavreux2020metalearning}
+Basile Confavreux, Friedemann Zenke, Everton~J. Agnes, Timothy Lillicrap, and
+  Tim~P. Vogels.
+\newblock A meta-learning approach to (re)discover plasticity rules that carve
+  a desired function into a neural network.
+\newblock In \emph{Advances in Neural Information Processing Systems},
+  volume~33, 2020.
+
+\bibitem[Lillicrap et~al.(2016)Lillicrap, Cownden, Tweed, and
+  Akerman]{lillicrap2016feedback}
+Timothy~P. Lillicrap, Daniel Cownden, Douglas~B. Tweed, and Colin~J. Akerman.
+\newblock Random synaptic feedback weights support error backpropagation for
+  deep learning.
+\newblock \emph{Nature Communications}, 7:\penalty0 13276, 2016.
+
+\bibitem[Lillicrap et~al.(2020)Lillicrap, Santoro, Marris, Akerman, and
+  Hinton]{lillicrap2020backprop}
+Timothy~P. Lillicrap, Adam Santoro, Luke Marris, Colin~J. Akerman, and Geoffrey
+  Hinton.
+\newblock Backpropagation and the brain.
+\newblock \emph{Nature Reviews Neuroscience}, 21:\penalty0 335--346, 2020.
+
+\bibitem[Marder and Goaillard(2006)]{marder2006variability}
+Eve Marder and Jean-Marc Goaillard.
+\newblock Variability, compensation and homeostasis in neuron and network
+  function.
+\newblock \emph{Nature Reviews Neuroscience}, 7:\penalty0 563--574, 2006.
+
+\bibitem[Payeur et~al.(2021)Payeur, Guerguiev, Zenke, Richards, and
+  Naud]{payeur2021burst}
+Alexandre Payeur, Jordan Guerguiev, Friedemann Zenke, Blake~A. Richards, and
+  Richard Naud.
+\newblock Burst-dependent synaptic plasticity can coordinate learning in
+  hierarchical circuits.
+\newblock \emph{Nature Neuroscience}, 24:\penalty0 1010--1019, 2021.
+
+\end{thebibliography}

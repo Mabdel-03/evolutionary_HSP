@@ -1,0 +1,38 @@
+% Figure 4: heterosynaptic share over the horizon (log axis). Solid: per-neuron share (the
+% E1 readout; fired neurons whose second value differed from their first). Dashed: share of
+% the receiver credit mass on error-carrying receivers (last firing after the root's
+% injection; inputs and root excluded). Dotted vertical line: generation 200.
+\begin{tikzpicture}
+\def\spanel#1#2#3{%
+  \nextgroupplot[title={#2},#3]
+  \horizonline{0}{100}
+  \pgfplotsinvokeforeach{C7,C8,C10,C2}{%
+    \addplot[black!35,line width=0.45pt,forget plot] table[x=x,y=##1hfn] {generated/traj_#1.dat};}
+  \pgfplotsinvokeforeach{C6,C7s,C6p,C1,C0}{%
+    \addplot[s##1,forget plot] table[x=x,y=##1hfn] {generated/traj_#1.dat};}
+  \pgfplotsinvokeforeach{C6,C7s,C6p,C1}{%
+    \addplot[s##1,densely dashed,line width=0.7pt,forget plot] table[x=x,y=##1err] {generated/traj_#1.dat};}}
+\begin{groupplot}[group style={group size=4 by 2,horizontal sep=0.35cm,vertical sep=0.7cm,
+    xlabels at=edge bottom,ylabels at=edge left,xticklabels at=edge bottom,yticklabels at=edge left},
+  logpanel,ymin=0,ymax=100,ytick={0,25,50,75,100},unbounded coords=jump,
+  xlabel={generation},ylabel={share (\%)}]
+\spanel{half}{half-plane}{legend to name=legS,legend columns=4,
+  legend style={font=\scriptsize,draw=none,/tikz/every even column/.append style={column sep=0.3cm}},
+  execute at end axis={%
+    \addlegendimage{sC6}\addlegendentry{\code{C6} source, signed}
+    \addlegendimage{sC7s}\addlegendentry{\code{C7s} late-only, signed}
+    \addlegendimage{sC6p}\addlegendentry{\code{C6p} pipeline}
+    \addlegendimage{sC1}\addlegendentry{\code{C1} oracle}
+    \addlegendimage{sC0}\addlegendentry{\code{C0} frozen}
+    \addlegendimage{black!35,line width=0.45pt}\addlegendentry{\code{C7}/\code{C8}/\code{C10}/\code{C2}}
+    \addlegendimage{black,thick}\addlegendentry{solid: per-neuron hetero share}
+    \addlegendimage{black,densely dashed,line width=0.7pt}\addlegendentry{dashed: error-carrying share}}}
+\spanel{w75}{wedge $75^\circ$}{}
+\spanel{teacher}{teacher}{}
+\spanel{w60}{wedge $60^\circ$}{}
+\spanel{nw60}{wedge $60^\circ$, noisy}{}
+\spanel{w45}{wedge $45^\circ$}{}
+\spanel{xor}{xor}{}
+\end{groupplot}
+\path (group c1r2.south west) -- (group c1r2.south west -| group c4r1.south east) node[midway,below=0.75cm] {\pgfplotslegendfromname{legS}};
+\end{tikzpicture}

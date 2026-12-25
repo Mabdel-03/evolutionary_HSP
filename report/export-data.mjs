@@ -20,9 +20,14 @@ const RECOMPUTE = process.argv.includes("--recompute-paired");
 const RUN_KINDS = { stage0: "stage0_sanity", screen: "stage1_screen", confirm: "stage1_confirm",
   mode2: "stage1_mode2", devarms1: "sweep11_devarms", devarms2: "sweep11_devarms_mode2",
   transfer: "mode3_transfer", factorial: "stage2_factorial", composites: "composites",
-  diag36: "diagnostics36" };
+  diag36: "diagnostics36",
+  /* spec §59, the Dale's law sweep */
+  daleSanity: "dale_sanity", daleScreen: "dale_screen", daleConfirm: "dale_confirm",
+  daleMode2: "dale_mode2", daleP2: "dale_p2", daleEI: "dale_ei80", daleFloor: "dale_floor" };
+/* The date prefix is part of a run id but not part of its identity; matching it exactly
+ * would make every later experiment invisible to the exporter rather than an error. */
 function findRun(name) {
-  const hits = readdirSync(join(REPO, "results")).filter((d) => new RegExp(`^20260823_${name}_[0-9a-f]{16}$`).test(d));
+  const hits = readdirSync(join(REPO, "results")).filter((d) => new RegExp(`^[0-9]{8}_${name}_[0-9a-f]{16}$`).test(d));
   if (hits.length !== 1) throw new Error(`expected exactly one run for ${name}, found ${hits.length}`);
   return join(REPO, "results", hits[0]);
 }
@@ -60,6 +65,25 @@ const CODE = Object.fromEntries(RULES.map((r) => [r[0], r[1]]));
 const NAME = Object.fromEntries(RULES.map((r) => [r[0], r[2]]));
 const FAMILY = Object.fromEntries(RULES.map((r) => [r[0], r[3]]));
 const BASE = "hsp_first_last_projected";
+
+/* Dale arms (spec §59). Held apart from RULES/ORDER so that adding them cannot perturb a
+ * single existing table or macro; the Dale block below is purely additive. */
+const DALE_RULES = [
+  ["hsp_first_last_effective", "C6e", "First-last HSP, effective space", "source variant"],
+  ["hsp_error_gated_effective", "C10e", "Error-gated HSP, effective space", "proposed"],
+  ["hsp_dale_typed", "C11", "Type-conditioned HSP", "proposed"],
+  ["inhibitory_homeostatic", "C12", "Inhibitory homeostatic", "canonical"],
+];
+const DCODE = { ...CODE, ...Object.fromEntries(DALE_RULES.map((r) => [r[0], r[1]])) };
+const DNAME = { ...NAME, ...Object.fromEntries(DALE_RULES.map((r) => [r[0], r[2]])) };
+/* an arm id is `<ruleId>` or `<ruleId>__dale[...]`; the code carries a Dale superscript */
+function daleCode(armId) {
+  const m = /^(.*?)__dale(.*)$/.exec(armId);
+  const sup = "$^{\\mathrm{D}}$";
+  if (!m) return `\\code{${DCODE[armId] ?? armId}}`;
+  const variant = m[2] ? `\\,${texId(m[2].replace(/^_/, ""))}` : "";
+  return `\\code{${DCODE[m[1]] ?? m[1]}}${sup}${variant}`;
+}
 
 /* ── formatting ────────────────────────────────────────────────────────────── */
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
@@ -231,6 +255,174 @@ let mode2Acc = {};
   writeDat("fig_decomposition.dat", ["arm", "modeI", "modeII"], decomp.map((a) => [CODE[a], confirmAcc[a] * 100, S.arms[a].final_acc * 100]));
 }
 
+/* ── Dale's law (spec §59) ─────────────────────────────────────────────────── */
+{
+  const S = R.daleMode2.summary.mode2, m = R.daleMode2.manifest;
+  const A = S.arms;
+  defNumber("dale.seeds", m.sweep.seeds); defNumber("dale.gens", m.sweep.generations);
+  defNumber("dale.runsPerArm", A["frozen__dale"].n_runs);
+  defNumber("dale.rows", R.daleMode2.summary.n_rows);
+  defNumber("dale.armCount", m.sweep.arms.length);
+
+  /* The published free-sign cells are re-run inside this manifest with arm objects byte
+   * identical to stage1_mode2's, so they must come back unchanged. That is what makes the
+   * Dale run a provenance check on the wiring rather than an unrelated experiment. */
+  assert(Math.abs(A.hsp_first_last.final_acc - mode2Acc.hsp_first_last) < 1e-12,
+    "C6 reproduces the published Mode II cell inside the Dale run");
+  assert(Math.abs(A.hsp_first_last_legacy_projected.final_acc
+    - mode2Acc.hsp_first_last_legacy_projected) < 1e-12,
+    "C6f reproduces the published Mode II cell inside the Dale run");
+
+  /* the 2x2: genome constraint x within-lifetime constraint, at fixed eta/gamma */
+  const C = { GzWs: A.hsp_first_last.final_acc, GzWp: A.hsp_first_last_legacy_projected.final_acc,
+    GdWs: A.hsp_first_last__dale.final_acc, GdWp: A.hsp_first_last_legacy_projected__dale.final_acc };
+  for (const [k, v] of Object.entries(C)) defNumber(`dale.cell.${k}`, pct1(v));
+  defNumber("dale.costSigned", pp2(C.GdWs - C.GzWs));
+  defNumber("dale.costFloored", pp2(C.GdWp - C.GzWp));
+  defNumber("dale.flipFree", pp2(C.GzWs - C.GzWp));
+  defNumber("dale.flipDale", pp2(C.GdWs - C.GdWp));
+  defNumber("dale.interaction", pp2((C.GdWs - C.GdWp) - (C.GzWs - C.GzWp)));
+  const pDaleSigned = S.paired.hsp_first_last?.hsp_first_last__dale;
+  if (pDaleSigned) defNumber("dale.costSignedCi", ci2(pDaleSigned.ci));
+  /* only the Dale arm is a declared baseline in this run, so the floored contrast is read
+   * in the reverse direction and negated: the pairing is the same, the sign is not. */
+  const rev = S.paired.hsp_first_last_legacy_projected__dale?.hsp_first_last_legacy_projected;
+  if (rev) defNumber("dale.costFlooredCi", ci2({ lo: -rev.ci.hi, hi: -rev.ci.lo }));
+
+  /* league table, ranked and paired against the config-free frozen anchor: the pipeline
+   * baseline runs at whatever the Mode I screen selected, and that choice is not neutral */
+  const FRZ = "frozen__dale", PF = S.paired[FRZ] ?? {};
+  const ids = Object.keys(A).sort((a, b) => A[b].final_acc - A[a].final_acc);
+  const trows = [], frows = [];
+  ids.forEach((id, i) => {
+    const x = A[id], p = PF[id], d = x.dale ?? {};
+    const key = (DCODE[id.replace(/__dale.*$/, "")] ?? id) +
+      (/__dale/.test(id) ? "D" + (/__dale_(\w+)$/.exec(id)?.[1] ?? "") : "F");
+    defNumber(`dale.acc.${key}`, pct1(x.final_acc));
+    if (p) { defNumber(`dale.vsfrozen.${key}`, pp2(p.md)); defNumber(`dale.ci.${key}`, ci2(p.ci)); }
+    defNumber(`dale.teacher.${key}`, pct0(d.fb_present_frac));
+    trows.push(`${daleCode(id)} & ${DNAME[id.replace(/__dale.*$/, "")] ?? id} & ${d.enabled ? "yes" : "no"} & ` +
+      `${pct1(x.final_acc)} & ` + (p ? `${pp2(p.md)} & ${ci2(p.ci)} & ${p.ci.lo > 0 ? "yes" : "no"}` : "anchor & & ") +
+      ` & ${pct0(d.fb_present_frac)} & ` +
+      `${d.inhibitory_root_frac != null ? pct0(d.inhibitory_root_frac) : NA} \\\\`);
+    frows.push([ids.length - i, x.final_acc * 100, p ? p.md * 100 : 0, p ? p.ci.lo * 100 : 0,
+      p ? p.ci.hi * 100 : 0, (d.fb_present_frac ?? 0) * 100, p && p.ci.lo > 0 ? 1 : 0, daleCode(id)]);
+  });
+  writeTex("tab_dale.tex", trows);
+  writeDat("fig_dale_final.dat", ["idx", "acc", "delta", "lo", "hi", "teacher", "sig", "label"], frows);
+
+  /* champion-error trajectories for the arms the narrative names */
+  /* five arms, not thirteen: per-generation champion error is a single fresh-task measure
+   * and the panel is unreadable past a handful of series */
+  const TRAJ = ["hsp_first_last", "hsp_first_last__dale", "hsp_first_last_effective__dale",
+    BASE + "__dale", "frozen__dale"];
+  const gens = A[FRZ].trajectory.map((t) => t.gen);
+  writeDat("fig_dale_traj.dat", ["gen", ...TRAJ.map((a, i) => `e${i}`)],
+    gens.map((g, i) => [g, ...TRAJ.map((a) => A[a].trajectory[i].err * 100)]));
+  writeTex("fig_dale_traj_labels.tex",
+    [`\\newcommand{\\daleTrajLabels}{${TRAJ.map(daleCode).join(",")}}`,
+      `\\newcommand{\\daleTrajCount}{${TRAJ.length}}`]);
+
+  /* the teaching-synapse contrast the narrative leans on */
+  defNumber("dale.teacherBase", pct0(A[BASE + "__dale"].dale.fb_present_frac));
+  defNumber("dale.teacherEff", pct0(A.hsp_first_last_effective__dale.dale.fb_present_frac));
+  defNumber("dale.teacherEffGated", pct0(A.hsp_error_gated_effective__dale.dale.fb_present_frac));
+  const inhShare = (id) => { const d = A[id].dale; return d.fb_present_frac > 0
+    ? d.inhibitory_fb_frac / d.fb_present_frac : null; };
+  defNumber("dale.teacherInhEff", pct0(inhShare("hsp_first_last_effective__dale")));
+  defNumber("dale.teacherInhEffGated", pct0(inhShare("hsp_error_gated_effective__dale")));
+  defNumber("dale.teacherFreeLegacy", pct0(A.hsp_first_last.dale.fb_present_frac));
+  defNumber("dale.teacherInhFreeLegacy", pct0(inhShare("hsp_first_last")));
+  defNumber("dale.rootInhEff", pct0(A.hsp_first_last_effective__dale.dale.inhibitory_root_frac));
+  defNumber("dale.rootInhEffGated", pct0(A.hsp_error_gated_effective__dale.dale.inhibitory_root_frac));
+}
+
+/* ── Dale: the weight-space control (P2) ───────────────────────────────────── */
+{
+  const S = R.daleP2.summary.mode2, A = S.arms;
+  defNumber("daleP.rows", R.daleP2.summary.n_rows);
+  /* the free-sign arms here use the published tuned configs, so they must reproduce them */
+  assert(Math.abs(A[BASE].final_acc - mode2Acc[BASE]) < 1e-12, "C6p reproduces inside the P2 run");
+  assert(Math.abs(A.hsp_error_gated.final_acc - mode2Acc.hsp_error_gated) < 1e-12,
+    "C10 reproduces inside the P2 run");
+  const FAM = [[BASE, "hsp_first_last_effective", "CSix"], ["hsp_error_gated", "hsp_error_gated_effective", "CTen"]];
+  const rows = [];
+  for (const [mag, eff, tag] of FAM) {
+    const free = S.paired[mag]?.[eff], dale = S.paired[mag + "__dale"]?.[eff + "__dale"];
+    defNumber(`daleP.free.${tag}`, pp2(free.md)); defNumber(`daleP.freeCi.${tag}`, ci2(free.ci));
+    defNumber(`daleP.dale.${tag}`, pp2(dale.md)); defNumber(`daleP.daleCi.${tag}`, ci2(dale.ci));
+    defNumber(`daleP.inter.${tag}`, pp2(dale.md - free.md));
+    for (const [lbl, suf] of [["free", ""], ["dale", "__dale"]]) {
+      defNumber(`daleP.acc.${tag}.${lbl}.mag`, pct1(A[mag + suf].final_acc));
+      defNumber(`daleP.acc.${tag}.${lbl}.eff`, pct1(A[eff + suf].final_acc));
+    }
+    rows.push(`${DCODE[mag]} vs ${DCODE[eff]} & ${pct1(A[mag].final_acc)} & ${pct1(A[eff].final_acc)} & ` +
+      `${pp2(free.md)} & ${ci2(free.ci)} & ${pct1(A[mag + "__dale"].final_acc)} & ` +
+      `${pct1(A[eff + "__dale"].final_acc)} & ${pp2(dale.md)} & ${ci2(dale.ci)} & ${pp2(dale.md - free.md)} \\\\`);
+  }
+  writeTex("tab_dale_p2.tex", rows);
+}
+
+/* ── Dale: floor modes and the E/I ratio ───────────────────────────────────── */
+{
+  const F = R.daleFloor.summary.mode2, E = R.daleEI.summary.mode2;
+  const rows = [];
+  let worst = 0;
+  for (const b of [BASE + "__dale", "hsp_error_gated__dale", "hsp_first_last_effective__dale"]) {
+    const P = F.paired[b] ?? {};
+    const cells = ["_sf3", "_sf2"].map((suf) => {
+      const p = P[b + suf];
+      if (p && p.md < worst) worst = p.md;
+      return p ? `${pct1(F.arms[b + suf].final_acc)} (${pp2(p.md)}, ${ci2(p.ci)})` : NA;
+    });
+    rows.push(`${daleCode(b)} & ${pct1(F.arms[b].final_acc)} & ${cells[0]} & ${cells[1]} \\\\`);
+  }
+  writeTex("tab_dale_floor.tex", rows);
+  defNumber("daleFloor.worst", pp2(worst));
+  const softIds = Object.keys(F.arms).filter((i) => /_sf[23]$/.test(i));
+  const hardIds = Object.keys(F.arms).filter((i) => !/_sf[23]$/.test(i));
+  defNumber("daleFloor.teacherHard", pct0(mean(hardIds.map((i) => F.arms[i].dale.fb_present_frac))));
+  defNumber("daleFloor.teacherSoft", pct0(mean(softIds.map((i) => F.arms[i].dale.fb_present_frac))));
+  defNumber("daleFloor.best", pp2(Math.max(...softIds.map((i) => {
+    const b = i.replace(/_sf[23]$/, ""); return (F.paired[b]?.[i]?.md) ?? 0; }))));
+
+  /* the E/I ratio, which the design turns out not to be able to hold */
+  const e80 = Object.keys(E.arms).filter((i) => i.endsWith("_e80"));
+  defNumber("daleEI.init", pct0(0.8));
+  defNumber("daleEI.evolvedMin", pct0(Math.min(...e80.map((i) => E.arms[i].dale.exc_frac_neurons))));
+  defNumber("daleEI.evolvedMax", pct0(Math.max(...e80.map((i) => E.arms[i].dale.exc_frac_neurons))));
+  defNumber("daleEI.frozen", pct0(E.arms.frozen__dale_e80.dale.exc_frac_neurons));
+  defNumber("daleEI.deltaLegacy", pp2(E.arms.hsp_first_last__dale_e80.final_acc
+    - E.arms.hsp_first_last__dale.final_acc));
+  defNumber("daleEI.deltaEff", pp2(E.arms.hsp_first_last_effective__dale_e80.final_acc
+    - E.arms.hsp_first_last_effective__dale.final_acc));
+  const rowsEI = e80.map((i) => { const b = i.replace(/_e80$/, "");
+    return `${daleCode(b)} & ${pct1(E.arms[b].final_acc)} & ${pct1(E.arms[i].final_acc)} & ` +
+      `${pp2(E.arms[i].final_acc - E.arms[b].final_acc)} & ${pct0(E.arms[b].dale.exc_frac_neurons)} & ` +
+      `${pct0(E.arms[i].dale.exc_frac_neurons)} \\\\`; });
+  writeTex("tab_dale_ei.tex", rowsEI);
+}
+
+/* ── Dale: Mode I confirmation ─────────────────────────────────────────────── */
+{
+  const S = R.daleConfirm.summary, m = R.daleConfirm.manifest;
+  defNumber("daleModeI.seeds", m.sweep.seeds);
+  defNumber("daleModeI.lifetimes", S.n_rows);
+  defNumber("daleModeI.screenArms", R.daleScreen.manifest.sweep.arms.length);
+  defNumber("daleModeI.screenLifetimes", R.daleScreen.summary.n_rows);
+  const P = S.paired[BASE] ?? {};
+  const CONTROLS = new Set(["frozen", "oracle_gradient", "hsp_first_last",
+    "hsp_first_last_legacy_projected", "hsp_first_last_reserved_injection", BASE]);
+  const cand = Object.entries(P).filter(([id]) => !CONTROLS.has(id))
+    .sort(([, a], [, b]) => b.md - a.md);
+  defNumber("daleModeI.bestArm", DCODE[cand[0][0]] ?? cand[0][0]);
+  defNumber("daleModeI.bestDelta", pp2(cand[0][1].md));
+  defNumber("daleModeI.bestCi", ci2(cand[0][1].ci));
+  defNumber("daleModeI.clearing", cand.filter(([, p]) => p.ci.lo > 0).length);
+  defNumber("daleModeI.oracle", pct1(S.arms.oracle_gradient.final_acc));
+  defNumber("daleModeI.frozen", pct1(S.arms.frozen.final_acc));
+}
+
 /* ── dev arms + composites (verified paired literals) ──────────────────────── */
 const VERIFIED = {
   // computed at the confirm / stage1_mode2 stream contexts; see commits 7f73a8a, 4b54eb5, fede90a
@@ -359,10 +551,22 @@ const VERIFIED = {
     hsp_first_last_reserved_injection: "control", hsp_late_only: "proposed", hsp_late_minus_early: "proposed", hsp_error_gated: "proposed" };
   const extra = (r) => Object.entries(r).filter(([k]) => !["id", "eta", "gamma"].includes(k)).map(([k, v]) => `${texId(k)}=${v}`).join(", ") || NA;
   writeTex("tab_rules.tex", ORDER.map((a) => `\\code{${CODE[a]}} & \\texttt{${texId(a)}} & ${NAME[a]} & ${STATUS[a]} & ${cfg[a].eta} & ${cfg[a].gamma} & ${extra(cfg[a])} \\\\`));
+  /* the Dale rules get their own table: their configs come from the Dale screen, and mixing
+   * them into tab_rules would silently change a published table */
+  const dcfg = Object.fromEntries(R.daleConfirm.manifest.sweep.arms.map((a) => [a.rule.id, a.rule]));
+  const DSTATUS = { hsp_first_last_effective: "source variant", hsp_error_gated_effective: "proposed",
+    hsp_dale_typed: "proposed", inhibitory_homeostatic: "canonical" };
+  writeTex("tab_dale_rules.tex", DALE_RULES.map(([a]) =>
+    `\\code{${DCODE[a]}} & \\texttt{${texId(a)}} & ${DNAME[a]} & ${DSTATUS[a]} & ${dcfg[a].eta} & ` +
+    `${dcfg[a].gamma} & ${extra(dcfg[a])} \\\\`));
   const kinds = [["stage0", "Stage 0 sanity", "Mode I"], ["screen", "Stage 1 screen", "Mode I"], ["confirm", "Stage 1 confirm", "Mode I"],
     ["mode2", "Stage 1 co-evolution", "Mode II"], ["devarms1", "Developmental arms", "Mode I"], ["devarms2", "Developmental arms", "Mode II"],
     ["transfer", "Cross-rule transfer", "Mode III"], ["factorial", "Stage 2 factorial", "Mode II"], ["composites", "Composites", "Mode II"],
-    ["diag36", "Developmental diagnostics", "Mode I"]];
+    ["diag36", "Developmental diagnostics", "Mode I"],
+    ["daleSanity", "Dale enforcement gate", "Mode I"], ["daleScreen", "Dale tuning screen", "Mode I"],
+    ["daleConfirm", "Dale confirmation", "Mode I"], ["daleMode2", "Dale co-evolution", "Mode II"],
+    ["daleP2", "Dale weight-space control", "Mode II"], ["daleEI", "Dale E/I ratio", "Mode II"],
+    ["daleFloor", "Dale floor modes", "Mode II"]];
   const verdict = (k) => { const g = R[k].gate; if (!g) return NA; const mm = g.match(/Verdict: \*\*(\w+)\*\*/); return mm ? mm[1] : "report"; };
   writeTex("tab_provenance.tex", kinds.map(([k, label, mode]) => { const r = R[k];
     const rows = r.summary ? r.summary.n_rows : (r.diag ? "24 lifetimes" : NA);

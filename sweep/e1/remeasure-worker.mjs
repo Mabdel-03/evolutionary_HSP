@@ -3,19 +3,21 @@
  * asserted equal to the stored shard), and at each checkpoint generation re-measures the
  * champion mask with K fresh lifetimes (fresh task, fresh W0, fresh 50 samples, 256
  * held-out points each) drawn from streams addressed WITHOUT the arm, so every rule is
- * re-measured on identical draws (paired). Emits relearn/<jobId>.json. */
+ * re-measured on identical draws (paired). Emits relearn/<jobId>.json.
+ *
+ * The E1 settings live in sweep/e1/agg-common.mjs (E1_RELEARN) and the measurement itself
+ * in sweep/e1/evolve.mjs remeasureChampion, which the E2 runner also uses inline; this
+ * tool's output for the published E1 run is unchanged. */
 import { writeFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { readShard } from "../logging.mjs";
-import { mkStreams } from "../../src/core/prng.js";
-import { evalHeldout } from "../../src/plasticity/pipeline.js";
-import { runEvolutionE1, plainLifetime } from "./evolve.mjs";
-import { mkTaskSpec, normalizeSpec } from "./tasks.mjs";
+import { runEvolutionE1, remeasureChampion } from "./evolve.mjs";
+import { normalizeSpec } from "./tasks.mjs";
+import { E1_RELEARN } from "./agg-common.mjs";
 
-export const CHECKPOINTS = [0, 1, 2, 3, 4, 6, 8, 10, 13, 16, 20, 25, 30, 40, 50, 65, 80,
-  100, 120, 140, 160, 180, 199];
-export const DRAWS = 16;
-export const SEED_OFFSET = 101;   // re-measurement stream seed = experiment.seed + this
+export const CHECKPOINTS = E1_RELEARN.checkpoints;
+export const DRAWS = E1_RELEARN.draws;
+export const SEED_OFFSET = E1_RELEARN.seed_offset;   // re-measurement stream seed = experiment.seed + this
 
 process.on("message", async (msg) => {
   if (msg.type !== "job") return;
@@ -30,7 +32,7 @@ process.on("message", async (msg) => {
     }
     if (stored.size !== sw.generations) throw new Error(`stored rows: ${stored.size}`);
     const ck = new Set(CHECKPOINTS.filter((g) => g < sw.generations));
-    const SR = mkStreams((manifest.experiment.seed + SEED_OFFSET) >>> 0);
+    const rlSeed = (manifest.experiment.seed + SEED_OFFSET) >>> 0;
     const points = [];
     let compared = 0;
     runEvolutionE1({
@@ -47,16 +49,8 @@ process.on("message", async (msg) => {
       },
       onChampion: (gen, M) => {
         if (!ck.has(gen)) return;
-        const accs = [];
-        for (let k = 0; k < DRAWS; k++) {
-          const ctx = [job.evoSeedIdx, job.taskIdx, gen, k];
-          const task = mkTaskSpec(SR.uniform("rltask", ...ctx), spec);
-          const W = plainLifetime(job.arm, sim, M, N, task, SR, ctx);
-          accs.push(1 - evalHeldout(W, M, N, 256, task, SR.gauss("rlheld", ...ctx)).err);
-        }
-        const mean = accs.reduce((s, v) => s + v, 0) / accs.length;
-        const sd = Math.sqrt(accs.reduce((s, v) => s + (v - mean) * (v - mean), 0) / (accs.length - 1));
-        points.push({ gen, acc: mean, sd, k: accs.length });
+        const m = remeasureChampion(job.arm, sim, M, N, spec, rlSeed, [job.evoSeedIdx, job.taskIdx, gen], DRAWS);
+        points.push({ gen, acc: m.acc, sd: m.sd, k: m.k });
       },
     });
     if (compared !== sw.generations) throw new Error(`compared ${compared} generations`);

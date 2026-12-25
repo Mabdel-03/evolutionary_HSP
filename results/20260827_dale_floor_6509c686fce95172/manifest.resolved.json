@@ -1,0 +1,182 @@
+{
+  "experiment": {
+    "name": "dale_floor",
+    "seed": 20260825,
+    "paired_randomness": true,
+    "notes": "Spec section 59.4 at canonical configs. Under Dale the W>=0 projection is mandatory, so how the barrier is implemented becomes a question rather than a detail. clamp with w_floor 0 is the current behaviour character for character; soft_floor raises the absorbing barrier off zero so a synapse cannot die outright, and is exactly clamp in the limit w_floor -> 0. Section 59.4 pre-registers the expectation that this is a SMALL effect: the barrier is sticky rather than absorbing, because every HSP-family credit reads only the trace and never W, so a zeroed synapse revives as soon as the coactivity turns favourable. A reflecting boundary was rejected as non-monotone in the update."
+  },
+  "simulation": {
+    "neurons": 8,
+    "signed_mask": true,
+    "dales_law": false,
+    "initial_density": 0.5,
+    "nonlin": "relu",
+    "update_clip": 5,
+    "inner_steps": 50,
+    "heldout_examples": 48,
+    "task_families": [
+      "wedge",
+      "teacher"
+    ]
+  },
+  "sweep": {
+    "mode": "co_evolution",
+    "seeds": 8,
+    "generations": 200,
+    "generation_log_stride": 5,
+    "evo": {
+      "pop": 20,
+      "restarts": 3,
+      "op_rate": 0.7,
+      "alpha": 0
+    },
+    "arms": [
+      {
+        "arm_id": "hsp_first_last_projected__dale",
+        "rule": {
+          "id": "hsp_first_last_projected",
+          "eta": 0.05,
+          "gamma": 0.01
+        },
+        "dale": {
+          "enabled": true
+        },
+        "pipeline": {
+          "floor_mode": "clamp",
+          "w_floor": 0
+        }
+      },
+      {
+        "arm_id": "hsp_first_last_projected__dale_sf3",
+        "rule": {
+          "id": "hsp_first_last_projected",
+          "eta": 0.05,
+          "gamma": 0.01
+        },
+        "dale": {
+          "enabled": true
+        },
+        "pipeline": {
+          "floor_mode": "soft_floor",
+          "w_floor": 0.001
+        }
+      },
+      {
+        "arm_id": "hsp_first_last_projected__dale_sf2",
+        "rule": {
+          "id": "hsp_first_last_projected",
+          "eta": 0.05,
+          "gamma": 0.01
+        },
+        "dale": {
+          "enabled": true
+        },
+        "pipeline": {
+          "floor_mode": "soft_floor",
+          "w_floor": 0.01
+        }
+      },
+      {
+        "arm_id": "hsp_error_gated__dale",
+        "rule": {
+          "id": "hsp_error_gated",
+          "eta": 0.05,
+          "gamma": 0.0025
+        },
+        "dale": {
+          "enabled": true
+        },
+        "pipeline": {
+          "floor_mode": "clamp",
+          "w_floor": 0
+        }
+      },
+      {
+        "arm_id": "hsp_error_gated__dale_sf3",
+        "rule": {
+          "id": "hsp_error_gated",
+          "eta": 0.05,
+          "gamma": 0.0025
+        },
+        "dale": {
+          "enabled": true
+        },
+        "pipeline": {
+          "floor_mode": "soft_floor",
+          "w_floor": 0.001
+        }
+      },
+      {
+        "arm_id": "hsp_error_gated__dale_sf2",
+        "rule": {
+          "id": "hsp_error_gated",
+          "eta": 0.05,
+          "gamma": 0.0025
+        },
+        "dale": {
+          "enabled": true
+        },
+        "pipeline": {
+          "floor_mode": "soft_floor",
+          "w_floor": 0.01
+        }
+      },
+      {
+        "arm_id": "hsp_first_last_effective__dale",
+        "rule": {
+          "id": "hsp_first_last_effective",
+          "eta": 0.05,
+          "gamma": 0.01
+        },
+        "dale": {
+          "enabled": true
+        },
+        "pipeline": {
+          "floor_mode": "clamp",
+          "w_floor": 0
+        }
+      },
+      {
+        "arm_id": "hsp_first_last_effective__dale_sf3",
+        "rule": {
+          "id": "hsp_first_last_effective",
+          "eta": 0.05,
+          "gamma": 0.01
+        },
+        "dale": {
+          "enabled": true
+        },
+        "pipeline": {
+          "floor_mode": "soft_floor",
+          "w_floor": 0.001
+        }
+      },
+      {
+        "arm_id": "hsp_first_last_effective__dale_sf2",
+        "rule": {
+          "id": "hsp_first_last_effective",
+          "eta": 0.05,
+          "gamma": 0.01
+        },
+        "dale": {
+          "enabled": true
+        },
+        "pipeline": {
+          "floor_mode": "soft_floor",
+          "w_floor": 0.01
+        }
+      }
+    ]
+  },
+  "analysis": {
+    "baselines": [
+      "hsp_first_last_projected__dale",
+      "hsp_error_gated__dale",
+      "hsp_first_last_effective__dale"
+    ]
+  },
+  "logging": {
+    "per_sample": false
+  },
+  "run_id": "20260827_dale_floor_6509c686fce95172"
+}

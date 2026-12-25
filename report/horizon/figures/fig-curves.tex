@@ -1,0 +1,30 @@
+% Figure 1: learnability over ten thousand generations (log axis; generation 0 drawn at 1).
+% Lines: the checkpoint re-measurement of each generation's champion (\numDraws fresh
+% lifetimes x 256 held-out points, arm-free draws), seed mean; bands: between-seed SE.
+% Dashed gray: majority answer; solid light gray: majority + 5 pp (the jump threshold);
+% dotted: best half-plane. Ticks on the threshold line: the jump generation of every
+% jumped seed of the coloured arms.
+\begin{tikzpicture}
+\def\curvepanel#1#2#3#4{%
+  \nextgroupplot[title={#2},#3]
+  #4
+  \addplot[black!55,dashed,thin,forget plot] table[x=x,y=majority] {generated/ckpt_#1.dat};
+  \addplot[black!30,thin,forget plot] table[x=x,y=thr] {generated/ckpt_#1.dat};
+  \addplot[black!55,dotted,thin,forget plot] table[x=x,y=line] {generated/ckpt_#1.dat};
+  \ifx\curveGray\empty\else
+  \expandafter\pgfplotsinvokeforeach\expandafter{\curveGray}{%
+    \addplot[black!40,line width=0.5pt,forget plot] table[x=x,y=##1a] {generated/ckpt_#1.dat};}\fi
+  \expandafter\pgfplotsinvokeforeach\expandafter{\curveArms}{%
+    \addplot[band,fill=col##1] table[x=x,y=##1a] {generated/ckband_#1.dat};}
+  \expandafter\pgfplotsinvokeforeach\expandafter{\curveArms}{%
+    \addplot[s##1,forget plot] table[x=x,y=##1a] {generated/ckpt_#1.dat};}
+  \expandafter\pgfplotsinvokeforeach\expandafter{\curveArms}{%
+    \input{generated/jump_#1_##1.tex}}}
+\begin{groupplot}[group style={group size=\panelGroup,horizontal sep=0.45cm,vertical sep=0.7cm,
+    xlabels at=edge bottom,ylabels at=edge left,xticklabels at=edge bottom,yticklabels at=edge left},
+  logpanel,width=4.6cm,height=3.4cm,ymin=40,ymax=102,ytick={40,60,80,100},
+  xlabel={generation},ylabel={learnability (\%)}]
+\curvePanels
+\end{groupplot}
+\path \panelLegendPath node[midway,below=0.7cm] {\pgfplotslegendfromname{legCurves}};
+\end{tikzpicture}

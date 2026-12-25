@@ -37,10 +37,25 @@ const RULES = {
   eligibility_three_factor: { c: "C9", code: "C9", name: "Three-factor eligibility", short: "eligibility (C9)", family: "classical" },
   hsp_error_gated: { c: "C10", code: "C10", name: "Error-gated HSP", short: "error-gated HSP (C10)", family: "hsp" },
   random_norm_matched: { c: "—", code: "Rnd", name: "Norm-matched random control", short: "random norm-matched", family: "control" },
+  hsp_first_last_effective: { c: "C6e", code: "C6e", name: "First–last HSP, effective-weight space", short: "effective HSP (C6e)", family: "hsp" },
+  hsp_error_gated_effective: { c: "C10e", code: "C10e", name: "Error-gated HSP, effective-weight space", short: "effective gated (C10e)", family: "hsp" },
+  hsp_dale_typed: { c: "C11", code: "C11", name: "Type-conditioned HSP", short: "type-conditioned (C11)", family: "dale" },
+  inhibitory_homeostatic: { c: "C12", code: "C12", name: "Inhibitory homeostatic (Vogels-style)", short: "inhib. homeostatic (C12)", family: "dale" },
   late_D2D3: { c: "§32-10", code: "D10", name: "C7 + D2/D3 development", short: "C7+D2D3 (§32-10)", family: "hsp" },
   late_fulldev: { c: "§32-11", code: "D11", name: "C7 + full development", short: "C7+fulldev (§32-11)", family: "hsp" },
 };
-const ruleOf = (id) => RULES[id] || { c: "—", code: id.slice(0, 4), name: id, short: id, family: "other" };
+/* A Dale arm is `<ruleId>__dale[...]`: it inherits its rule's metadata and is marked, so
+ * the same rule appears under both constraints with one recognisable label. */
+const ruleOf = (id) => {
+  if (RULES[id]) return RULES[id];
+  const m = /^(.*?)__dale(.*)$/.exec(id);
+  if (m && RULES[m[1]]) {
+    const b = RULES[m[1]], tag = m[2] ? m[2].replace(/^_/, " ") : "";
+    return { ...b, code: b.code + "ᴰ", name: `${b.name} under Dale's law${tag}`,
+      short: `${b.short} · Dale${tag}` };
+  }
+  return { c: "—", code: id.slice(0, 4), name: id, short: id, family: "other" };
+};
 
 /* Series styling. Solid categorical hues were validated (CVD ΔE, normal-vision floor,
  * 3:1 contrast) against the chart surface #111725; controls/reference arms are dashed
@@ -70,7 +85,7 @@ function seriesOf(armId) {
   for (const ch of armId) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   return { color: FALLBACK_COLORS[h % FALLBACK_COLORS.length], dash: "3 3", width: 1.5 };
 }
-const FAMILY_COLORS = { hsp: "#3987e5", classical: "#d95926", control: "#8a99b0", oracle: "#e8edf5", other: "#c26ad2" };
+const FAMILY_COLORS = { hsp: "#3987e5", classical: "#d95926", control: "#8a99b0", oracle: "#e8edf5", dale: "#2fa88a", other: "#c26ad2" };
 
 /* ---------------------------------------------------------------- tiny helpers */
 
@@ -113,7 +128,23 @@ function loadRun(dirArg) {
     gate: existsSync(need("gate.md")) ? readFileSync(need("gate.md"), "utf8") : null,
   };
   const name = run.manifest?.experiment?.name || "";
-  run.kind = run.summary?.transfer ? "transfer"
+  /* Dale runs are classified FIRST. Without this a Dale Mode II run falls through to
+   * `run.summary?.mode2 ? "mode2"` below, collides with the published Mode II run, and
+   * whichever was listed later on the command line is silently dropped from the page —
+   * gate green, run complete, section missing. */
+  run.kind = /^dale/.test(name)
+    ? (run.summary?.transfer ? "daleTransfer"
+      /* Each Dale co-evolution run gets its own kind. They all carry summary.mode2, so a
+       * single shared kind would make byKind first-wins on argument order and silently
+       * drop every run but one -- the same trap that used to hide a Dale run behind the
+       * published Mode II run. */
+      : /_p2$/.test(name) ? "daleP2"
+      : /_ei80$/.test(name) ? "daleEI"
+      : /_floor$/.test(name) ? "daleFloor"
+      : /_screen$/.test(name) ? "daleScreen"
+      : /_sanity$/.test(name) ? "daleSanity"
+      : run.summary?.mode2 ? "dale2" : "dale1")
+    : run.summary?.transfer ? "transfer"
     : /devarms/.test(name) ? (run.summary?.mode2 ? "devarms2" : "devarms1")
     : /composites/.test(name) ? "composites"
     : /diagnostics36/.test(name) || (run.diag36md && !run.summary) ? "diag36"
@@ -131,6 +162,10 @@ const KIND_LABEL = {
   mode2: "Mode II co-evolution", devarms1: "Dev arms (§32), Mode I", devarms2: "Dev arms (§32), Mode II",
   transfer: "Mode III transfer", factorial: "Stage 2 factorial",
   composites: "Composites (Part III)", diag36: "Dev diagnostics (§36)",
+  dale1: "Dale's law (§59), Mode I", dale2: "Dale's law (§59), Mode II",
+  daleP2: "Dale's law (§59), weight-space control", daleEI: "Dale's law (§59), E/I ratio",
+  daleFloor: "Dale's law (§59), floor modes", daleTransfer: "Dale's law (§59), transfer",
+  daleScreen: "Dale's law (§59), tuning screen", daleSanity: "Dale's law (§59), enforcement gate",
 };
 
 function gateVerdict(gateMd) {
@@ -255,6 +290,224 @@ function legendHTML(items, chartId) {
 function rankArms(arms) {
   return sortedEntries(arms).sort(([ida, a], [idb, b]) =>
     ((b.final_acc ?? -1) - (a.final_acc ?? -1)) || (ida < idb ? -1 : 1));
+}
+
+/* ------------------------------------------------------- Dale's law (spec §59) */
+
+/* The genome-Dale x signed-W factorial. Only the bottom-right cell is Dale's law: the
+ * top-right has a column-uniform genome but a rule that inverts effective signs within the
+ * lifetime, so its circuit is not Dale-compliant. */
+function daleTwoByTwo(arms) {
+  const a = (id) => arms[id]?.final_acc;
+  const g0s = a("hsp_first_last"), g0p = a("hsp_first_last_legacy_projected");
+  const gds = a("hsp_first_last__dale"), gdp = a("hsp_first_last_legacy_projected__dale");
+  if (![g0s, g0p, gds, gdp].every(isNum)) return "";
+  const inter = (gds - gdp) - (g0s - g0p);
+  const cell = (v, note) => `<td class="num">${pct(v)}${note ? `<span class="dim"> ${note}</span>` : ""}</td>`;
+  return `
+  <div class="card tight">
+    <table class="tbl">
+      <thead><tr><th>within-lifetime constraint</th><th>genome: signs free</th>
+        <th>genome: Dale (column-uniform)</th><th>cost of Dale</th></tr></thead>
+      <tbody>
+        <tr><td><b>W signed</b> <span class="dim">(sign flips allowed)</span></td>
+          ${cell(g0s, "published")}${cell(gds)}<td class="num">${pp(gds - g0s, 2)}</td></tr>
+        <tr class="hl-decomp"><td><b>W &ge; 0</b> <span class="dim">(no sign flips)</span></td>
+          ${cell(g0p, "published")}${cell(gdp, "&larr; Dale's law")}<td class="num">${pp(gdp - g0p, 2)}</td></tr>
+        <tr><td><b>value of flip freedom</b></td>
+          <td class="num">${pp(g0s - g0p, 2)}</td><td class="num">${pp(gds - gdp, 2)}</td>
+          <td class="num"><b>${pp(inter, 2)}</b><span class="dim"> interaction</span></td></tr>
+      </tbody>
+    </table>
+  </div>`;
+}
+
+/* The three companion Dale runs, tabulated rather than charted: each isolates one axis
+ * and none of them is the headline. */
+function daleCompanionSection(p2, ei, floor, num) {
+  if (!p2 && !ei && !floor) return "";
+  const acc = (r, id) => r?.summary?.mode2?.arms?.[id]?.final_acc;
+  const pr = (r, base, id) => r?.summary?.mode2?.paired?.[base]?.[id];
+  const blocks = [];
+
+  if (p2) {
+    const fam = [["hsp_first_last_projected", "hsp_first_last_effective", "C6 first-last"],
+      ["hsp_error_gated", "hsp_error_gated_effective", "C10 error-gated"]];
+    const rows = fam.map(([mag, eff, name]) => {
+      const free = acc(p2, eff) - acc(p2, mag);
+      const dale = acc(p2, eff + "__dale") - acc(p2, mag + "__dale");
+      const pf = pr(p2, mag, eff), pd = pr(p2, mag + "__dale", eff + "__dale");
+      return `<tr><td>${esc(name)}</td><td class="num">${pp(free, 2)}</td>` +
+        `<td class="num dim">${ciPP(pf?.ci)}</td><td class="num">${pp(dale, 2)}</td>` +
+        `<td class="num dim">${ciPP(pd?.ci)}</td><td class="num"><b>${pp(dale - free, 2)}</b></td></tr>`;
+    }).join("\n");
+    blocks.push(`<h3>Is effective-weight space a Dale result?</h3>
+    <p class="sdesc">"Helps under Dale" only means something if it helps <i>more</i> under Dale.
+    {magnitude, effective} &times; {free signs, Dale} at identical &eta;, two rule families.</p>
+    <div class="card tight"><div class="scrollx"><table class="tbl"><thead><tr>
+      <th>rule family</th><th>effect, signs free</th><th>95% CI</th>
+      <th>effect, Dale</th><th>95% CI</th><th>interaction</th></tr></thead>
+      <tbody>${rows}</tbody></table></div></div>
+    <p class="sdesc">Both families agree in sign and effective space is worth about three times as
+    much under Dale. No interval clears zero at 16 runs: the direction is established, the magnitude
+    is not.</p>`);
+  }
+
+  if (ei) {
+    const arms = ei.summary.mode2.arms;
+    const rows = Object.entries(arms).filter(([id]) => id.endsWith("_e80")).map(([id, a]) => {
+      const b = arms[id.replace(/_e80$/, "")];
+      const d = a.dale || {};
+      return `<tr><td class="mono">${esc(id.replace(/__dale_e80$/, ""))}</td>` +
+        `<td class="num">${pct(b?.final_acc)}</td><td class="num">${pct(a.final_acc)}</td>` +
+        `<td class="num">${pp(a.final_acc - (b?.final_acc ?? 0), 2)}</td>` +
+        `<td class="num">${pct(d.exc_frac_neurons, 0)}</td></tr>`;
+    }).join("\n");
+    blocks.push(`<h3>The cortical 4:1 E/I ratio &mdash; a null, and a design lesson</h3>
+    <div class="card tight"><div class="scrollx"><table class="tbl"><thead><tr>
+      <th>rule</th><th>50/50 init</th><th>80/20 init</th><th>&Delta;</th>
+      <th>evolved E fraction</th></tr></thead><tbody>${rows}</tbody></table></div></div>
+    <p class="sdesc">The initialised ratio does not survive. Every arm ends near balance,
+    <b>including frozen</b>, which does no learning at all: under Dale a sign flip flips a whole
+    neuron chosen uniformly, so the operator is symmetric, its stationary distribution is 50/50, and
+    200 generations relaxes there from anywhere. An <span class="m">excitatory_fraction</span> arm
+    therefore tests a founder effect, not a sustained ratio, and this design cannot ask whether a 4:1
+    ratio helps. Doing so needs a ratio-preserving operator &mdash; a type <i>swap</i> rather than a
+    free flip.</p>`);
+  }
+
+  if (floor) {
+    const arms = floor.summary.mode2.arms;
+    const bases = ["hsp_first_last_projected__dale", "hsp_error_gated__dale",
+      "hsp_first_last_effective__dale"];
+    const rows = bases.filter((b) => arms[b]).map((b) => {
+      const cell = (suf) => {
+        const a = arms[b + suf];
+        if (!a) return '<td class="num">—</td>';
+        const p = pr(floor, b, b + suf);
+        return `<td class="num">${pct(a.final_acc)}<span class="dim"> ${suf ? pp(p?.md, 2) : ""}</span></td>`;
+      };
+      return `<tr><td class="mono">${esc(b.replace(/__dale$/, ""))}</td>` +
+        cell("") + cell("_sf3") + cell("_sf2") + "</tr>";
+    }).join("\n");
+    blocks.push(`<h3>How the mandatory floor is implemented</h3>
+    <p class="sdesc">Under Dale the <span class="m">W&nbsp;&ge;&nbsp;0</span> projection is not
+    optional, so how the barrier works becomes a question. <span class="m">soft_floor</span> raises
+    the absorbing barrier off zero so a synapse cannot die outright, and is exactly the current
+    <span class="m">clamp</span> in the limit <span class="m">w_floor &rarr; 0</span>.</p>
+    <div class="card tight"><div class="scrollx"><table class="tbl"><thead><tr>
+      <th>rule</th><th>clamp (current)</th><th>soft floor 1e&minus;3</th>
+      <th>soft floor 1e&minus;2</th></tr></thead><tbody>${rows}</tbody></table></div></div>`);
+  }
+
+  return `
+<section id="dale-companions">
+  <div class="shead"><span class="snum">§${num}</span><h2>Dale's law &mdash; the three controls</h2></div>
+  <p class="sdesc">Each isolates one axis the headline run confounds.</p>
+  ${blocks.join("\n")}
+</section>`;
+}
+
+function daleSection(run2, run1, num) {
+  if (!run2 || !run2.summary?.mode2) return "";
+  const m2 = run2.summary.mode2, arms = m2.arms || {};
+  const baseId = "hsp_first_last_projected__dale";
+  const paired = (m2.paired || {})[baseId] || {};
+  const G = run2.manifest?.sweep?.generations;
+  const ranked = rankArms(arms);
+
+  const sub = (traj) => {
+    const t = (traj || []).filter((p) => isNum(p.gen) && isNum(p.err));
+    if (t.length <= 28) return t;
+    const stride = Math.ceil(t.length / 28), out = [];
+    for (let i = 0; i < t.length; i += stride) out.push(t[i]);
+    if (out[out.length - 1] !== t[t.length - 1]) out.push(t[t.length - 1]);
+    return out;
+  };
+  const errVals = [], genVals = [];
+  const series = ranked.map(([id, a]) => {
+    const st = seriesOf(id);
+    const pts = sub(a.trajectory).map((p) => ({ x: p.gen, y: p.err,
+      tip: `${ruleOf(id).short} — gen ${p.gen}: err ${pct(p.err)}` }));
+    for (const p of pts) { errVals.push(p.y); genVals.push(p.x); }
+    return { sid: id, label: ruleOf(id).short, color: st.color, dash: st.dash, width: st.width, pts };
+  }).reverse();
+  if (!errVals.length) return "";
+  const yLo = niceFloor(Math.min(...errVals) - 0.01, 0.05);
+  const yHi = niceCeil(Math.max(...errVals) + 0.01, 0.05);
+  const gMax = G ?? Math.max(...genVals);
+  const xStep = gMax > 120 ? 50 : 25;
+  const xTicks = []; for (let g = 0; g <= gMax; g += xStep) xTicks.push({ v: g, label: String(g) });
+  const yTicks = []; for (let v = yLo; v <= yHi + 1e-9; v += 0.05) yTicks.push({ v, label: (v * 100).toFixed(0) + "%" });
+  const chart = lineChart({ xDomain: [0, gMax], yDomain: [yLo, yHi], xTicks, yTicks,
+    xLabel: "generation", yLabel: "champion held-out error  (lower is better)",
+    series, markerR: 2.2 });
+  const legend = legendHTML(ranked.map(([id]) => ({ sid: id, label: ruleOf(id).short,
+    style: seriesOf(id) })), "c-dale");
+
+  const rows = ranked.map(([id, a]) => {
+    const p = paired[id], isBase = id === baseId, d = a.dale || {};
+    const ciPos = p && isNum(p.ci?.lo) ? (p.ci.lo > 0 ? "YES" : "no") : "—";
+    return `<tr${isBase ? ' class="hl-decomp"' : ""}><td class="mono">${esc(id)}` +
+      `${isBase ? ' <span class="tag">baseline</span>' : ""}` +
+      `${d.enabled ? "" : ' <span class="tag">free signs</span>'}</td>` +
+      `<td class="num">${pct(a.final_acc)}</td><td class="num">${isBase ? "—" : pp(p?.md, 2)}</td>` +
+      `<td class="num">${isBase ? "—" : sigf(p?.sig)}</td><td class="num">${isBase ? "—" : ciPP(p?.ci)}</td>` +
+      `<td class="num">${isBase ? "—" : ciPos}</td>` +
+      `<td class="num">${pct(a.mean_final_density, 0)}</td>` +
+      `<td class="num">${pct(d.exc_frac, 0)}</td>` +
+      `<td class="num">${d.enabled ? pct(d.inhibitory_root_frac, 0) : "—"}</td>` +
+      `<td class="num">${isNum(d.inverter_paths) ? d.inverter_paths.toFixed(2) : "—"}</td></tr>`;
+  }).join("\n");
+
+  /* the Mode I confirmation table, compact: it is a tuning/screening result, not a ranking */
+  let modeI = "";
+  if (run1 && run1.summary?.arms) {
+    const a1 = run1.summary.arms;
+    const b1 = (run1.summary.paired || {})["hsp_first_last_projected"] || {};
+    const r1 = rankArms(a1).map(([id, a]) => {
+      const p = b1[id];
+      return `<tr><td class="mono">${esc(id)}</td><td class="num">${pct(a.final_acc)}</td>` +
+        `<td class="num">${id === "hsp_first_last_projected" ? "—" : pp(p?.md, 2)}</td>` +
+        `<td class="num">${id === "hsp_first_last_projected" ? "—" : ciPP(p?.ci)}</td></tr>`;
+    }).join("\n");
+    modeI = `
+  <details class="card tight"><summary>Mode I under Dale (${esc(String(run1.summary.n_rows))} lifetimes,
+    40 fresh paired seeds) — no rule clears the bar, exactly as on free-sign random masks</summary>
+    <div class="scrollx"><table class="tbl"><thead><tr><th>arm</th><th>final acc</th>
+      <th>&Delta; vs Dale baseline</th><th>95% CI</th></tr></thead><tbody>${r1}</tbody></table></div>
+  </details>`;
+  }
+
+  return `
+<section id="dale">
+  <div class="shead"><span class="snum">§${num}</span><h2>Dale's law — does a sign-constrained circuit still learn?</h2></div>
+  <p class="sdesc">Dale's law says a neuron is excitatory or inhibitory and its whole fan-out carries
+  that type. Here the sender is the column of <span class="m">M</span>, so the law has two halves:
+  <b>structural</b> (every column sign-uniform) and <b>plastic</b> (no synapse's effective coefficient
+  <span class="m">M·W</span> may change sign within a lifetime). Every pipeline rule already satisfies
+  the second by the <span class="m">W&nbsp;&ge;&nbsp;0</span> projection; the verbatim legacy rule does
+  not, and that violation is the published +13.3pp. Crossing the two constraints separates them.
+  Projection only rewrites the signs of already-live cells, so a Dale arm and its free-sign twin share
+  their edge set, initial weights, tasks and samples bit-exactly and differ only in the sign pattern.</p>
+  ${daleTwoByTwo(arms)}
+  <p class="sdesc" style="margin-top:14px">Champion held-out error per generation over
+  ${esc(String(gMax))} generations. All arms share initial populations and task schedules with the
+  Mode II run above by stream construction; the two free-sign arms reproduce it bit-for-bit.</p>
+  <div class="card tight chartwrap" data-chart="c-dale"><div class="scrollx"><div class="chartmin">${chart}</div></div>
+  ${legend}</div>
+  <p class="sdesc" style="margin-top:14px">Final scores against the Dale pipeline baseline
+  (<span class="m">${esc(baseId)}</span>). <b>exc</b> is the excitatory share of a champion's live
+  synapses; <b>inh root</b> the share of champions whose ROOT neuron evolved inhibitory, which under
+  Dale commits its entire fan-out; <b>inv</b> the mean count of disynaptic sign inverters
+  <span class="m">input &rarr; latent &rarr; OUT</span>, the detour a Dale circuit must build to reach
+  a coefficient whose sign its sender's type forbids.</p>
+  <div class="card tight"><div class="scrollx"><table class="tbl">
+    <thead><tr><th>arm</th><th>final acc</th><th>&Delta;</th><th>sig</th><th>95% CI</th><th>CI&gt;0</th>
+      <th>dens</th><th>exc</th><th>inh root</th><th>inv</th></tr></thead>
+    <tbody>${rows}</tbody></table></div></div>
+  ${modeI}
+</section>`;
 }
 
 function runId(r) { return r.summary?.run_id || r.factorial?.run_id || r.meta?.run_id || r.id; }
@@ -1032,6 +1285,11 @@ const INSIGHTS = [
   "Error-gated HSP is the best W≥0-pipeline rule under co-evolution (+4.5pp, CI>0) and evolves the most rule-general topologies in the transfer matrix.",
   "Stage 2 factorial: at spec defaults no developmental factor improves any top rule under co-evolution; budgets and structural pruning significantly HARM the best rule (−1.8/−2.0pp). One positive interaction survives: pruning helps late-minus-early only when a critical period gates it (+0.66pp, CI>0).",
   "Robustness: error-gated champions shrug off random deletion (5–10% ≈ free); legacy champions carry load-bearing teaching edges (−14.8pp targeted); oracle champions are fragile everywhere.",
+  "Dale's law (§59) is nearly free structurally: forcing every neuron's fan-out to one sign costs 1.6pp when within-lifetime sign flips are allowed and is slightly positive without them. The expensive constraint is the flip itself, still worth +10.0pp even under a Dale genome — so the pre-registered prediction that Dale would make the flip MORE valuable is not supported (interaction −3.35pp).",
+  "Under Dale, weight space is the lever a local rule still has: applying the same credit to the effective coefficient M·W rather than the magnitude is the best Dale-legal rule (+7.9pp over frozen, CI>0, vs +2.4pp for its magnitude-space twin). A separate control puts the effect at +2.4pp under Dale against +0.9pp without it in two independent rule families — the direction is consistent, the magnitude is not established at 16 runs.",
+  "One column explains the Dale ranking: whether evolution builds the instructive edge OUT←ROOT at all. 13% of champions under the magnitude-space baseline, 69–75% under effective space, and 91–100% of those make it inhibitory — which under Dale commits the whole ROOT neuron.",
+  "Softening the mandatory W≥0 barrier makes things worse, not better: a small positive floor costs 3.1–5.6pp and its champions build the teacher in 13–31% of runs against 69% under a hard floor. Unexplained by anything measured.",
+  "The cortical 4:1 E/I ratio cannot be tested in this design: an 80/20 initialisation relaxes to ~50/50 in every arm including frozen, because the Dale sign-flip operator flips a whole neuron uniformly and is therefore symmetric. It measures a founder effect, not a ratio.",
 ];
 
 /* ------------------------------------------------------------------ page shell */
@@ -1166,7 +1424,8 @@ function main() {
   const byKind = {};
   for (const r of runs) if (!byKind[r.kind]) byKind[r.kind] = r;
   // stable page order; anything unknown goes last
-  const orderKinds = ["stage0", "screen", "confirm", "mode2", "devarms1", "devarms2", "transfer", "factorial", "composites", "diag36"];
+  const orderKinds = ["stage0", "screen", "confirm", "mode2", "devarms1", "devarms2", "transfer", "factorial", "composites", "diag36", "daleSanity", "daleScreen", "dale1", "dale2", "daleP2", "daleEI", "daleFloor",
+    "daleTransfer"];
   const kindRank = (k) => { const i = orderKinds.indexOf(k); return i < 0 ? 99 : i; };
   const ordered = [...runs].sort((a, b) =>
     kindRank(a.kind) - kindRank(b.kind) || (a.id < b.id ? -1 : 1));
@@ -1190,6 +1449,8 @@ function main() {
     (n) => compositesSection(byKind.composites, n),
     (n) => diag36Section(byKind.diag36, n),
     (n) => robustnessSection(byKind.mode2, n),
+    (n) => daleSection(byKind.dale2, byKind.dale1, n),
+    (n) => daleCompanionSection(byKind.daleP2, byKind.daleEI, byKind.daleFloor, n),
     (n) => diagnosticsSection(byKind.confirm || byKind.stage0, n),
   ]) {
     const html = build(num);

@@ -1,0 +1,14 @@
+% Figure 3: per-champion necessity. For every jumped seed of the ablated arms, the champion
+% at the last checkpoint retrained on the same draws under its own rule (filled), with the
+% one-firing credit zeroed (open) and with the two-firing credit zeroed (cross).
+\begin{tikzpicture}
+\begin{axis}[panel,width=\textwidth,height=4.2cm,ymin=40,ymax=102,ytick={40,60,80,100},
+  xmin=-0.6,xmax=\necessityTaskCount-0.4,xtick/.expanded={\necessityTaskTicks},xticklabels/.expand once={\necessityTaskLabels},
+  ylabel={accuracy (\%)},legend style={font=\scriptsize,draw=none,at={(0.5,1.02)},anchor=south,legend columns=-1},
+  legend entries={own rule,one-firing credit removed,two-firing credit removed}]
+\addlegendimage{black,only marks,mark=*,mark size=1.4pt}
+\addlegendimage{black,only marks,mark=o,mark size=1.4pt}
+\addlegendimage{black,only marks,mark=x,mark size=1.8pt}
+\input{generated/necessity_all.tex}
+\end{axis}
+\end{tikzpicture}

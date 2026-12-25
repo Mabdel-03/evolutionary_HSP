@@ -1,0 +1,51 @@
+% Figure 3: accuracy gains before and after generation 200. Top: per-rule gain of the
+% champion's accuracy (E1 estimator), circles: generations 1-10 to 150-199; squares:
+% 150-199 to the last quarter; paired over 16 seeds, bars 95% t interval, filled: interval
+% excludes zero. Bottom: population-mean selection accuracy (log axis).
+\begin{tikzpicture}
+\def\gainpanel#1#2#3{%
+  \nextgroupplot[title={#2},xmin=-12,xmax=38,ymin=-0.7,ymax=8.7,
+    ytick/.expanded={\gainRuleTicks},yticklabels={},
+    y tick label style={font=\tiny\sffamily},#3]
+  \addplot[black!50,thin,forget plot] coordinates {(0,-0.7) (0,8.7)};
+  \addplot[black!60,only marks,mark=*,mark size=1.1pt,restrict expr to domain={\thisrow{bsig}}{1:1},
+    error bars/.cd,x dir=both,x explicit,error bar style={line width=0.5pt,black!60}]
+    table[x=b,y=ya,x error minus=bl,x error plus=bh] {generated/gain_#1.dat};
+  \addplot[black!60,only marks,mark=o,mark size=1.1pt,restrict expr to domain={\thisrow{bsig}}{0:0},
+    error bars/.cd,x dir=both,x explicit,error bar style={line width=0.5pt,black!60}]
+    table[x=b,y=ya,x error minus=bl,x error plus=bh] {generated/gain_#1.dat};
+  \addplot[colC7s,only marks,mark=square*,mark size=1.2pt,restrict expr to domain={\thisrow{esig}}{1:1},
+    error bars/.cd,x dir=both,x explicit,error bar style={line width=0.6pt,colC7s}]
+    table[x=e,y=yb,x error minus=el,x error plus=eh] {generated/gain_#1.dat};
+  \addplot[colC7s,only marks,mark=square,mark size=1.2pt,restrict expr to domain={\thisrow{esig}}{0:0},
+    error bars/.cd,x dir=both,x explicit,error bar style={line width=0.6pt,colC7s}]
+    table[x=e,y=yb,x error minus=el,x error plus=eh] {generated/gain_#1.dat};}
+\begin{groupplot}[group style={group size=5 by 1,horizontal sep=0.3cm},
+  width=4.05cm,height=3.7cm,tick label style={font=\scriptsize},label style={font=\scriptsize},
+  title style={font=\scriptsize,yshift=-3pt},axis line style={black!60}]
+\gainpanel{half}{half-plane}{yticklabels/.expanded={\gainRuleLabels}}
+\gainpanel{w75}{wedge $75^\circ$}{}
+\gainpanel{teacher}{teacher}{xlabel={gain in champion accuracy (pp): {\color{black!60}$\circ$ by 200}, {\color{colC7s}$\square$ 200 to 10k}}}
+\gainpanel{w60}{wedge $60^\circ$}{}
+\gainpanel{nw60}{wedge $60^\circ$, noisy}{}
+\end{groupplot}
+\end{tikzpicture}
+
+\vspace{2pt}
+\begin{tikzpicture}
+\def\poppanel#1#2{%
+  \nextgroupplot[#2]
+  \horizonline{38}{90}
+  \pgfplotsinvokeforeach{C7,C8,C2}{%
+    \addplot[black!40,line width=0.5pt] table[x=x,y=##1pop] {generated/traj_#1.dat};}
+  \pgfplotsinvokeforeach{C6,C7s,C6p,C10,C1,C0}{%
+    \addplot[s##1,line width=0.7pt] table[x=x,y=##1pop] {generated/traj_#1.dat};}}
+\begin{groupplot}[group style={group size=5 by 1,horizontal sep=0.3cm,yticklabels at=edge left},
+  logpanel,width=4.05cm,height=3.5cm,ymin=38,ymax=90,xlabel={generation},unbounded coords=jump]
+\poppanel{half}{ylabel={population mean (\%)}}
+\poppanel{w75}{}
+\poppanel{teacher}{}
+\poppanel{w60}{}
+\poppanel{nw60}{}
+\end{groupplot}
+\end{tikzpicture}

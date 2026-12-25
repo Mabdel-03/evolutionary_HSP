@@ -1,0 +1,12 @@
+{
+  "run_id": "20260827_dale_sanity_6d46ec35e1ab5db8",
+  "git": "e63281b9544a6b4558139c4fbb9fdc36acb31d4b",
+  "gitDirty": true,
+  "node": "v22.22.1",
+  "started": "2026-08-27T05:35:47.612Z",
+  "argv": [
+    "sweep/manifests/dale_sanity.json",
+    "--workers",
+    "3"
+  ]
+}

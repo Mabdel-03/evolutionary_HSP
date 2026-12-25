@@ -1,0 +1,19 @@
+% Figure 2: jumped seeds on the three target tasks. Solid with markers: cumulative count of
+% seeds whose jump generation is at or before the milestone (among seeds above the
+% threshold at the final two checkpoints); the frozen arm's count is the empirical
+% false-discovery rate.
+\begin{tikzpicture}
+\def\ladderpanel#1#2#3{%
+  \nextgroupplot[title={#2},#3]
+  \ifx\curveGray\empty\else
+  \expandafter\pgfplotsinvokeforeach\expandafter{\curveGray}{%
+    \addplot[black!40,line width=0.5pt,forget plot,mark=*,mark size=0.8pt] table[x=x,y=##1kby] {generated/ladder_#1.dat};}\fi
+  \expandafter\pgfplotsinvokeforeach\expandafter{\curveArms}{%
+    \addplot[s##1,mark=*,mark size=1.2pt] table[x=x,y=##1kby] {generated/ladder_#1.dat};}}
+\begin{groupplot}[group style={group size=\ladderGroup,horizontal sep=0.5cm,ylabels at=edge left,yticklabels at=edge left},
+  logpanel,width=5.0cm,height=3.6cm,ymin=-0.3,ymax=\numSeeds+0.3,xmin=100,
+  xtick={201,1001,2001,5001,10001},xticklabels={200,1k,2k,5k,10k},
+  xlabel={generation},ylabel={jumped seeds (of \numSeeds)}]
+\ladderPanels
+\end{groupplot}
+\end{tikzpicture}

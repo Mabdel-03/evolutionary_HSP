@@ -1,0 +1,123 @@
+{
+  "experiment": {
+    "name": "dale_p2",
+    "seed": 20260825,
+    "paired_randomness": true,
+    "notes": "Spec section 59.7 P2, the control the headline run lacks: effective-space credit is only a DALE result if it helps more under Dale than under free signs. {magnitude, effective} x {free, Dale} at identical eta/gamma within each rule family, all four cells in one manifest so summarizeMode2 pairs them at (evo seed, family)."
+  },
+  "simulation": {
+    "neurons": 8,
+    "signed_mask": true,
+    "dales_law": false,
+    "initial_density": 0.5,
+    "nonlin": "relu",
+    "update_clip": 5,
+    "inner_steps": 50,
+    "heldout_examples": 48,
+    "task_families": [
+      "wedge",
+      "teacher"
+    ]
+  },
+  "sweep": {
+    "mode": "co_evolution",
+    "seeds": 8,
+    "generations": 200,
+    "generation_log_stride": 5,
+    "evo": {
+      "pop": 20,
+      "restarts": 3,
+      "op_rate": 0.7,
+      "alpha": 0
+    },
+    "arms": [
+      {
+        "arm_id": "hsp_first_last_projected",
+        "rule": {
+          "id": "hsp_first_last_projected",
+          "eta": 0.05,
+          "gamma": 0.01
+        }
+      },
+      {
+        "arm_id": "hsp_first_last_projected__dale",
+        "rule": {
+          "id": "hsp_first_last_projected",
+          "eta": 0.05,
+          "gamma": 0.01
+        },
+        "dale": {
+          "enabled": true
+        }
+      },
+      {
+        "arm_id": "hsp_first_last_effective",
+        "rule": {
+          "id": "hsp_first_last_effective",
+          "eta": 0.05,
+          "gamma": 0.01
+        }
+      },
+      {
+        "arm_id": "hsp_first_last_effective__dale",
+        "rule": {
+          "id": "hsp_first_last_effective",
+          "eta": 0.05,
+          "gamma": 0.01
+        },
+        "dale": {
+          "enabled": true
+        }
+      },
+      {
+        "arm_id": "hsp_error_gated",
+        "rule": {
+          "id": "hsp_error_gated",
+          "eta": 0.05,
+          "gamma": 0.0025
+        }
+      },
+      {
+        "arm_id": "hsp_error_gated__dale",
+        "rule": {
+          "id": "hsp_error_gated",
+          "eta": 0.05,
+          "gamma": 0.0025
+        },
+        "dale": {
+          "enabled": true
+        }
+      },
+      {
+        "arm_id": "hsp_error_gated_effective",
+        "rule": {
+          "id": "hsp_error_gated_effective",
+          "eta": 0.05,
+          "gamma": 0.0025
+        }
+      },
+      {
+        "arm_id": "hsp_error_gated_effective__dale",
+        "rule": {
+          "id": "hsp_error_gated_effective",
+          "eta": 0.05,
+          "gamma": 0.0025
+        },
+        "dale": {
+          "enabled": true
+        }
+      }
+    ]
+  },
+  "analysis": {
+    "baselines": [
+      "hsp_first_last_projected",
+      "hsp_first_last_projected__dale",
+      "hsp_error_gated",
+      "hsp_error_gated__dale"
+    ]
+  },
+  "logging": {
+    "per_sample": false
+  }
+}

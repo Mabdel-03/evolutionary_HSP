@@ -111,6 +111,46 @@ Within the $W\ge 0$ pipeline two arms cleared the interval bar: error-gated \cod
 
 \cref{fig:decomposition} (appendix) places the three baselines and three controls side by side. On fixed random masks the seven arms span \numConfirmAccCZero\% to \numConfirmAccCOne\% and the three legacy variants lie within \numConfirmDeltaCSix\pp{} of one another; under co-evolution the floor opens a \numModeTwoDeltaCSix\pp{} gap between \code{C6} and \code{C6f}, reserved injection a \numModeTwoDeltaCSixr\pp{} gap between \code{C6r} and \code{C6p}, and \code{C6f} and \code{C6p} coincide in both modes, so neither gap is attributable to the update pipeline. The random control stays within noise of the baseline in both modes (\numConfirmDeltaRnd\pp{} and \numModeTwoDeltaRnd\pp).
 
+\subsection{Dale's law}\label{sec:dale}
+
+\begin{table}[tb]
+\centering
+\caption{Top: the $2\times2$ of \cref{sec:dalemethods}, last-quarter champion accuracy at fixed $\eta=0.05$, $\gamma=0.01$, so no cell carries a tuning difference. Only $(G_D,W_+)$ is Dale's law. Bottom: the Dale co-evolution arms, ranked and paired against the frozen anchor rather than against the pipeline baseline, whose learning rate the Mode I screen selected. \textsf{teach} is the share of champions that evolved the instructive synapse $\mathrm{OUT}\leftarrow\mathrm{ROOT}$ at all; \textsf{root} the share whose \textsc{root} neuron evolved inhibitory, which under Dale commits its entire fan-out.}
+\label{tab:dale}
+\small
+\begin{tabular}{@{}lcc@{}}
+\toprule
+ & genome free & genome Dale \\
+\midrule
+$W$ signed & \numDaleCellGzWs\% & \numDaleCellGdWs\% \\
+$W\ge0$    & \numDaleCellGzWp\% & \numDaleCellGdWp\% \\
+\midrule
+flip freedom & \numDaleFlipFree\pp & \numDaleFlipDale\pp \\
+\bottomrule
+\end{tabular}
+
+\vspace{6pt}
+\begin{tabular}{@{}llcrrrcrr@{}}
+\toprule
+arm & rule & Dale & acc & $\Delta$ vs \code{C0}$^{\mathrm{D}}$ & 95\% CI & CI$>$0 & teach & root \\
+\midrule
+\tabbody{generated/tab_dale.tex}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\cref{fig:dale} (appendix) shows the trajectories and the ranked intervals. Structural Dale is nearly free. At the fixed legacy configuration the column-uniformity constraint costs \numDaleCostSigned\pp{} when within-lifetime sign flips are allowed (CI \numDaleCostSignedCi) and is \numDaleCostFloored\pp{} when they are not (CI \numDaleCostFlooredCi); neither interval excludes zero. The expensive constraint is the other one. Flip freedom is worth \numDaleFlipFree\pp{} on a free-sign genome and \numDaleFlipDale\pp{} on a Dale genome, an interaction of \numDaleInteraction\pp. We had pre-registered the opposite sign, on the reasoning that once evolution can no longer place a sign per synapse the within-lifetime flip becomes the only remaining route to sign flexibility and should therefore be worth more. It is worth slightly less. Restricting a neuron's whole fan-out to one type is a mild constraint in this model; being unable to reverse a synapse during a lifetime is not.
+
+That gap is not a limit of the projection. \code{C1} is a registry rule under the same floor and reaches \numModeTwoAccCOne\% in \cref{sec:mode2}, statistically tied with unfloored \code{C6}, so a floored magnitude-space learner already attains the top of the published table. The \numModeTwoDeltaCSix\pp{} is what sign freedom is worth to the \code{C6} credit expression in particular, and the distance from \code{C6p} to \code{C1} is a credit-assignment gap rather than a feasible set that the floor has closed. The question a Dale-legal rule faces is therefore how much of that gap it can cross without the flip.
+
+Weight space is the answer, and it is the one axis Dale leaves open. Applying the same credit to the effective coefficient, \eqref{eq:effective}, gives the two best local rules under Dale: \code{C6e} at \numDaleAccCSixeD\% and \code{C10e} at \numDaleAccCOneZeroeD\%, \numDaleVsfrozenCSixeD\pp{} and \numDaleVsfrozenCOneZeroeD\pp{} above frozen with intervals clear of zero, against \numDaleVsfrozenCSixpD\pp{} for the magnitude-space baseline. The reversal is sharper than the ranking suggests: \code{C10} was the best floored rule under free signs (\cref{sec:mode2}) and under Dale it falls to \numDaleVsfrozenCOneZeroD\pp{} above frozen with an interval spanning zero, while the identical gate in effective space gains \numDaleVsfrozenCOneZeroeD\pp. The gate is not what fails; the weight space is.
+
+Whether that is a fact about Dale or simply a better rule needs a control that crosses weight space with the genome constraint at identical rates (\cref{tab:dalep2}). Effective space is worth \numDalePFreeCSix\pp{} under free signs and \numDalePDaleCSix\pp{} under Dale for the first-last family, and \numDalePFreeCTen\pp{} against \numDalePDaleCTen\pp{} for the error-gated family: interactions of \numDalePInterCSix\pp{} and \numDalePInterCTen\pp, agreeing in sign across two families that share no credit expression. No interval excludes zero at \numDaleRunsPerArm{} runs per cell. The direction replicates; the magnitude does not follow from these data.
+
+One column of \cref{tab:dale} accounts for the ordering. The share of champions that evolved the instructive synapse at all rises from \numDaleTeacherCSixpD\% under the magnitude-space baseline to \numDaleTeacherEff\% and \numDaleTeacherEffGated\% under the two effective-space rules, and of those that have one, \numDaleTeacherInhEff\% and \numDaleTeacherInhEffGated\% made it inhibitory, which under Dale commits the \textsc{root} neuron and everything else it sends. Free-sign \code{C6} builds the teacher in \numDaleTeacherFreeLegacy\% of runs but leaves only \numDaleTeacherInhFreeLegacy\% of them inhibitory, because a magnitude may cross zero and the inherited sign matters correspondingly less. The reading we take is that under Dale with a floor, a magnitude-space rule largely cannot build a teaching circuit, and an effective-space rule can.
+
+Two further axes gave clean negatives. Softening the mandatory barrier costs between \numDaleFloorBest\pp{} and \numDaleFloorWorst\pp{} across three rules and both values of $w_{\min}$ (\cref{tab:dalefloor}); the champions it produces are sparser rather than denser and carry the teaching synapse in \numDaleFloorTeacherSoft\% of runs against \numDaleFloorTeacherHard\% under the hard clamp. Why raising the barrier off zero should cost evolution the teacher is not explained by anything we measured. The excitatory-to-inhibitory ratio could not be tested at all: an initialisation at \numDaleEIInit\% excitatory relaxes to between \numDaleEIEvolvedMin\% and \numDaleEIEvolvedMax\% within the run in every arm, including \code{C0}, which does no learning (\cref{tab:daleei}). Under Dale a sign mutation flips a whole neuron drawn uniformly, so the operator is symmetric, its stationary distribution is balanced, and \numDaleGens{} generations relax to it from any start. An \texttt{excitatory\_fraction} arm in this design measures a founder effect and not a sustained ratio; holding one would need a ratio-preserving operator, a type swap in place of a free flip.
+
 \subsection{Cross-rule transfer (Mode III)}\label{sec:transfer}
 
 \begin{figure}[tb]

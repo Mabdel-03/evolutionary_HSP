@@ -26,11 +26,17 @@ bad=$(grep -oE "Overfull \\\\hbox \([0-9.]+pt" report.log | grep -oE "[0-9.]+pt"
 echo "overfull hboxes > 15pt: $bad"
 [ "$bad" -eq 0 ] || say_fail "overfull hbox exceeds 15pt"
 
-# 4. Main-text page budget (8 to 12) and total page count.
+# 4. Main-text page budget and total page count.
+# The budget was 8 to 12 for v1, which covered one sweep. v2 adds the Dale's law sweep
+# (spec section 59) as a second pre-registered experiment: a methods subsection, a results
+# subsection and one table in the main text, with its remaining tables in the appendix.
+# The ceiling was raised to 15 for that, deliberately and once; it is not a knob to turn
+# whenever a section grows. Anything past 15 should move to the appendix instead.
+MAIN_MIN=8; MAIN_MAX=15
 main=$(grep -oE "MAINTEXTPAGES=[0-9]+" report.log | tail -1 | cut -d= -f2)
-echo "main-text pages: ${main:-?}"
-if [ -z "${main:-}" ] || [ "$main" -lt 8 ] || [ "$main" -gt 12 ]; then
-  say_fail "main text must be 8 to 12 pages (got ${main:-none})"
+echo "main-text pages: ${main:-?} (budget ${MAIN_MIN} to ${MAIN_MAX})"
+if [ -z "${main:-}" ] || [ "$main" -lt "$MAIN_MIN" ] || [ "$main" -gt "$MAIN_MAX" ]; then
+  say_fail "main text must be ${MAIN_MIN} to ${MAIN_MAX} pages (got ${main:-none})"
 fi
 pdfinfo report.pdf | awk '/^Pages/'
 

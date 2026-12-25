@@ -1,0 +1,18 @@
+{
+  "run_id": "20260915_e2_smoke_3780ad9a91932e0f",
+  "started": "2026-09-15T23:07:24.498Z",
+  "argv": [
+    "sweep/manifests/e2_smoke.json",
+    "--workers",
+    "3",
+    "--skip-tasks",
+    "w15,w30,w45,w75,nw60,teacher,half"
+  ],
+  "git": "6e7d4de4159bf1a74575d016e977e91d8bb614a6",
+  "gitDirty": true,
+  "node": "v22.22.1",
+  "execPath": "/usr/bin/node",
+  "codeHash": "b516da9e90aee477",
+  "jobs_to_run": 12,
+  "jobs_skipped": 0
+}

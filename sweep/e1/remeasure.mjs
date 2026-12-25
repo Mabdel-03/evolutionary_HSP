@@ -12,7 +12,7 @@ import { readFileSync, writeFileSync, existsSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join, resolve } from "node:path";
 import { expandE1Jobs } from "./jobs.mjs";
-import { CHECKPOINTS, DRAWS, SEED_OFFSET } from "./remeasure-worker.mjs";
+import { collectRelearn, relearnSettings } from "./agg-common.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 
@@ -31,23 +31,8 @@ function parseArgs(argv) {
   return args;
 }
 
-function collect(runDir, manifest, jobs) {
-  const out = { run_id: manifest.run_id, draws: DRAWS, seed_offset: SEED_OFFSET,
-    checkpoints: CHECKPOINTS.filter((g) => g < manifest.sweep.generations), by_arm: {} };
-  let done = 0;
-  for (const j of jobs) {
-    const p = join(runDir, "relearn", `${j.jobId}.json`);
-    if (!existsSync(p)) continue;
-    const r = JSON.parse(readFileSync(p, "utf8"));
-    done++;
-    const arm = (out.by_arm[r.arm_id] ??= {});
-    const task = (arm[r.task] ??= {});
-    task[r.evo_seed] = r.checkpoints.map((c) => ({ gen: c.gen, acc: c.acc, sd: c.sd }));
-  }
-  writeFileSync(join(runDir, "relearn.json"), JSON.stringify(out, null, 1));
-  console.log(`relearn.json: ${done}/${jobs.length} runs collected`);
-  return done;
-}
+/* collection moved to sweep/e1/agg-common.mjs collectRelearn (E1 settings by default) */
+const collect = (runDir, manifest, jobs) => collectRelearn(runDir, manifest, jobs, relearnSettings(manifest));
 
 async function main() {
   const args = parseArgs(process.argv);

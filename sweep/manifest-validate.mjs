@@ -2,6 +2,7 @@
  * spec's YAML examples transcribe 1:1 and a YAML parser would be this repo's first
  * dependency. Every rule is a named check; run.mjs refuses to start on errors. */
 import { RULES } from "../src/plasticity/rules.js";
+import { daleCfgFor } from "./dale.mjs";
 
 const LEGACY_IDS = ["hsp_first_last", "hsp_first_last_legacy_projected"];
 
@@ -24,6 +25,11 @@ export function validate(manifest) {
   if (sim.neurons < 4) err("simulation.neurons must be >= 4 (fixed roles use 0..3)");
   if (!(sim.initial_density > 0 && sim.initial_density <= 1)) err("simulation.initial_density out of (0,1]");
   if (sim.dales_law && !sim.signed_mask) err("dales_law requires signed_mask");
+  if (sim.dale_excitatory_fraction !== undefined) {
+    if (!sim.dales_law) err("dale_excitatory_fraction requires dales_law");
+    if (!(sim.dale_excitatory_fraction > 0 && sim.dale_excitatory_fraction < 1))
+      err("simulation.dale_excitatory_fraction out of (0,1)");
+  }
   if (!Array.isArray(sim.task_families) || sim.task_families.length === 0)
     err("simulation.task_families must be a non-empty array");
   for (const f of sim.task_families ?? []) {
@@ -56,6 +62,9 @@ export function validate(manifest) {
       if (!(sw.evo.pop >= 4)) err("sweep.evo.pop must be >= 4");
       if (!(sw.evo.restarts >= 1)) err("sweep.evo.restarts must be >= 1");
       if (!(sw.evo.op_rate > 0 && sw.evo.op_rate < 1)) err("sweep.evo.op_rate out of (0,1)");
+      const cp = sw.evo.credit_probe_samples;
+      if (cp !== undefined && !(Number.isInteger(cp) && cp >= 0))
+        err("sweep.evo.credit_probe_samples must be a non-negative integer");
     }
   }
 
@@ -103,11 +112,66 @@ export function validate(manifest) {
           `(ceil(q*d)>=1), so without critical_period closure every receiver drains toward in-degree 0 ` +
           `over a long lifetime — deliberate spec behavior (§20.6), but know it is on`);
     }
+    /* Dale may be set per arm so the cells of the genome-Dale x signed-W factorial can
+     * share one manifest and be paired by summarizeMode2 at (evo_seed, family). An
+     * unrecognised key here would otherwise be silently ignored and the arm would quietly
+     * run free-sign. */
+    if (arm.dale !== undefined) {
+      if (typeof arm.dale !== "object" || arm.dale === null) {
+        err(`arm ${arm.arm_id}: dale must be an object`);
+      } else {
+        for (const k of Object.keys(arm.dale)) {
+          if (!["enabled", "excitatory_fraction", "init"].includes(k))
+            err(`arm ${arm.arm_id}: unknown dale key "${k}"`);
+        }
+      }
+    }
+    const daleCfg = daleCfgFor(arm, sim);
+    if (daleCfg) {
+      if (!sim.signed_mask) err(`arm ${arm.arm_id}: dale requires simulation.signed_mask`);
+      if (!(daleCfg.excFrac > 0 && daleCfg.excFrac < 1))
+        err(`arm ${arm.arm_id}: dale.excitatory_fraction out of (0,1)`);
+      if (!["random", "project_majority"].includes(daleCfg.init))
+        err(`arm ${arm.arm_id}: unknown dale.init "${daleCfg.init}"`);
+      /* D6 draws a grown edge's sign per EDGE, so signed_uniform breaks column
+       * uniformity mid-lifetime with nothing to catch it. Under Dale the only legal
+       * policy is the one that reads the sender's type. */
+      if (devOn.has("exuberant_growth")) {
+        const g = arm.development.exuberant_growth;
+        const sp = g.sign_policy ?? g.signPolicy ?? "signed_uniform";
+        if (sp !== "match_presynaptic_dale")
+          err(`arm ${arm.arm_id}: exuberant_growth under Dale requires ` +
+            `sign_policy "match_presynaptic_dale" (got "${sp}") — the other policies grow ` +
+            `synapses that contradict the sender's type`);
+      }
+    } else if (devOn.has("exuberant_growth")) {
+      const g = arm.development.exuberant_growth;
+      if ((g.sign_policy ?? g.signPolicy) === "match_presynaptic_dale")
+        err(`arm ${arm.arm_id}: sign_policy match_presynaptic_dale requires Dale`);
+    }
+
     if (arm.grid_point) gridCounts.set(rid, (gridCounts.get(rid) ?? 0) + 1);
     if (LEGACY_IDS.includes(rid)) {
       for (const k of Object.keys(arm.rule)) {
         if (!["id", "eta", "gamma"].includes(k))
           err(`arm ${arm.arm_id}: legacy arm accepts only eta/gamma params, got ${k}`);
+      }
+    }
+    /* Spec §59.4 floor modes are a property of the shared pipeline, so the verbatim
+     * legacy arms cannot carry one — same reasoning as the dev-module rejection above. */
+    if (arm.pipeline) {
+      if (LEGACY_IDS.includes(rid))
+        err(`arm ${arm.arm_id}: pipeline options cannot combine with the exact-legacy arms`);
+      const mode = arm.pipeline.floor_mode ?? arm.pipeline.floorMode ?? "clamp";
+      if (!["clamp", "soft_floor", "reflect"].includes(mode))
+        err(`arm ${arm.arm_id}: unknown pipeline.floor_mode "${mode}"`);
+      const wf = arm.pipeline.w_floor ?? arm.pipeline.wFloor ?? 0;
+      if (!(wf >= 0)) err(`arm ${arm.arm_id}: pipeline.w_floor must be >= 0`);
+      if (mode === "soft_floor" && !(wf > 0))
+        err(`arm ${arm.arm_id}: floor_mode soft_floor needs w_floor > 0 (else it is clamp)`);
+      for (const k of Object.keys(arm.pipeline)) {
+        if (!["floor_mode", "floorMode", "w_floor", "wFloor"].includes(k))
+          err(`arm ${arm.arm_id}: unknown pipeline option "${k}"`);
       }
     }
   }

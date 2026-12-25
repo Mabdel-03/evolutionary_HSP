@@ -1,0 +1,139 @@
+{
+  "experiment": {
+    "name": "dale_credit",
+    "seed": 20260825,
+    "paired_randomness": true,
+    "notes": "Spec section 35 credit-assignment diagnostics, tracked ACROSS generations. Each generation's champion re-measure lifetime is followed by a side-effect-free probe that classifies every live edge on 64 fresh samples by what its receiver did: silent, one firing (pure coactivity, no error term) or two firings, and for the last, whether the second firing arrived after the root injected the error. The probe draws from its own named stream and never touches W, so the evolutionary trajectory is unchanged; the free-sign arms reproduce their published Mode II scores, which is the check on that."
+  },
+  "simulation": {
+    "neurons": 8,
+    "signed_mask": true,
+    "dales_law": false,
+    "initial_density": 0.5,
+    "nonlin": "relu",
+    "update_clip": 5,
+    "inner_steps": 50,
+    "heldout_examples": 48,
+    "task_families": [
+      "wedge",
+      "teacher"
+    ]
+  },
+  "sweep": {
+    "mode": "co_evolution",
+    "seeds": 8,
+    "generations": 200,
+    "generation_log_stride": 2,
+    "evo": {
+      "pop": 20,
+      "restarts": 3,
+      "op_rate": 0.7,
+      "alpha": 0,
+      "credit_probe_samples": 64
+    },
+    "arms": [
+      {
+        "arm_id": "hsp_first_last",
+        "rule": {
+          "id": "hsp_first_last",
+          "eta": 0.05,
+          "gamma": 0.01
+        }
+      },
+      {
+        "arm_id": "hsp_first_last__dale",
+        "rule": {
+          "id": "hsp_first_last",
+          "eta": 0.05,
+          "gamma": 0.01
+        },
+        "dale": {
+          "enabled": true
+        }
+      },
+      {
+        "arm_id": "hsp_first_last_legacy_projected",
+        "rule": {
+          "id": "hsp_first_last_legacy_projected",
+          "eta": 0.05,
+          "gamma": 0.01
+        }
+      },
+      {
+        "arm_id": "hsp_first_last_legacy_projected__dale",
+        "rule": {
+          "id": "hsp_first_last_legacy_projected",
+          "eta": 0.05,
+          "gamma": 0.01
+        },
+        "dale": {
+          "enabled": true
+        }
+      },
+      {
+        "arm_id": "hsp_first_last_projected__dale",
+        "rule": {
+          "id": "hsp_first_last_projected",
+          "eta": 0.05,
+          "gamma": 0.01
+        },
+        "dale": {
+          "enabled": true
+        }
+      },
+      {
+        "arm_id": "hsp_first_last_effective__dale",
+        "rule": {
+          "id": "hsp_first_last_effective",
+          "eta": 0.05,
+          "gamma": 0.01
+        },
+        "dale": {
+          "enabled": true
+        }
+      },
+      {
+        "arm_id": "hsp_error_gated__dale",
+        "rule": {
+          "id": "hsp_error_gated",
+          "eta": 0.05,
+          "gamma": 0.0025
+        },
+        "dale": {
+          "enabled": true
+        }
+      },
+      {
+        "arm_id": "oracle_gradient__dale",
+        "rule": {
+          "id": "oracle_gradient",
+          "eta": 0.04,
+          "gamma": 0
+        },
+        "dale": {
+          "enabled": true
+        }
+      },
+      {
+        "arm_id": "frozen__dale",
+        "rule": {
+          "id": "frozen",
+          "eta": 0,
+          "gamma": 0
+        },
+        "dale": {
+          "enabled": true
+        }
+      }
+    ]
+  },
+  "analysis": {
+    "baselines": [
+      "hsp_first_last_projected__dale",
+      "frozen__dale"
+    ]
+  },
+  "logging": {
+    "per_sample": false
+  }
+}

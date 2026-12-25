@@ -14,10 +14,19 @@
  */
 import { growEdge } from "../core/topology.js";
 
-/* Sign per §22.2 policy. A binary sim (ctx.signedMask falsy) forces +1 regardless. */
-function drawSign(ctx, cfg) {
+/* Sign per §22.2 policy. A binary sim (ctx.signedMask falsy) forces +1 regardless.
+ * `match_presynaptic_dale` (spec §22.2, required under Dale's law, §59.5): a grown
+ * synapse inherits its SENDER's type, so growth can never break column uniformity. It
+ * draws no randomness, unlike signed_uniform. */
+function drawSign(ctx, cfg, j) {
   if (!ctx.signedMask || cfg.signPolicy === "excitatory_only") return 1;
   if (cfg.signPolicy === "signed_uniform") return ctx.streams.growth() < 0.5 ? 1 : -1;
+  if (cfg.signPolicy === "match_presynaptic_dale") {
+    if (!ctx.daleSigns) {
+      throw new Error("exuberant_growth: match_presynaptic_dale requires dales_law");
+    }
+    return ctx.daleSigns[j];
+  }
   throw new Error(`exuberant_growth: unsupported signPolicy "${cfg.signPolicy}"`);
 }
 
@@ -43,7 +52,7 @@ const D6 = {
       if (i === j || topo.MLife[i][j] !== 0) continue;
       const u = ctx.streams.growth();
       if (u >= cfg.initialExtraProbability) continue;
-      const sign = drawSign(ctx, cfg);
+      const sign = drawSign(ctx, cfg, j);
       events.push(growEdge(topo, i, j, sign, birthWeight(ctx, cfg), W, ctx.resetEdge,
         { origin: 2, step: 0 }));
     }
@@ -86,7 +95,7 @@ const D6 = {
       let idx = 0;
       while (idx < keys.length - 1 && u >= cum[idx]) idx++;
       const key = keys[idx], i = (key / N) | 0, j = key % N;
-      const sign = drawSign(ctx, cfg);
+      const sign = drawSign(ctx, cfg, j);
       events.push(growEdge(topo, i, j, sign, birthWeight(ctx, cfg), W, ctx.resetEdge,
         { origin: 3, step: ctx.sampleIndex, score: scores[idx] }));
     }

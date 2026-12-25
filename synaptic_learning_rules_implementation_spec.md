@@ -2679,3 +2679,245 @@ Do not write:
 > “Lichtman's learning rule is Equation X.”
 
 No single equation in this specification is established as a universal biological synaptic rule, and the NMJ endpoint of single innervation should not be generalized wholesale to recurrent central circuits.
+
+---
+
+# Part XIII. Dale's law sweep
+
+## 59. Dale's law rule sweep
+
+Added 2026-08-27. This part is written before its data exists; §59.7's predictions and
+§59.8's gates are pre-registered in the sense §29 uses, and the gate functions are
+committed to `analysis/gate.mjs` before the first run.
+
+### 59.0 Provenance and epistemic status
+
+Per §0.1: `C6e` and `C10e` are **source variants**, the exact C6/C10 credit expressions
+re-expressed in effective-weight space. `C12` is a **canonical literature adaptation**
+(Vogels et al. 2011 inhibitory synaptic plasticity, adapted to this simulator's signed
+mask and two-firing trace). `C11` is a **proposed engineering formalization**: no
+literature claims these exact type-conditioned rates. Per §58, do not describe any of them
+as "the" biological rule for excitatory or inhibitory synapses.
+
+### 59.1 What Dale's law is here
+
+A neuron is excitatory or inhibitory and every synapse it sends carries that type. Under
+§1.1's convention the sender is the COLUMN index, so the law has two separable halves:
+
+- **Structural Dale.** Every column of `M` is sign-uniform: `M[i][j] != 0` implies
+  `M[i][j] = S[j]` for a per-neuron type vector `S`.
+- **Plastic Dale.** No live synapse's effective coefficient `A_ij = M_ij * W_ij` may change
+  sign within a lifetime.
+
+§3.3's `W >= 0` projection already guarantees plastic Dale for every registry rule. The
+verbatim legacy `train` of §11 does not: it clamps symmetrically at `+/-WCLIP`, so a
+magnitude may cross zero. On a Dale genome that is a measurable violation, not a
+formality; the stored fixture case used by the §59.9 teeth test inverts a large fraction of
+its live synapses within five samples.
+
+### 59.2 Genome construction
+
+`signsFor` / `daleProject` / `daleSignsFrom` already exist in the simulator core and are
+certified by the §42.1 replay gate (360 of its 1080 stored lifetimes and one of its four
+generation cases run under Dale). The sweep consumes them and must not modify them.
+
+Two initialisations, both offered:
+
+- `random` (default): draw independent per-neuron types, then project. A tunable
+  `excitatory_fraction` generalises `signsFor`'s fixed 0.5; at 0.5 the generalisation
+  reproduces `signsFor` draw for draw, which §59.9 pins.
+- `project_majority`: take the closest Dale-legal genome to this exact free-sign mask by
+  majority vote over each sender's out-edges. Consumes no randomness. Note it is biased
+  excitatory, because `daleSignsFrom` resolves a tie (including the empty 0-0 tie) to +1.
+
+`daleProject` rewrites only the signs of already-live cells, so `nnz(M)` is unchanged.
+A Dale arm and a free-sign arm at the same stream address therefore share their mask
+support bit-exactly and differ only in the sign pattern, and §28's legacy pairing adapter
+stays aligned without special handling. Dale must be settable **per arm**, not only per
+simulation block, because §46's pairing is computed within a single run: the four cells of
+§59.6's factorial have to share one manifest to be paired.
+
+The type vector `S` must be logged with every champion. It is **not** recoverable from `M`:
+in the published Mode II champions 25.5% of neurons have no out-edges at all, and
+`daleSignsFrom` would report every one of them as excitatory.
+
+### 59.3 Rules
+
+`eM[k]` is `M[i][j]` for edge `k`. Under a Dale genome that value IS the presynaptic
+neuron's type, which is what gives these rules their intended reading; run them without
+Dale as the control that separates "conditioning on a synapse's sign" from "Dale's law".
+
+**C6e `hsp_first_last_effective`, C10e `hsp_error_gated_effective`.** The C6p and C10
+credit expressions applied to the effective coefficient rather than the magnitude:
+
+\[
+\Delta A_{ij} = \eta\, s_i x_j - \gamma A_{ij}
+\quad\Longrightarrow\quad
+\Delta W_{ij} = \eta\, M_{ij} s_i x_j - \gamma W_{ij}.
+\]
+
+Because \(M^2 = 1\) the decay term is identical in both weight spaces. Multiplying decay by
+`eM` as well is the implementation trap and is pinned by a test. §8.3 warns that folding
+`M` into the Hebbian term defines a different signed-weight rule; that warning is correct,
+which is why these are separate registry ids and why magnitude space stays the default
+everywhere it is the default today.
+
+The motivation is specific to Dale. In magnitude space the credit is Hebbian on `|A|` and
+therefore anti-Hebbian in effect on an inhibitory column. Under free signs evolution chose
+that regime per synapse; under Dale it must choose per neuron, for a whole fan-out at once.
+Effective space is the rule that moves each `A` as far in the C6 direction as Dale permits
+and then stops at the boundary.
+
+**C11 `hsp_dale_typed`.** Type-conditioned rates: `eta * etaInhMult` and
+`gamma * gammaInhMult` on inhibitory columns, `eta` and `gamma` on excitatory ones. At unit
+multipliers in magnitude space it is bit-identical to C6p, which is its own control.
+`etaInhMult = 0` freezes inhibitory plasticity entirely and asks whether it matters at all.
+
+**C12 `inhibitory_homeostatic`.** Excitatory columns run the C6p credit; inhibitory columns
+run
+
+\[
+\Delta W_{ij} = \eta_I\,\bar x_j\,(r_i - \rho_0) - \gamma W_{ij},
+\qquad \bar x_j = \min(|x_j|, c),\quad r_i = \min(\phi(y_i), c),
+\]
+
+with fixed point \(r_i = \rho_0\). Raising `W` on an inhibitory synapse makes the receiver
+less active, so a receiver above target strengthens its inhibition and the sign above is
+the stabilising one. Two design decisions:
+
+- The inhibitory branch is **ungated**. Homeostatic plasticity is not instructive and must
+  keep running on the samples where §2.1's root injection never fires.
+- The rate cap `c` is required, not cosmetic. Latent neurons are post-`phi` and sit near
+  `|first| ~ 0.3`, but the four role neurons of §1.2 are linear and signed and the root
+  saturates at `RCEIL = 50`. Without a cap one ceiling-pinned root swamps the homeostatic
+  term at every neuron it targets. Default `c = 5`, above every class's p90 and below that
+  tail.
+
+### 59.4 Floor modes
+
+Under Dale the `W >= 0` projection is mandatory, so how it is implemented becomes a
+question rather than an implementation detail. Two modes:
+
+- `clamp` with `wFloor = 0`: the current behaviour, character for character. **This must
+  remain the default**, so §42's replay gate and every published number are untouched.
+- `soft_floor` with `wFloor > 0`: the absorbing barrier is raised off zero so a synapse
+  cannot die outright. Exactly equal to `clamp` in the limit `wFloor -> 0`, which is what
+  makes the comparison controlled.
+
+A reflecting boundary was considered and **rejected**: it is non-monotone in the update, so
+a larger negative update would yield a larger positive weight, strengthening exactly the
+synapse the rule is trying to remove, and it breaks the descent property that makes C1
+interpretable as a ceiling.
+
+Expect this axis to be a small effect. The barrier is sticky rather than absorbing: every
+HSP-family credit reads only the trace and never `W`, so a zeroed synapse revives as soon
+as `l_i x_j` turns favourable. It is also a provable no-op on latent-to-latent edges, where
+both endpoints are post-ReLU and the credit cannot be negative.
+
+The magnitude discarded by the projection (§35 asks for it and it has never been logged)
+must now be recorded, split by presynaptic type.
+
+### 59.5 Development under Dale
+
+D6's `drawSign` picks a grown edge's sign per EDGE, so `signed_uniform` breaks column
+uniformity mid-lifetime with nothing to catch it. A `match_presynaptic_dale` policy is
+added; under Dale it is the only legal choice and the manifest validator must reject the
+others rather than warn. D4 pruning, D8's cap, and D1 to D3 are Dale-safe: they only delete
+or feed additive deltas through the same projection. D5 takeover only adds nonnegative
+magnitude to a receiver's surviving inputs and is Dale-safe unconditionally; note that its
+`same_mask_sign` option acquires a stronger reading under Dale, namely "redistribute an
+excitatory branch's capacity only among the receiver's other excitatory inputs".
+
+### 59.6 The sign-freedom decomposition
+
+Cross genome constraint with lifetime constraint. Two cells are already published in the
+Mode II table; the other two require no rule or pipeline change at all, only Dale on the
+same two arms at the same fixed `eta = 0.05`, `gamma = 0.01`.
+
+| | genome signs free | genome Dale |
+|---|---|---|
+| `W` signed | `hsp_first_last` (published 73.7%) | new |
+| `W >= 0` | `hsp_first_last_legacy_projected` (published 60.3%) | new, the only cell that is Dale's law |
+
+Label the cells `(G0,W±)`, `(G0,W+)`, `(GD,W±)`, `(GD,W+)` and reserve the phrase "Dale's
+law" for `(GD,W+)`: the top-right cell has a Dale genome but a rule that inverts effective
+signs within the lifetime, so its circuit is not Dale-compliant.
+
+### 59.7 Pre-registered predictions
+
+**Framing correction, stated here because the sweep is built on it.** It is tempting to
+read the published +13.34pp as the cost of the `W >= 0` floor. It is not. C1, the
+true-gradient oracle, is a registry rule and is subject to the identical floor, and it
+reaches 73.3%, statistically tied with the unfloored legacy arm. A floored,
+magnitude-space learner therefore already attains the top of the published table. The
+13.34pp is what sign-flip freedom is worth **to the C6 credit expression specifically**, and
+the gap between C6p at 60.3% and C1 at 73.3% is a credit-assignment gap, not a
+feasible-set limit. This sweep asks whether a Dale-legal local rule can close part of it.
+
+- **P1.** The interaction in §59.6 is positive: under a Dale genome the lifetime sign flip
+  is worth more, not less, because it becomes the only remaining route to sign flexibility.
+- **P2.** Effective-space credit (C6e, C10e) helps more under Dale than under free signs.
+- **P3.** The genome-Dale main effect is larger for C6 than for C1, because C1's credit
+  does not depend on being able to invert a synapse.
+- **P4 (mechanism).** Under free signs, the sign flips concentrate on edges into the ROOT
+  from the two inputs; latent-to-latent edges cannot flip at all under ReLU. A Dale circuit
+  must therefore reach an opposite-sign coefficient through a disynaptic inverter
+  (`input -> inhibitory latent -> target`). Champions evolved under Dale should contain
+  more such paths than free-sign champions.
+
+Predictions are reported as measured, not as pass/fail conditions on the gate.
+
+### 59.8 Acceptance criteria
+
+An enforcement gate must pass before any accuracy number is read:
+
+1. every Dale arm's champions are column-uniform, with the type vector logged for each;
+2. every Dale arm's `W >= 0` after every update;
+3. at least one free-sign arm actually contains mixed-sign columns, so the contrast is not
+   vacuous;
+4. the two published cells of §59.6, re-run at the same seed and settings, reproduce
+   73.7% and 60.3%;
+5. zero diverged lifetimes.
+
+### 59.9 Tests
+
+Beyond §40's invariants: the `excitatory_fraction` generalisation reproduces `signsFor`
+draw for draw at 0.5; `daleProject` preserves `nnz`; column uniformity holds for every
+member of every generation of a real Mode II run, with no two members sharing a type-vector
+array (the whole-neuron flip writes `S[q]` in place, so aliasing would let a child rewrite
+the elite's types with no mask edit to show for it); no registry rule ever inverts an
+effective sign on a Dale genome, checked after every update; and the teeth test, that the
+verbatim legacy arm reproduces a stored Dale fixture bit-exactly, that its inversions are
+numerous, and that the projected arm on the same inputs has none and diverges.
+
+### 59.10 Diagnostics
+
+Per lifetime: floor hits and discarded magnitude split by presynaptic type; excitatory and
+inhibitory weight mass. Per champion: the type vector, the excitatory fraction of live
+synapses, the sign of the instructive synapse `M[OUT][ROOT]`, and, under Dale, the type of
+the ROOT neuron whose entire fan-out that sign now commits.
+
+### 59.11 Measured limitation: the E/I ratio does not persist
+
+The `excitatory_fraction` parameter sets the FOUNDING population's neuron types and nothing
+more. `mutateProt`'s Dale branch flips a whole neuron chosen uniformly, so the operator is
+symmetric and its stationary distribution is 50/50; over 200 generations the population
+relaxes there from any starting point. Measured: an 80% excitatory initialisation ends at
+44% to 54% excitatory neurons in every arm, including `frozen`, which has no learning at
+all. Excitatory and inhibitory out-degrees stay within 10% of each other, so this is
+neuron-level drift and not edge redistribution.
+
+Consequently an `excitatory_fraction` arm tests a FOUNDER EFFECT, not a sustained ratio,
+and this design cannot answer whether a cortical 4:1 ratio helps. Reporting it as a ratio
+result would be wrong. Holding a ratio needs a ratio-preserving operator, for instance a
+type SWAP between one excitatory and one inhibitory neuron in place of the free flip, or a
+selection term on the ratio itself. Either is a change to the mutation operator and
+therefore outside this section.
+
+### 59.12 Deferrals
+
+Mode III transfer between Dale and free-sign champions, a developmental factorial under
+Dale, §37 robustness probes on Dale champions, and a current-space reallocation rule that
+converts a forbidden per-synapse sign flip into a Dale-legal redistribution across a
+receiver's excitatory and inhibitory inputs. The last of these is the most promising
+untried design and should be the next rule added.
